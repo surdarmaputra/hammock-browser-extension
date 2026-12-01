@@ -13,6 +13,7 @@ import {
   Switch,
   type MenuItem,
 } from "@/ui/components";
+import { AgentAccessDialog } from "@/ui/features/agent/AgentAccessDialog";
 import { EnvironmentSwitcher } from "@/ui/features/environments/EnvironmentSwitcher";
 import {
   DeleteGroupDialog,
@@ -52,6 +53,7 @@ export function Toolbar({ onNewGroup }: { onNewGroup: () => void }) {
   const [renameOpen, setRenameOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
+  const [agentOpen, setAgentOpen] = useState(false);
 
   const selected = groups.find((group) => group.id === selectedGroupId) ?? null;
   const index = selected
@@ -102,6 +104,7 @@ export function Toolbar({ onNewGroup }: { onNewGroup: () => void }) {
       label: "Reset counters",
       onSelect: () => void resetHitTotals(),
     },
+    { label: "Agent access", onSelect: () => setAgentOpen(true) },
     {
       label: "Delete group",
       destructive: true,
@@ -152,6 +155,7 @@ export function Toolbar({ onNewGroup }: { onNewGroup: () => void }) {
         group={selected}
       />
       <ImportDialog open={importOpen} onOpenChange={setImportOpen} />
+      <AgentAccessDialog open={agentOpen} onOpenChange={setAgentOpen} />
     </header>
   );
 }
