@@ -22,11 +22,6 @@ export interface MockParts {
   body: BodyInit | null;
 }
 
-/** Narrow a variant to a mock response (SPEC §7.1). */
-export function isMockVariant(variant: Variant): variant is MockVariant {
-  return variant.response.kind === "mock";
-}
-
 /** Statuses that must not carry a body (SPEC §7.1). */
 const NULL_BODY_STATUSES = new Set([204, 205, 304]);
 

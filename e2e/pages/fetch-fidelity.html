@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Hammock fetch fidelity</title>
+  </head>
+  <body>
+    <pre id="result">pending</pre>
+    <script>
+      window.hammockFidelity = {
+        async mock(path) {
+          const response = await fetch(path);
+          const body = await response.json();
+          return {
+            status: response.status,
+            url: response.url,
+            redirected: response.redirected,
+            type: response.type,
+            body,
+          };
+        },
+
+        async binary(path) {
+          const response = await fetch(path);
+          return {
+            status: response.status,
+            contentType: response.headers.get("content-type"),
+            bytes: Array.from(new Uint8Array(await response.arrayBuffer())),
+          };
+        },
+
+        async passthrough(path) {
+          const started = performance.now();
+          const response = await fetch(path);
+          const body = await response.json();
+          return {
+            body,
+            url: response.url,
+            elapsed: performance.now() - started,
+          };
+        },
+
+        async failure(path) {
+          try {
+            await fetch(path);
+            return { settled: true };
+          } catch (error) {
+            return {
+              settled: false,
+              name: error.name,
+              message: error.message,
+              typeError: error instanceof TypeError,
+              abortError:
+                error instanceof DOMException && error.name === "AbortError",
+            };
+          }
+        },
+
+        // Resolves after `ms` with whether the fetch settled at all.
+        async staysPending(path, ms) {
+          let settled = false;
+          void fetch(path).then(
+            () => {
+              settled = true;
+            },
+            () => {
+              settled = true;
+            },
+          );
+          await new Promise((resolve) => setTimeout(resolve, ms));
+          return { settled };
+        },
+
+        async abortDuringDelay(path, abortAfterMs, customReason) {
+          const controller = new AbortController();
+          const reason = customReason
+            ? new Error("caller cancelled")
+            : undefined;
+          const started = performance.now();
+          setTimeout(() => {
+            if (reason) controller.abort(reason);
+            else controller.abort();
+          }, abortAfterMs);
+          try {
+            await fetch(path, { signal: controller.signal });
+            return {
+              settled: "resolved",
+              elapsed: performance.now() - started,
+            };
+          } catch (error) {
+            return {
+              settled: "rejected",
+              name: error.name,
+              message: error.message,
+              elapsed: performance.now() - started,
+              sameReason: reason !== undefined && error === reason,
+            };
+          }
+        },
+
+        async requestWithBody(path, body) {
+          const request = new Request(path, {
+            method: "POST",
+            body,
+            headers: { "content-type": "text/plain" },
+          });
+          const response = await fetch(request);
+          const payload = await response.json();
+          let reread;
+          try {
+            reread = await request.text();
+          } catch {
+            reread = null;
+          }
+          return { status: response.status, body: payload, reread };
+        },
+
+        fetchIdentity() {
+          return {
+            name: fetch.name,
+            length: fetch.length,
+            source: fetch.toString(),
+          };
+        },
+      };
+    </script>
+  </body>
+</html>
