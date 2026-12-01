@@ -1,12 +1,10 @@
 import { expect, test } from "./fixtures";
 
-test("side panel shows the Hammock title", async ({ context, extensionId }) => {
+test("side panel renders the app shell", async ({ context, extensionId }) => {
   const page = await context.newPage();
   await page.goto(`chrome-extension://${extensionId}/sidepanel.html`);
 
-  await expect(
-    page.getByRole("heading", { level: 1, name: "Hammock" }),
-  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Group menu" })).toBeVisible();
 });
 
 test("fixture page reaches the real API", async ({ context }) => {

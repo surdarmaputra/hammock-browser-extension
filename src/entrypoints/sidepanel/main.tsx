@@ -1,7 +1,12 @@
 import { createRoot } from "react-dom/client";
+import { Router } from "wouter";
+import { useHashLocation } from "wouter/use-hash-location";
 
 import "@/ui/styles/app.css";
+import { AppShell } from "@/ui/app/AppShell";
 
 createRoot(document.getElementById("root")!).render(
-  <h1 className="p-3 text-lg font-medium">Hammock</h1>,
+  <Router hook={useHashLocation}>
+    <AppShell layout="sidepanel" />
+  </Router>,
 );

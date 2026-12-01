@@ -1,12 +1,15 @@
 import { browser } from "wxt/browser";
-import { migrate } from "@/core/migrate";
+import { migrate, type MigrateResult } from "@/core/migrate";
 import { HammockStateSchema, type HammockState } from "@/core/model";
 
 export const STATE_KEY = "hammock:state";
 export const CORRUPT_STATE_KEY_PREFIX = `${STATE_KEY}:corrupt-`;
 
-/** Load the stored state; empty storage yields defaults, corrupt data is backed up. */
-export async function loadState(): Promise<HammockState> {
+/**
+ * Load the stored state and its migration outcome; empty storage yields
+ * defaults, corrupt data is backed up and reported as `recovered`.
+ */
+export async function loadStateWithRecovery(): Promise<MigrateResult> {
   const raw = (await browser.storage.local.get(STATE_KEY))[STATE_KEY];
   const { state, recovered } = migrate(raw);
   if (recovered) {
@@ -17,6 +20,12 @@ export async function loadState(): Promise<HammockState> {
       [STATE_KEY]: state,
     });
   }
+  return { state, recovered };
+}
+
+/** Load the stored state; empty storage yields defaults, corrupt data is backed up. */
+export async function loadState(): Promise<HammockState> {
+  const { state } = await loadStateWithRecovery();
   return state;
 }
 
