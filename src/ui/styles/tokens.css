@@ -79,3 +79,52 @@
   --text-lg: 15px;
   --text-lg--line-height: 22px;
 }
+
+/*
+ * Forced themes for the dev component gallery (#/dev/components). These set
+ * the same tokens on a container so light and dark render side by side
+ * regardless of the OS preference. Keep in sync with the blocks above.
+ */
+.theme-light {
+  color-scheme: light;
+
+  --background: #ffffff;
+  --surface: #f6f6f5;
+  --surface-hover: #efefed;
+  --surface-selected: #e9eef9;
+  --foreground: #1a1a19;
+  --muted-foreground: #62615d;
+  --subtle-foreground: #8c8b86;
+  --border: #e3e2df;
+  --border-strong: #c9c8c3;
+  --accent: #2b59c3;
+  --accent-foreground: #ffffff;
+  --accent-subtle: #e9eef9;
+  --success: #1f7a3f;
+  --info: #62615d;
+  --warning: #9a5b00;
+  --danger: #b42318;
+  --danger-subtle: #fbeae8;
+}
+
+.theme-dark {
+  color-scheme: dark;
+
+  --background: #161615;
+  --surface: #1e1e1d;
+  --surface-hover: #262625;
+  --surface-selected: #1d2a47;
+  --foreground: #ececea;
+  --muted-foreground: #a3a29d;
+  --subtle-foreground: #74736e;
+  --border: #2c2c2a;
+  --border-strong: #46453f;
+  --accent: #6c93f0;
+  --accent-foreground: #0e1525;
+  --accent-subtle: #1d2a47;
+  --success: #5fbf7f;
+  --info: #a3a29d;
+  --warning: #e0a341;
+  --danger: #f0796c;
+  --danger-subtle: #3a1d1a;
+}
