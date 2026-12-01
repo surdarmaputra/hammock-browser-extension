@@ -5,6 +5,8 @@
  */
 
 import { resolveRequest } from "@/core/match/resolve";
+import { postPageMessage } from "@/runtime/messages";
+import { logHit, logPassthrough, logUnmatched } from "./log";
 import type { ReadyGate } from "./ready";
 import { mockRequestFromFetch } from "./request-info";
 import { buildMockParts, responseDelayMs, type MockParts } from "./respond";
@@ -18,6 +20,7 @@ export function installFetchMock(gate: ReadyGate): void {
     input: RequestInfo | URL,
     init?: RequestInit,
   ): Promise<Response> {
+    const startedAt = performance.now();
     const signal =
       init?.signal ?? (input instanceof Request ? input.signal : null);
     if (signal?.aborted) throw signal.reason;
@@ -33,6 +36,7 @@ export function installFetchMock(gate: ReadyGate): void {
       random: Math.random,
     });
     if (resolution.kind === "none") {
+      logUnmatched(ruleset.logLevel, request.method, request.url);
       return originalFetch.call(window, input, init);
     }
 
@@ -41,6 +45,20 @@ export function installFetchMock(gate: ReadyGate): void {
 
     const variant = resolution.variant;
     const outcome = variant.response;
+    const hit = {
+      groupId: resolution.endpoint.groupId,
+      endpointId: resolution.endpoint.endpointId,
+      variantId: variant.id,
+      method: request.method,
+      url: request.url,
+    };
+    const logContext = {
+      groupName: resolution.endpoint.groupName,
+      endpointName: resolution.endpoint.endpointName,
+      variantName: variant.name,
+      reason: resolution.reason,
+      request,
+    };
 
     if (outcome.kind === "mock") {
       await abortableDelay(responseDelayMs(outcome.delay), signal);
@@ -50,14 +68,76 @@ export function installFetchMock(gate: ReadyGate): void {
         request,
         resolution.params,
       );
+      const durationMs = Math.round(performance.now() - startedAt);
+      postPageMessage({
+        source: "hammock",
+        type: "hit",
+        hit: { ...hit, status: parts.status, durationMs, at: Date.now() },
+      });
+      logHit(
+        ruleset.logLevel,
+        logContext,
+        { status: parts.status, headers: parts.headers, body: parts.body },
+        durationMs,
+      );
       return toResponse(parts, request.url);
     }
 
-    await abortableDelay(responseDelayMs(outcome.delay), signal);
-
     if (outcome.kind === "passthrough") {
-      return originalFetch.call(window, input, init);
+      await abortableDelay(responseDelayMs(outcome.delay), signal);
+      try {
+        const response = await originalFetch.call(window, input, init);
+        const durationMs = Math.round(performance.now() - startedAt);
+        postPageMessage({
+          source: "hammock",
+          type: "hit",
+          hit: {
+            ...hit,
+            status: response.status,
+            durationMs,
+            at: Date.now(),
+          },
+        });
+        logPassthrough(
+          ruleset.logLevel,
+          request.method,
+          request.url,
+          response.status,
+          durationMs,
+        );
+        return response;
+      } catch (error) {
+        const durationMs = Math.round(performance.now() - startedAt);
+        postPageMessage({
+          source: "hammock",
+          type: "hit",
+          hit: { ...hit, status: null, durationMs, at: Date.now() },
+        });
+        logPassthrough(
+          ruleset.logLevel,
+          request.method,
+          request.url,
+          null,
+          durationMs,
+        );
+        throw error;
+      }
     }
+
+    await abortableDelay(responseDelayMs(outcome.delay), signal);
+    const durationMs = Math.round(performance.now() - startedAt);
+    postPageMessage({
+      source: "hammock",
+      type: "hit",
+      hit: { ...hit, status: null, durationMs, at: Date.now() },
+    });
+    logHit(
+      ruleset.logLevel,
+      logContext,
+      { status: null, failure: outcome.failure },
+      durationMs,
+    );
+
     if (outcome.failure === "network-error") {
       throw new TypeError("Failed to fetch");
     }

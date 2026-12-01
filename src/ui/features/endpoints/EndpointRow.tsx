@@ -6,18 +6,25 @@ import { updateEndpoint } from "./endpoint-mutations";
 import { MiddleTruncate } from "./MiddleTruncate";
 import { resolveUrlText } from "./ResolvedUrl";
 import { endpointRoute } from "./routes";
+import { useHitFlash } from "./use-hit-flash";
 
 export interface EndpointRowProps {
   groupId: string;
   endpoint: Endpoint;
   variables: Record<string, string>;
+  /** Lifetime hits for this endpoint (SPEC §8.1). */
+  hitCount: number;
+  /** True once the first counter read landed; suppress the initial flash. */
+  hitFlashEnabled: boolean;
 }
 
-/** One endpoint per DESIGN "Endpoint row"; hit count is a later issue. */
+/** One endpoint per DESIGN "Endpoint row". */
 export function EndpointRow({
   groupId,
   endpoint,
   variables,
+  hitCount,
+  hitFlashEnabled,
 }: EndpointRowProps) {
   const label = endpoint.name || endpoint.url || "endpoint";
   const resolved = resolveUrlText(endpoint.url, endpoint.urlMatch, variables);
@@ -25,10 +32,12 @@ export function EndpointRow({
     endpoint.variants.find(
       (variant) => variant.id === endpoint.activeVariantId,
     ) ?? endpoint.variants[0];
+  const flashStyle = useHitFlash(hitCount, hitFlashEnabled);
 
   return (
     <li className="border-b border-border last:border-b-0">
       <div
+        style={flashStyle}
         className={cn(
           "group flex h-8 items-center gap-1 pr-1 hover:bg-surface-hover",
           !endpoint.enabled && "text-subtle-foreground",
@@ -79,6 +88,12 @@ export function EndpointRow({
             {activeVariant?.name}
           </span>
         </Link>
+        <span
+          title={`${hitCount} ${hitCount === 1 ? "hit" : "hits"}`}
+          className="w-7 shrink-0 text-right font-mono text-xs tabular-nums text-muted-foreground"
+        >
+          {hitCount}
+        </span>
       </div>
     </li>
   );

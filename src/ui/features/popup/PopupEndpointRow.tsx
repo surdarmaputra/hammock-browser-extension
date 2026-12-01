@@ -5,12 +5,14 @@ import { setActiveVariant, setEndpointEnabled } from "./popup-actions";
 export interface PopupEndpointRowProps {
   groupId: string;
   endpoint: Endpoint;
+  hitCount: number;
   onError: (message: string | null) => void;
 }
 
 export function PopupEndpointRow({
   groupId,
   endpoint,
+  hitCount,
   onError,
 }: PopupEndpointRowProps) {
   const label = endpoint.name || endpoint.url;
@@ -49,6 +51,12 @@ export function PopupEndpointRow({
         className="min-w-0 flex-1 overflow-hidden text-left text-ellipsis whitespace-nowrap font-mono text-sm"
       >
         <bdi>{endpoint.url}</bdi>
+      </span>
+      <span
+        title={`${hitCount} ${hitCount === 1 ? "hit" : "hits"}`}
+        className="w-6 shrink-0 text-right font-mono text-xs tabular-nums text-muted-foreground"
+      >
+        {hitCount}
       </span>
       <div className="w-28 shrink-0">
         <Select

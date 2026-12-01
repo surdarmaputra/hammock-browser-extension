@@ -13,6 +13,7 @@ import {
 import { AddEndpointDialog } from "./AddEndpointDialog";
 import { useEndpointMutationStore } from "./endpoint-mutations";
 import { EndpointRow } from "./EndpointRow";
+import { useLifetimeHits } from "./use-lifetime-hits";
 
 const EMPTY_ENDPOINTS: Endpoint[] = [];
 const EMPTY_VARIABLES: Variable[] = [];
@@ -43,6 +44,7 @@ export function MocksList() {
     (store) => store.state?.globalVariables ?? EMPTY_VARIABLES,
   );
   const error = useEndpointMutationStore((store) => store.error);
+  const { totals: hits, loaded: hitsLoaded } = useLifetimeHits();
   const [search, setSearch] = useState("");
   const [addOpen, setAddOpen] = useState(false);
 
@@ -84,6 +86,8 @@ export function MocksList() {
                   groupId={group.id}
                   endpoint={endpoint}
                   variables={variables}
+                  hitCount={hits.endpoints[endpoint.id]?.count ?? 0}
+                  hitFlashEnabled={hitsLoaded}
                 />
               ))}
             </ul>

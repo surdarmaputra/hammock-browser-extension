@@ -4,6 +4,7 @@ import { useLocation } from "wouter";
 
 import { hammockFileName, serializeHammock } from "@/core/importers/hammock";
 import type { Group } from "@/core/model";
+import { resetHitTotals } from "@/storage/hits-repo";
 import { useAppStore } from "@/ui/app/store";
 import {
   Button,
@@ -94,6 +95,10 @@ export function Toolbar({ onNewGroup }: { onNewGroup: () => void }) {
       onSelect: () => {
         if (selected) void moveGroup(selected.id, "down");
       },
+    },
+    {
+      label: "Reset counters",
+      onSelect: () => void resetHitTotals(),
     },
     {
       label: "Delete group",

@@ -14,6 +14,7 @@ export function installInterceptor(): void {
   window.addEventListener("message", (event) => {
     if (event.source !== window) return;
     if (!isPageMessage(event.data)) return;
+    if (event.data.type !== "ruleset") return;
     gate.setRuleset(event.data.ruleset);
   });
 
