@@ -4,12 +4,11 @@ import { useLocation } from "wouter";
 import { HTTP_METHODS, EndpointMethodSchema } from "@/core/model";
 import {
   Button,
+  CodeEditor,
   Dialog,
   Input,
   Notice,
-  SegmentedControl,
   Select,
-  SectionLabel,
 } from "@/ui/components";
 import { Field } from "@/ui/features/groups/Field";
 import { addEndpoint } from "./endpoint-mutations";
@@ -21,6 +20,25 @@ export interface AddEndpointDialogProps {
   onOpenChange: (open: boolean) => void;
 }
 
+const DEFAULT_STATUS = 200;
+const DEFAULT_BODY = "{}";
+
+function clampStatus(text: string, fallback: number): number {
+  const parsed = Number.parseInt(text, 10);
+  if (!Number.isFinite(parsed)) return fallback;
+  return Math.min(599, Math.max(100, parsed));
+}
+
+function bodyError(content: string): string | undefined {
+  try {
+    JSON.parse(content);
+    return undefined;
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    return `Invalid JSON: ${detail}. The body is saved as-is.`;
+  }
+}
+
 export function AddEndpointDialog({
   groupId,
   open,
@@ -29,16 +47,22 @@ export function AddEndpointDialog({
   const [, navigate] = useLocation();
   const [method, setMethod] = useState("GET");
   const [url, setUrl] = useState("");
-  const [urlMatch, setUrlMatch] = useState<"path" | "regex">("path");
+  const [status, setStatus] = useState(String(DEFAULT_STATUS));
+  const [body, setBody] = useState(DEFAULT_BODY);
   const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open) return;
     setMethod("GET");
     setUrl("");
-    setUrlMatch("path");
+    setStatus(String(DEFAULT_STATUS));
+    setBody(DEFAULT_BODY);
     setNotice(null);
   }, [open]);
+
+  const commitStatus = () => {
+    setStatus(String(clampStatus(status, DEFAULT_STATUS)));
+  };
 
   const submit = async () => {
     const pattern = url.trim();
@@ -51,7 +75,10 @@ export function AddEndpointDialog({
     const id = await addEndpoint(groupId, {
       method: parsed.data,
       url: pattern,
-      urlMatch,
+      response: {
+        status: clampStatus(status, DEFAULT_STATUS),
+        body,
+      },
     });
     if (!id) return;
     onOpenChange(false);
@@ -63,7 +90,7 @@ export function AddEndpointDialog({
       open={open}
       onOpenChange={onOpenChange}
       title="New endpoint"
-      description="The endpoint matches requests once the URL pattern fits the page."
+      description="Paste the request URL and its response. Delay, match rules and more variants are optional; set them on the next screen."
       footer={
         <>
           <Button variant="secondary" onClick={() => onOpenChange(false)}>
@@ -76,6 +103,27 @@ export function AddEndpointDialog({
       }
     >
       <div className="flex flex-col gap-3">
+        <Field label="URL" layout="sidepanel">
+          <Input
+            mono
+            autoFocus
+            aria-label="URL"
+            placeholder="{{baseUrl}}/api/v1/locations?level=PROVINCE"
+            value={url}
+            onChange={(event) => setUrl(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                event.preventDefault();
+                void submit();
+              }
+            }}
+          />
+          <p className="text-xs text-muted-foreground">
+            Paste the full URL. Query params must match exactly; end with{" "}
+            <code className="font-mono">*</code> to allow others, e.g.{" "}
+            <code className="font-mono">?level=PROVINCE&amp;*</code>.
+          </p>
+        </Field>
         <Field label="Method" layout="sidepanel">
           <Select
             aria-label="Method"
@@ -87,37 +135,31 @@ export function AddEndpointDialog({
             ]}
           />
         </Field>
-        <Field label="URL" layout="sidepanel">
+        <Field label="Status" layout="sidepanel">
           <Input
-            mono
-            autoFocus
-            aria-label="URL"
-            placeholder="{{baseUrl}}/api/users"
-            value={url}
-            onChange={(event) => setUrl(event.target.value)}
+            aria-label="Status"
+            inputMode="numeric"
+            value={status}
+            onChange={(event) => setStatus(event.target.value)}
+            onBlur={commitStatus}
             onKeyDown={(event) => {
               if (event.key === "Enter") {
                 event.preventDefault();
-                void submit();
+                event.currentTarget.blur();
               }
             }}
           />
         </Field>
-        <div className="flex flex-col gap-1">
-          <SectionLabel>Match</SectionLabel>
-          <SegmentedControl
-            aria-label="URL match"
-            className="self-start"
-            value={urlMatch}
-            onValueChange={(next) => {
-              if (next === "path" || next === "regex") setUrlMatch(next);
-            }}
-            options={[
-              { value: "path", label: "Path" },
-              { value: "regex", label: "Regex" },
-            ]}
+        <Field label="Body" layout="sidepanel">
+          <CodeEditor
+            aria-label="Response body"
+            language="json"
+            minHeight="120px"
+            value={body}
+            error={bodyError(body)}
+            onChange={setBody}
           />
-        </div>
+        </Field>
         {notice ? <Notice tone="danger">{notice}</Notice> : null}
       </div>
     </Dialog>

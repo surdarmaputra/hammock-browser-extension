@@ -594,9 +594,13 @@ Visual rules live in `DESIGN.md`. Structure:
 
 Create dialogs prefill working defaults so one confirm is enough: group name
 "Untitled group", environment name "Environment N" plus the active
-environment's `baseUrl`, endpoint `GET` with path matching and one `200 {}`
-variant, and variant name "Variant N". Names are labels and may be left empty
-(the default applies); only an endpoint URL is required.
+environment's `baseUrl`, and variant name "Variant N". The endpoint dialog
+asks for the URL (query included; query params must match exactly, a trailing
+`*` allows others), method (`GET` by default), status (`200` by default) and a
+JSON body (`{}` by default), and creates one variant from them with path
+matching. Delay, match rules and more variants are set on the detail screen.
+Names are labels and may be left empty (the default applies); only an endpoint
+URL is required.
 
 Every list row that represents an endpoint shows: enabled switch, method,
 URL pattern (resolved preview on hover), per-tab hit count, and a variant
