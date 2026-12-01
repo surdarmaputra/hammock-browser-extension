@@ -1,0 +1,28 @@
+import { parseHammock } from "@/core/importers/hammock";
+import type { ImportResult } from "@/core/importers/types";
+
+export type ImporterId = "hammock" | "curl" | "postman" | "openapi" | "har";
+export type ImportSource = "file" | "paste" | "url";
+
+export interface Importer {
+  id: ImporterId;
+  label: string;
+  /** Where this importer accepts its text from. */
+  sources: ImportSource[];
+  parse(text: string): Promise<ImportResult>;
+}
+
+/**
+ * Importers available in the dialog. A later importer adds one entry here;
+ * the dialog renders whatever is registered.
+ */
+export const importers: Partial<Record<ImporterId, Importer>> = {
+  hammock: {
+    id: "hammock",
+    label: "Hammock JSON",
+    sources: ["file", "paste", "url"],
+    parse: parseHammock,
+  },
+};
+
+export const importerIds = Object.keys(importers) as ImporterId[];

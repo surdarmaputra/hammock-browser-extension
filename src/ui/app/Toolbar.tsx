@@ -1,6 +1,7 @@
 import { ChevronDown } from "lucide-react";
 import { useState } from "react";
 
+import { hammockFileName, serializeHammock } from "@/core/importers/hammock";
 import type { Group } from "@/core/model";
 import { useAppStore } from "@/ui/app/store";
 import { Button, Menu, Switch, type MenuItem } from "@/ui/components";
@@ -9,8 +10,21 @@ import {
   DeleteGroupDialog,
   RenameGroupDialog,
 } from "@/ui/features/groups/GroupDialogs";
+import { ImportDialog } from "@/ui/features/import/ImportDialog";
 
 const EMPTY_GROUPS: Group[] = [];
+
+function downloadGroup(group: Group) {
+  const blob = new Blob([serializeHammock([group])], {
+    type: "application/json",
+  });
+  const href = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = href;
+  anchor.download = hammockFileName(group.name);
+  anchor.click();
+  setTimeout(() => URL.revokeObjectURL(href), 0);
+}
 
 export function Toolbar({ onNewGroup }: { onNewGroup: () => void }) {
   const groups = useAppStore((store) => store.state?.groups ?? EMPTY_GROUPS);
@@ -25,6 +39,7 @@ export function Toolbar({ onNewGroup }: { onNewGroup: () => void }) {
 
   const [renameOpen, setRenameOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
 
   const selected = groups.find((group) => group.id === selectedGroupId) ?? null;
   const index = selected
@@ -37,6 +52,14 @@ export function Toolbar({ onNewGroup }: { onNewGroup: () => void }) {
       onSelect: () => selectGroup(group.id),
     })),
     { label: "New group", onSelect: onNewGroup },
+    { label: "Import", onSelect: () => setImportOpen(true) },
+    {
+      label: "Export group",
+      disabled: !selected,
+      onSelect: () => {
+        if (selected) downloadGroup(selected);
+      },
+    },
     {
       label: "Rename group",
       disabled: !selected,
@@ -103,6 +126,7 @@ export function Toolbar({ onNewGroup }: { onNewGroup: () => void }) {
         onOpenChange={setDeleteOpen}
         group={selected}
       />
+      <ImportDialog open={importOpen} onOpenChange={setImportOpen} />
     </header>
   );
 }
