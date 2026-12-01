@@ -422,38 +422,15 @@ export function VariantEditor({
   };
 
   return (
-    <div className="flex flex-col gap-3 border-t border-border pt-3">
-      <SectionLabel>Response</SectionLabel>
-      <SegmentedControl
-        aria-label="Response kind"
-        className="self-start"
-        value={response.kind}
-        onValueChange={changeKind}
-        options={[
-          { value: "mock", label: "Mock" },
-          { value: "passthrough", label: "Passthrough" },
-          { value: "failure", label: "Failure" },
-        ]}
-      />
-
-      {response.kind === "mock" ? (
-        <MockEditor response={response} onChange={save} layout={layout} />
-      ) : null}
-      {response.kind === "failure" ? (
-        <FailureEditor response={response} onChange={save} layout={layout} />
-      ) : null}
-      {response.kind === "passthrough" ? (
-        <p className="text-sm text-muted-foreground">
-          The real request goes through unchanged.
-        </p>
-      ) : null}
-
-      <Field label="Delay" layout={layout}>
-        <DelayEditor
-          value={response.delay}
-          onChange={(delay) => save(withDelay(response, delay))}
-        />
-      </Field>
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-3 border-t border-border pt-3">
+        <Field label="Delay" layout={layout}>
+          <DelayEditor
+            value={response.delay}
+            onChange={(delay) => save(withDelay(response, delay))}
+          />
+        </Field>
+      </div>
 
       <ConditionsEditor
         conditions={variant.conditions}
@@ -463,6 +440,33 @@ export function VariantEditor({
           });
         }}
       />
+
+      <div className="flex flex-col gap-3 border-t border-border pt-3">
+        <SectionLabel>Response</SectionLabel>
+        <SegmentedControl
+          aria-label="Response kind"
+          className="self-start"
+          value={response.kind}
+          onValueChange={changeKind}
+          options={[
+            { value: "mock", label: "Mock" },
+            { value: "passthrough", label: "Passthrough" },
+            { value: "failure", label: "Failure" },
+          ]}
+        />
+
+        {response.kind === "mock" ? (
+          <MockEditor response={response} onChange={save} layout={layout} />
+        ) : null}
+        {response.kind === "failure" ? (
+          <FailureEditor response={response} onChange={save} layout={layout} />
+        ) : null}
+        {response.kind === "passthrough" ? (
+          <p className="text-sm text-muted-foreground">
+            The real request goes through unchanged.
+          </p>
+        ) : null}
+      </div>
     </div>
   );
 }

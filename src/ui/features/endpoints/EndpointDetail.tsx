@@ -123,6 +123,12 @@ function EndpointFields({
               if (event.key === "Enter") event.currentTarget.blur();
             }}
           />
+          {endpoint.urlMatch === "path" ? (
+            <p className="text-xs text-muted-foreground">
+              Paste the full URL. Query params must match exactly; end with * to
+              allow others, e.g. ?level=PROVINCE&*
+            </p>
+          ) : null}
           <ResolvedUrl
             url={url}
             urlMatch={endpoint.urlMatch}
@@ -132,29 +138,30 @@ function EndpointFields({
         </div>
       </Field>
 
-      <Field label="Regex" layout={layout}>
-        <div>
-          <Switch
-            aria-label="Regex"
-            checked={endpoint.urlMatch === "regex"}
-            onCheckedChange={(regex) => {
-              void updateEndpoint(groupId, endpoint.id, {
-                urlMatch: regex ? "regex" : "path",
-              });
-            }}
-          />
-        </div>
-      </Field>
-
-      <Field label="Enabled" layout={layout}>
-        <div>
-          <Switch
-            aria-label="Endpoint enabled"
-            checked={endpoint.enabled}
-            onCheckedChange={(enabled) => {
-              void updateEndpoint(groupId, endpoint.id, { enabled });
-            }}
-          />
+      <Field label="Options" layout={layout}>
+        <div className="flex flex-wrap items-center gap-4">
+          <label className="flex items-center gap-2 text-sm">
+            <Switch
+              aria-label="Endpoint enabled"
+              checked={endpoint.enabled}
+              onCheckedChange={(enabled) => {
+                void updateEndpoint(groupId, endpoint.id, { enabled });
+              }}
+            />
+            Enabled
+          </label>
+          <label className="flex items-center gap-2 text-sm">
+            <Switch
+              aria-label="Regex"
+              checked={endpoint.urlMatch === "regex"}
+              onCheckedChange={(regex) => {
+                void updateEndpoint(groupId, endpoint.id, {
+                  urlMatch: regex ? "regex" : "path",
+                });
+              }}
+            />
+            Regex
+          </label>
         </div>
       </Field>
     </section>
@@ -221,6 +228,14 @@ function EndpointDetailBody({
           selectedVariantId={selected.id}
           onSelectVariant={setSelectedVariantId}
         />
+        {endpoint.variants.length > 1 ? (
+          <SelectionMode
+            value={endpoint.selection}
+            onChange={(selection) => {
+              void updateEndpoint(group.id, endpoint.id, { selection });
+            }}
+          />
+        ) : null}
         <VariantEditor
           key={selected.id}
           groupId={group.id}
@@ -229,13 +244,6 @@ function EndpointDetailBody({
           layout={layout}
         />
       </section>
-
-      <SelectionMode
-        value={endpoint.selection}
-        onChange={(selection) => {
-          void updateEndpoint(group.id, endpoint.id, { selection });
-        }}
-      />
 
       <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
         <Button
