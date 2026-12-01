@@ -27,7 +27,12 @@ export default tseslint.config(
     rules: { "no-empty-pattern": "off" },
   },
   {
-    files: ["e2e/**/*.ts", "*.config.ts", "eslint.config.js"],
+    files: [
+      "e2e/**/*.ts",
+      "mcp/**/*.{ts,mjs}",
+      "*.config.ts",
+      "eslint.config.js",
+    ],
     languageOptions: {
       globals: globals.node,
     },

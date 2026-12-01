@@ -20,9 +20,11 @@ the `packageManager` field.
 |---|---|
 | `pnpm install` | install |
 | `pnpm dev` | WXT dev build with hot reload in a fresh Chromium profile |
-| `pnpm build` | production build to `.output/chrome-mv3` |
+| `pnpm build` | production build: extension to `.output/chrome-mv3` and `hammock-mcp` to `.output/mcp/` |
+| `pnpm build:mcp` | bundle `hammock-mcp` only |
+| `pnpm mcp` | run the built MCP server (`127.0.0.1:17345`) |
 | `pnpm lint` | ESLint + Prettier check |
-| `pnpm typecheck` | `tsc --noEmit` |
+| `pnpm typecheck` | `tsc --noEmit` for the extension and `mcp/` |
 | `pnpm test` | Vitest unit tests |
 | `pnpm e2e` | builds, then Playwright E2E against `.output/chrome-mv3` |
 | `pnpm verify` | lint + typecheck + test + build + e2e, the full CI gate |
@@ -56,6 +58,7 @@ src/
   ui/          React: components/ (primitives), features/<area>/, app/ (shells, store, router), styles/
   entrypoints/ WXT entrypoints only; thin, they import from the folders above
 e2e/           Playwright tests, fixtures and the fixture server
+mcp/           hammock-mcp: MCP server and extension WebSocket bridge (Node 22)
 docs/          SPEC.md
 ```
 
