@@ -8,6 +8,7 @@ import { browser, type Browser } from "wxt/browser";
 import { compileRuleset } from "@/core/compile";
 import { loadState, subscribeState } from "@/storage/state-repo";
 import {
+  isBackgroundPortMessage,
   isPageMessage,
   postPageMessage,
   TAB_PORT_NAME,
@@ -19,6 +20,16 @@ const MAX_QUEUED_MESSAGES = 200;
 
 let port: Browser.runtime.Port | null = null;
 const outbox: PortMessage[] = [];
+let logActive = false;
+
+/** Tell the interceptor whether a Log view watches this tab (SPEC §8.3). */
+function postLogActive(): void {
+  postPageMessage({
+    source: "hammock",
+    type: "log-active",
+    active: logActive,
+  });
+}
 
 function flushOutbox(): void {
   if (port === null) return;
@@ -39,6 +50,11 @@ function connectPort(): void {
   try {
     const connected = browser.runtime.connect({ name: TAB_PORT_NAME });
     port = connected;
+    connected.onMessage.addListener((message: unknown) => {
+      if (!isBackgroundPortMessage(message)) return;
+      logActive = message.active;
+      postLogActive();
+    });
     connected.onDisconnect.addListener(() => {
       if (port !== connected) return;
       port = null;
@@ -75,8 +91,13 @@ export function startBridge(): void {
   window.addEventListener("message", (event) => {
     if (event.source !== window) return;
     if (!isPageMessage(event.data)) return;
-    if (event.data.type !== "hit") return;
-    sendToBackground({ type: "hit", hit: event.data.hit });
+    if (event.data.type === "hit") {
+      sendToBackground({ type: "hit", hit: event.data.hit });
+      return;
+    }
+    if (event.data.type === "request") {
+      sendToBackground({ type: "request", entry: event.data.entry });
+    }
   });
 
   const postRuleset = async () => {
@@ -96,5 +117,8 @@ export function startBridge(): void {
   // closes that gap, and is harmless once the interceptor is listening.
   void postRuleset();
   setTimeout(() => void postRuleset(), 0);
+  // Close the same listener-start gap for the Log view state.
+  postLogActive();
+  setTimeout(postLogActive, 0);
   subscribeState(() => void postRuleset());
 }

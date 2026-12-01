@@ -3,11 +3,18 @@
  * and the toolbar badge (SPEC §8.2).
  */
 
-import { browser } from "wxt/browser";
+import { browser, type Browser } from "wxt/browser";
 
 import { migrate } from "@/core/migrate";
 import type { HammockState } from "@/core/model";
-import { isPortMessage } from "@/runtime/messages";
+import {
+  isLogControlMessage,
+  isPortMessage,
+  isRequestLogEntry,
+  REQUEST_LOG_LIMIT,
+  tabLogKey,
+  type RequestLogEntry,
+} from "@/runtime/messages";
 import { syncContentScripts } from "@/runtime/registration";
 import {
   clearTabHits,
@@ -24,6 +31,71 @@ const BADGE_ACCENT = "#2b59c3";
 const BADGE_MUTED = "#8c8b86";
 
 let settingsEnabled: boolean | null = null;
+
+/** Live `hammock-tab` ports per tab, for the Log view watch signal. */
+const tabPorts = new Map<number, Set<Browser.runtime.Port>>();
+/** Tabs with a Log view open; unmatched requests are captured only there. */
+const watchedTabs = new Set<number>();
+
+/** Serialise log reads/writes so appends cannot race each other. */
+let logQueue: Promise<unknown> = Promise.resolve();
+
+function enqueueLog<T>(operation: () => Promise<T>): Promise<T> {
+  const next = logQueue.then(operation, operation);
+  logQueue = next.catch(() => undefined);
+  return next;
+}
+
+function appendRequestLog(tabId: number, entry: RequestLogEntry): void {
+  void enqueueLog(async () => {
+    const key = tabLogKey(tabId);
+    const raw = (await browser.storage.session.get(key))[key];
+    const entries = Array.isArray(raw) ? raw.filter(isRequestLogEntry) : [];
+    entries.push(entry);
+    if (entries.length > REQUEST_LOG_LIMIT) {
+      entries.splice(0, entries.length - REQUEST_LOG_LIMIT);
+    }
+    await writeRequestLog(key, entries);
+  }).catch(() => undefined);
+}
+
+/**
+ * Keep the newest entries when session storage rejects a write for quota:
+ * large captured bodies can fill the 10 MB session budget before the
+ * 200-entry cap.
+ */
+async function writeRequestLog(
+  key: string,
+  entries: RequestLogEntry[],
+): Promise<void> {
+  let next = entries;
+  for (;;) {
+    try {
+      await browser.storage.session.set({ [key]: next });
+      return;
+    } catch {
+      if (next.length <= 1) return;
+      next = next.slice(Math.ceil(next.length / 2));
+    }
+  }
+}
+
+function clearRequestLog(tabId: number): Promise<void> {
+  return enqueueLog(() =>
+    browser.storage.session.remove(tabLogKey(tabId)),
+  ).catch(() => undefined);
+}
+
+function broadcastLogState(tabId: number): void {
+  const active = watchedTabs.has(tabId);
+  for (const port of tabPorts.get(tabId) ?? []) {
+    try {
+      port.postMessage({ type: "log", active });
+    } catch {
+      // The port closed between the lookup and the post.
+    }
+  }
+}
 
 async function readState(): Promise<HammockState> {
   const raw = (await browser.storage.local.get(STATE_KEY))[STATE_KEY];
@@ -127,18 +199,55 @@ export default defineBackground(() => {
   browser.runtime.onConnect.addListener((port) => {
     if (port.name !== "hammock-tab") return;
     const tabId = port.sender?.tab?.id ?? null;
-    if (tabId !== null) void updateBadge(tabId);
+
+    if (tabId !== null) {
+      const ports = tabPorts.get(tabId) ?? new Set<Browser.runtime.Port>();
+      ports.add(port);
+      tabPorts.set(tabId, ports);
+      port.onDisconnect.addListener(() => {
+        ports.delete(port);
+        if (ports.size === 0) tabPorts.delete(tabId);
+      });
+      try {
+        port.postMessage({ type: "log", active: watchedTabs.has(tabId) });
+      } catch {
+        // A port that closes immediately still hits onDisconnect.
+      }
+      void updateBadge(tabId);
+    }
 
     port.onMessage.addListener((message: unknown) => {
       if (!isPortMessage(message)) return;
-      queueHit(tabId, message.hit);
+      if (message.type === "hit") {
+        queueHit(tabId, message.hit);
+      } else if (tabId !== null) {
+        appendRequestLog(tabId, message.entry);
+      }
     });
+  });
+
+  // The Log view tells the background which tab it watches (SPEC §8.3).
+  browser.runtime.onMessage.addListener((message: unknown) => {
+    if (!isLogControlMessage(message)) return;
+    if (message.type === "hammock:log-clear") {
+      void clearRequestLog(message.tabId);
+      return;
+    }
+    if (message.active) watchedTabs.add(message.tabId);
+    else watchedTabs.delete(message.tabId);
+    broadcastLogState(message.tabId);
   });
 
   // A new document resets this tab's counters (SPEC §8.1).
   browser.tabs.onUpdated.addListener((tabId, changeInfo) => {
     if (changeInfo.status !== "loading") return;
     void clearTabHits(tabId).then(() => updateBadge(tabId));
+  });
+
+  browser.tabs.onRemoved.addListener((tabId) => {
+    watchedTabs.delete(tabId);
+    tabPorts.delete(tabId);
+    void clearRequestLog(tabId);
   });
 
   // Counter writes (and resets from the UI) refresh the badge.

@@ -125,12 +125,21 @@ message has `source: "hammock"`. Receivers ignore events where
 type PageMessage =
   | { source: "hammock"; type: "ruleset"; ruleset: CompiledRuleset }      // bridge -> interceptor
   | { source: "hammock"; type: "hit"; hit: HitEvent }                      // interceptor -> bridge
-  | { source: "hammock"; type: "request"; entry: RequestLogEntry };        // interceptor -> bridge
+  | { source: "hammock"; type: "request"; entry: RequestLogEntry }         // interceptor -> bridge
+  | { source: "hammock"; type: "log-active"; active: boolean };            // bridge -> interceptor
 
 // bridge -> background over chrome.runtime.connect({ name: "hammock-tab" })
 type PortMessage =
   | { type: "hit"; hit: HitEvent }
   | { type: "request"; entry: RequestLogEntry };
+
+// background -> bridge over the same port
+type BackgroundPortMessage = { type: "log"; active: boolean };
+
+// Hammock UI -> background (chrome.runtime.sendMessage)
+type LogControlMessage =
+  | { type: "hammock:log-watch"; tabId: number; active: boolean }
+  | { type: "hammock:log-clear"; tabId: number };
 
 interface HitEvent {
   groupId: string; endpointId: string; variantId: string;
@@ -509,9 +518,17 @@ interface RequestLogEntry {
 ```
 
 Real responses (`passthrough`, `unmatched`) are read from a `clone()` so the
-page is unaffected. Logging of unmatched requests is only active while a
-Hammock UI page has the Log view open for that tab (the background tells the
-bridge via the port), so idle pages pay nothing.
+page is unaffected. `at` is when the request started. The Log view resolves
+its tab from `?tab=<id>` or the active tab of its window, reads
+`session:hammock:log:<tabId>` and subscribes to `chrome.storage.onChanged`.
+While it is mounted it sends `hammock:log-watch` to the background, which
+forwards `{ type: "log", active }` over every `hammock-tab` port; the bridge
+relays that as `log-active`. Unmatched requests are captured only while that
+flag is set, so idle tabs pay nothing for traffic Hammock does not mock. The
+background drops the key when the tab closes; "Clear" sends
+`hammock:log-clear`. Mocked and passthrough entries are always captured. A
+write that exceeds the session storage quota keeps the newest half of the
+entries and retries.
 
 ## 9. Import and export (`src/core/importers/`)
 

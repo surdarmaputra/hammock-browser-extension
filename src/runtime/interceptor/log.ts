@@ -6,8 +6,18 @@
  * never touches request storage.
  */
 
+import { nanoid } from "nanoid";
+
 import type { CompiledRuleset } from "@/core/compile";
 import type { MockRequest } from "@/core/match/resolve";
+import {
+  MESSAGE_SOURCE,
+  postPageMessage,
+  REQUEST_BODY_LIMIT,
+  RESPONSE_BODY_LIMIT,
+  type RequestLogEntry,
+  type RequestLogOutcome,
+} from "@/runtime/messages";
 
 type LogLevel = CompiledRuleset["logLevel"];
 
@@ -140,4 +150,154 @@ export function logUnmatched(
     labelStyle(),
     "",
   );
+}
+
+/**
+ * Whether a Log view is open for this tab (SPEC §8.3). Unmatched requests are
+ * only captured while true; mocked and passthrough entries are always kept.
+ */
+let requestLogActive = false;
+
+export function setRequestLogActive(active: boolean): void {
+  requestLogActive = active;
+}
+
+export function isRequestLogActive(): boolean {
+  return requestLogActive;
+}
+
+/** Truncate a text body to `limit` UTF-8 bytes (SPEC §8.3). */
+export function truncateBodyText(text: string, limit: number): string {
+  const bytes = new TextEncoder().encode(text);
+  if (bytes.length <= limit) return text;
+  return new TextDecoder().decode(bytes.slice(0, limit));
+}
+
+/** Text representation of a request body, or `null` for binary/none. */
+export function requestBodyText(request: MockRequest): string | null {
+  switch (request.body.kind) {
+    case "none":
+    case "binary":
+      return null;
+    case "json":
+      return request.body.raw;
+    case "text":
+      return request.body.raw;
+    case "form": {
+      const params = new URLSearchParams();
+      for (const [key, value] of Object.entries(request.body.fields)) {
+        for (const item of Array.isArray(value) ? value : [value]) {
+          params.append(key, item);
+        }
+      }
+      return params.toString();
+    }
+  }
+}
+
+/** A mock response body as text, or `null` when it has no text form. */
+export function mockBodyText(body: BodyInit | null | undefined): string | null {
+  if (body === null || body === undefined) return null;
+  if (typeof body === "string") return body;
+  if (body instanceof Uint8Array) return new TextDecoder().decode(body);
+  return null;
+}
+
+export function headersRecord(
+  headers: Headers | undefined,
+): Record<string, string> {
+  return headers === undefined ? {} : Object.fromEntries(headers.entries());
+}
+
+/** Parse the raw header block of a native XHR (`getAllResponseHeaders()`). */
+export function parseRawHeaders(raw: string): Record<string, string> {
+  const headers: Record<string, string> = {};
+  for (const line of raw.split(/\r?\n/)) {
+    const separator = line.indexOf(":");
+    if (separator <= 0) continue;
+    headers[line.slice(0, separator).trim().toLowerCase()] = line
+      .slice(separator + 1)
+      .trim();
+  }
+  return headers;
+}
+
+export function isTextualContentType(contentType: string | null): boolean {
+  return (
+    contentType !== null &&
+    /json|text\/|xml|javascript|html|x-www-form-urlencoded/i.test(contentType)
+  );
+}
+
+export interface CapturedResponse {
+  headers: Record<string, string>;
+  /** Resolves to the text body, or `null` for binary/empty/failed reads. */
+  body: Promise<string | null>;
+}
+
+/**
+ * Start reading a real response without consuming it (SPEC §8.3): the clone
+ * is taken synchronously, the text is read in the background.
+ */
+export function captureResponse(response: Response): CapturedResponse {
+  const headers = headersRecord(response.headers);
+  if (!isTextualContentType(response.headers.get("content-type"))) {
+    return { headers, body: Promise.resolve(null) };
+  }
+  let clone: Response;
+  try {
+    clone = response.clone();
+  } catch {
+    return { headers, body: Promise.resolve(null) };
+  }
+  return {
+    headers,
+    body: clone.text().then(
+      (text) => text,
+      () => null,
+    ),
+  };
+}
+
+export interface RequestLogFields {
+  at: number;
+  method: string;
+  url: string;
+  requestHeaders: Record<string, string>;
+  requestBody: string | null;
+  outcome: RequestLogOutcome;
+  groupId: string | null;
+  endpointId: string | null;
+  variantId: string | null;
+  status: number | null;
+  responseHeaders: Record<string, string>;
+  responseBody: string | null;
+  durationMs: number;
+}
+
+/** Truncate the bodies and hand one entry to the bridge (SPEC §8.3). */
+export function sendRequestLog(fields: RequestLogFields): void {
+  const entry: RequestLogEntry = {
+    id: nanoid(10),
+    at: fields.at,
+    method: fields.method,
+    url: fields.url,
+    requestHeaders: fields.requestHeaders,
+    requestBody:
+      fields.requestBody === null
+        ? null
+        : truncateBodyText(fields.requestBody, REQUEST_BODY_LIMIT),
+    outcome: fields.outcome,
+    groupId: fields.groupId,
+    endpointId: fields.endpointId,
+    variantId: fields.variantId,
+    status: fields.status,
+    responseHeaders: fields.responseHeaders,
+    responseBody:
+      fields.responseBody === null
+        ? null
+        : truncateBodyText(fields.responseBody, RESPONSE_BODY_LIMIT),
+    durationMs: fields.durationMs,
+  };
+  postPageMessage({ source: MESSAGE_SOURCE, type: "request", entry });
 }

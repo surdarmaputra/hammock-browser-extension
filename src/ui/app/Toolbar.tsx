@@ -1,4 +1,4 @@
-import { Braces, ChevronDown, FlaskConical } from "lucide-react";
+import { Braces, ChevronDown, FlaskConical, ScrollText } from "lucide-react";
 import { useState } from "react";
 import { useLocation } from "wouter";
 
@@ -19,6 +19,7 @@ import {
   RenameGroupDialog,
 } from "@/ui/features/groups/GroupDialogs";
 import { ImportDialog } from "@/ui/features/import/ImportDialog";
+import { LOG_ROUTE } from "@/ui/features/log/routes";
 import { TEST_ROUTE } from "@/ui/features/test-request/routes";
 import { VARIABLES_ROUTE } from "@/ui/features/variables/routes";
 
@@ -128,6 +129,9 @@ export function Toolbar({ onNewGroup }: { onNewGroup: () => void }) {
       <EnvironmentSwitcher />
       <IconButton label="Test a request" onClick={() => navigate(TEST_ROUTE)}>
         <FlaskConical />
+      </IconButton>
+      <IconButton label="Log" onClick={() => navigate(LOG_ROUTE)}>
+        <ScrollText />
       </IconButton>
       <IconButton label="Variables" onClick={() => navigate(VARIABLES_ROUTE)}>
         <Braces />
