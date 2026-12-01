@@ -1,0 +1,62 @@
+/*
+ * Shared chrome for floating layers and the CodeMirror theme. Colours come
+ * from the tokens so both themes and the forced gallery themes work.
+ */
+
+.hammock-layer {
+  background-color: var(--background);
+  box-shadow:
+    0 4px 16px rgb(0 0 0 / 0.08),
+    0 0 0 1px var(--border);
+}
+
+@keyframes hammock-layer-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.hammock-layer[data-state="open"] {
+  animation: hammock-layer-in 120ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hammock-layer[data-state="open"] {
+    animation: none;
+  }
+}
+
+.cm-hm-property {
+  color: var(--accent);
+}
+
+.cm-hm-string {
+  color: var(--success);
+}
+
+.cm-hm-literal {
+  color: var(--warning);
+}
+
+.cm-hm-comment {
+  color: var(--subtle-foreground);
+}
+
+.cm-hm-tag {
+  color: var(--accent);
+}
+
+.cm-hm-attribute {
+  color: var(--warning);
+}
+
+.cm-hm-punctuation {
+  color: var(--muted-foreground);
+}
+
+.cm-hm-invalid {
+  color: var(--danger);
+}
