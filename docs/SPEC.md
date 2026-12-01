@@ -660,8 +660,8 @@ agent ──MCP (HTTP /mcp or stdio)──▶ hammock-mcp ──WebSocket /exten
 - Bind address is `127.0.0.1` only. `/mcp` sits behind the SDK's localhost
   Host and Origin guards (DNS-rebinding protection); `/extension` rejects any
   Origin that does not start with `chrome-extension://`.
-- Agent access is off until the extension connects; the bridge waits
-  `connectWaitMs` (5 s) for a hello before reporting `not_connected`.
+- Agent access is off by default (settings in the extension); the bridge waits
+  `connectWaitMs` (5 s) for a hello before a call reports `not_connected`.
 - At most one extension connection is active. A new hello replaces the old
   socket, which is closed with code `4000`.
 - `get_status` is annotated `readOnlyHint: true`. It returns
@@ -669,8 +669,9 @@ agent ──MCP (HTTP /mcp or stdio)──▶ hammock-mcp ──WebSocket /exten
   `{ connected: false, port, hint }`; a disconnected browser is a normal
   result, not a tool error.
 - The read and write tools in §12.4 and the delete tools in §12.5 are
-  registered alongside it; every tool name equals its method name in
-  `src/core/agent/methods.ts`.
+  registered alongside it. Every tool name equals its method name in
+  `src/core/agent/methods.ts`, except `get_status`, which calls the `status`
+  method.
 
 `StatusResult` is defined in `src/core/agent/methods.ts` as
 `{ extensionVersion: string; enabled: boolean; groupCount: number;

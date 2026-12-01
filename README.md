@@ -10,8 +10,11 @@ A browser extension for mocking REST API responses while you build a frontend.
 - Turn single endpoints off as the real API becomes ready.
 - See every hit: counters, a toolbar badge and logs in the page console.
 - Create mocks from OpenAPI, Postman, cURL or HAR.
+- Drive mocks from an AI agent over MCP (Claude Code, Codex, Cursor, VS Code,
+  opencode), locally.
 
-Everything stays in your browser. No account, no server.
+Everything stays in your browser. No account, no server. Agent access is
+optional and local-only.
 
 Status: in development. See `docs/SPEC.md` for the full spec and
 `DESIGN.md` for the UI system.
@@ -33,6 +36,180 @@ pnpm build            # writes the unpacked extension to .output/chrome-mv3
 
 The extension runs from that folder, so keep the checkout where it is.
 `pnpm build` replaces the files in place; Chrome picks them up on reload.
+
+## Use with AI agents (MCP)
+
+Hammock ships a local MCP server, so an AI agent can read and manage your
+mocks in plain language: list groups and endpoints, add responses, switch
+variants, toggle mocks. It works only while Chrome or Edge with the Hammock
+extension is open, with agent access turned on.
+
+### Setup
+
+```sh
+pnpm build
+pnpm mcp              # keep this running while agents are connected
+```
+
+Load the unpacked extension as in **Install locally**, or click reload on the
+Hammock card after a rebuild. Then open the side panel, open the group menu
+(the group name with the chevron), choose **Agent access**, and turn on
+**Allow agents to connect**. The dialog shows the MCP URL to give your agent:
+
+```
+http://127.0.0.1:17345/mcp
+```
+
+`pnpm mcp` serves the bundle at `.output/mcp/hammock-mcp.mjs`, so run
+`pnpm build` first. The server holds no state; every request goes to the
+extension, which keeps the mocks in `chrome.storage.local`.
+
+### Client config
+
+Claude Code:
+
+```sh
+claude mcp add --transport http hammock http://127.0.0.1:17345/mcp
+```
+
+[Claude Code MCP docs](https://code.claude.com/docs/en/mcp)
+
+Codex CLI, in `~/.codex/config.toml`:
+
+```toml
+[mcp_servers.hammock]
+url = "http://127.0.0.1:17345/mcp"
+```
+
+`codex mcp add hammock --url http://127.0.0.1:17345/mcp` writes the same
+entry. [Codex MCP docs](https://developers.openai.com/codex/mcp/)
+
+Cursor, in `.cursor/mcp.json` in your project:
+
+```json
+{
+  "mcpServers": {
+    "hammock": { "url": "http://127.0.0.1:17345/mcp" }
+  }
+}
+```
+
+[Cursor MCP docs](https://cursor.com/docs/context/mcp)
+
+VS Code, in `.mcp.json` at the workspace root:
+
+```json
+{
+  "mcpServers": {
+    "hammock": { "type": "http", "url": "http://127.0.0.1:17345/mcp" }
+  }
+}
+```
+
+Older editor-managed setups read `.vscode/mcp.json` and want the same entry
+under `"servers"`. [VS Code MCP
+docs](https://code.visualstudio.com/docs/agent-customization/mcp-servers)
+
+opencode, in `opencode.json` in your project:
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "hammock": { "type": "remote", "url": "http://127.0.0.1:17345/mcp" }
+    }
+  }
+}
+```
+
+[opencode MCP docs](https://opencode.ai/docs/mcp-servers/)
+
+#### Stdio instead of HTTP
+
+A client that only launches processes can spawn the server itself:
+
+```sh
+node /absolute/path/to/hammock-browser-extension/.output/mcp/hammock-mcp.mjs --stdio
+```
+
+Put that command in the client's stdio fields (`command`: `node`, `args`:
+the script path and `--stdio`) instead of the URL. Stdio mode serves one agent
+at a time and still takes the port for its extension bridge, so stop
+`pnpm mcp` first; when the port is taken it exits with "Port ... is in use".
+
+### Tools
+
+| Kind | Tool | What it does |
+|---|---|---|
+| read | `get_status` | Connection state, extension version, enabled flag, group and endpoint counts. |
+| read | `list_groups` | Groups with id, name, sites, active environment and endpoint counts. |
+| read | `get_group` | One group's variables, environments and endpoint summaries. |
+| read | `get_endpoint` | One endpoint's URL match, selection and every variant with its conditions and response. |
+| read | `find_endpoints` | Search endpoints by name or URL substring, method, group or enabled state. |
+| write | `set_enabled` | Turn Hammock, a group or an endpoint on or off. |
+| write | `create_group` | Add a group scoped to sites. |
+| write | `update_group` | Rename a group, add or remove its sites. |
+| write | `create_endpoint` | Add an endpoint with an optional first response. |
+| write | `update_endpoint` | Change an endpoint's name, method, URL, URL matching, selection or tags. |
+| write | `create_variant` | Add a variant with conditions and/or a response. |
+| write | `update_variant` | Replace a variant's name, conditions or response. |
+| write | `set_active_variant` | Choose the fallback variant that active selection uses. |
+| write | `create_environment` | Add an environment and make it active. |
+| write | `update_environment` | Rename an environment or change its `baseUrl`. |
+| write | `set_active_environment` | Switch a group's active environment. |
+| write | `set_variable` | Create or update a global, group or environment variable. |
+| delete | `delete_group` | Remove a group with its endpoints, variants, environments and variables. |
+| delete | `delete_endpoint` | Remove an endpoint and its variants. |
+| delete | `delete_variant` | Remove one variant. |
+| delete | `delete_environment` | Remove an environment and its variables. |
+| delete | `delete_variable` | Remove a variable from its scope. |
+
+### Confirmation before deletes
+
+A delete always takes two calls. The first one changes nothing: it returns a
+preview (the group, endpoint, variant, environment or variable that would be
+removed) plus a `confirmationToken` that expires after five minutes, works
+once and is bound to the exact arguments. The tool result tells the agent to
+show you the preview and ask; only your explicit "yes" should trigger the
+second call with the same arguments and that token. Keep the delete tools on
+**ask** in your client's approval settings as well: they are marked
+destructive, so the client prompts before each call.
+
+### Example prompts
+
+- "List my Hammock groups."
+- "Make `GET /api/users` return 500, and add a variant that times out."
+- "Turn off every mock in group Shop."
+
+### Troubleshooting
+
+- **The agent reports Hammock is not connected.** Turn on **Allow agents to
+  connect** in Agent access, keep Chrome or Edge open with Hammock installed,
+  and check that the dialog's Port matches the server's. The dialog's Status
+  reads Connected when the extension has dialled in; after the server restarts
+  or Chrome wakes from sleep, the extension retries within about 30 seconds.
+- **`pnpm mcp` exits with "Port is in use".** Another `pnpm mcp` already runs.
+  Point the agent at `http://127.0.0.1:17345/mcp`, or start a second server on
+  another port with `pnpm mcp --port 17346` and set the same port in Agent
+  access. `HAMMOCK_MCP_PORT=17346 pnpm mcp` sets the port too.
+- **`pnpm mcp` exits with "Cannot find module".** Run `pnpm build` first.
+- **The agent lacks sites.** New groups report `sitesNeedingPermission` for
+  sites Chrome has not granted. An agent cannot grant them; add the site in
+  the group's settings and accept the permission prompt.
+- **A tool is refused.** Your client may still need to approve it (or the
+  server), and a delete needs its confirmation token, as above.
+
+### Security
+
+Agent access is off by default and turned on in Hammock's UI. The server binds
+`127.0.0.1` only: `/mcp` validates the `Host` and `Origin` headers against DNS
+rebinding, and the WebSocket bridge accepts only `chrome-extension://`
+origins. Mocks, environments and variables never leave the extension;
+`hammock-mcp` keeps no copy. There is no account, no token and no remote
+endpoint, so anyone who can run a local process on your machine can ask your
+agent to read and change your mocks — the delete confirmation and your
+client's approval prompts are the guards.
 
 ## Update or reinstall
 
