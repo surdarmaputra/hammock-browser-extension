@@ -135,7 +135,8 @@ function compileMatcher(
   }
 }
 
-function mergeVariables(
+/** Merge global < group < active environment, enabled variables only (SPEC §5). */
+export function mergeVariables(
   globalVariables: Variable[],
   group: Group,
 ): Record<string, string> {

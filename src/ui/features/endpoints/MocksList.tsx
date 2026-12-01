@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 
-import type { Endpoint } from "@/core/model";
+import { mergeVariables } from "@/core/compile";
+import type { Endpoint, Variable } from "@/core/model";
 import { useAppStore } from "@/ui/app/store";
 import {
   Button,
@@ -14,6 +15,7 @@ import { useEndpointMutationStore } from "./endpoint-mutations";
 import { EndpointRow } from "./EndpointRow";
 
 const EMPTY_ENDPOINTS: Endpoint[] = [];
+const EMPTY_VARIABLES: Variable[] = [];
 
 function matches(endpoint: Endpoint, query: string): boolean {
   const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -37,6 +39,9 @@ export function MocksList() {
         (candidate) => candidate.id === store.selectedGroupId,
       ) ?? null,
   );
+  const globalVariables = useAppStore(
+    (store) => store.state?.globalVariables ?? EMPTY_VARIABLES,
+  );
   const error = useEndpointMutationStore((store) => store.error);
   const [search, setSearch] = useState("");
   const [addOpen, setAddOpen] = useState(false);
@@ -45,6 +50,10 @@ export function MocksList() {
   const visible = useMemo(
     () => endpoints.filter((endpoint) => matches(endpoint, search)),
     [endpoints, search],
+  );
+  const variables = useMemo(
+    () => (group ? mergeVariables(globalVariables, group) : {}),
+    [globalVariables, group],
   );
 
   if (!group) return null;
@@ -74,6 +83,7 @@ export function MocksList() {
                   key={endpoint.id}
                   groupId={group.id}
                   endpoint={endpoint}
+                  variables={variables}
                 />
               ))}
             </ul>

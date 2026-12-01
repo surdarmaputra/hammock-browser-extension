@@ -1,16 +1,24 @@
-import { ChevronDown } from "lucide-react";
+import { Braces, ChevronDown } from "lucide-react";
 import { useState } from "react";
+import { useLocation } from "wouter";
 
 import { hammockFileName, serializeHammock } from "@/core/importers/hammock";
 import type { Group } from "@/core/model";
 import { useAppStore } from "@/ui/app/store";
-import { Button, Menu, Switch, type MenuItem } from "@/ui/components";
+import {
+  Button,
+  IconButton,
+  Menu,
+  Switch,
+  type MenuItem,
+} from "@/ui/components";
 import { EnvironmentSwitcher } from "@/ui/features/environments/EnvironmentSwitcher";
 import {
   DeleteGroupDialog,
   RenameGroupDialog,
 } from "@/ui/features/groups/GroupDialogs";
 import { ImportDialog } from "@/ui/features/import/ImportDialog";
+import { VARIABLES_ROUTE } from "@/ui/features/variables/routes";
 
 const EMPTY_GROUPS: Group[] = [];
 
@@ -27,6 +35,7 @@ function downloadGroup(group: Group) {
 }
 
 export function Toolbar({ onNewGroup }: { onNewGroup: () => void }) {
+  const [, navigate] = useLocation();
   const groups = useAppStore((store) => store.state?.groups ?? EMPTY_GROUPS);
   const selectedGroupId = useAppStore((store) => store.selectedGroupId);
   const settingsEnabled = useAppStore(
@@ -111,6 +120,9 @@ export function Toolbar({ onNewGroup }: { onNewGroup: () => void }) {
         items={items}
       />
       <EnvironmentSwitcher />
+      <IconButton label="Variables" onClick={() => navigate(VARIABLES_ROUTE)}>
+        <Braces />
+      </IconButton>
       <Switch
         aria-label="Hammock enabled"
         checked={settingsEnabled}

@@ -20,6 +20,11 @@ export interface KeyValueEditorProps {
   valuePlaceholder?: string;
   disabled?: boolean;
   className?: string;
+  /**
+   * Optional per-row annotation, for example "overridden by environment".
+   * Rows with a note are shown muted.
+   */
+  rowNote?: (row: KeyValueRow) => string | null;
   "aria-label"?: string;
 }
 
@@ -59,6 +64,7 @@ export function KeyValueEditor({
   valuePlaceholder = "Value",
   disabled = false,
   className,
+  rowNote,
   "aria-label": ariaLabel,
 }: KeyValueEditorProps) {
   const [focusTarget, setFocusTarget] = useState<{
@@ -92,52 +98,66 @@ export function KeyValueEditor({
       aria-label={ariaLabel}
       className={cn("flex flex-col gap-1", className)}
     >
-      {rows.map((row) => (
-        <div
-          key={row.id}
-          className="grid grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-2"
-        >
-          <input
-            type="checkbox"
-            checked={row.enabled}
-            disabled={disabled}
-            aria-label={`Enable ${row.key || "row"}`}
-            onChange={(event) =>
-              updateRow(row.id, { enabled: event.target.checked })
-            }
-            className="size-3.5 shrink-0 accent-accent"
-          />
-          <Input
-            mono
-            value={row.key}
-            placeholder={keyPlaceholder}
-            disabled={disabled}
-            autoFocus={
-              focusTarget?.id === row.id && focusTarget.field === "key"
-            }
-            onChange={(event) => updateRow(row.id, { key: event.target.value })}
-          />
-          <ValueInput
-            secret={SECRET_KEY.test(row.key)}
-            value={row.value}
-            placeholder={valuePlaceholder}
-            disabled={disabled}
-            autoFocus={
-              focusTarget?.id === row.id && focusTarget.field === "value"
-            }
-            onChange={(event) =>
-              updateRow(row.id, { value: event.target.value })
-            }
-          />
-          <IconButton
-            label="Remove row"
-            disabled={disabled}
-            onClick={() => removeRow(row.id)}
-          >
-            <X />
-          </IconButton>
-        </div>
-      ))}
+      {rows.map((row) => {
+        const note = rowNote?.(row) ?? null;
+        return (
+          <div key={row.id} className="flex flex-col gap-0.5">
+            <div
+              className={cn(
+                "grid grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-2",
+                note && "opacity-60",
+              )}
+            >
+              <input
+                type="checkbox"
+                checked={row.enabled}
+                disabled={disabled}
+                aria-label={`Enable ${row.key || "row"}`}
+                onChange={(event) =>
+                  updateRow(row.id, { enabled: event.target.checked })
+                }
+                className="size-3.5 shrink-0 accent-accent"
+              />
+              <Input
+                mono
+                value={row.key}
+                placeholder={keyPlaceholder}
+                disabled={disabled}
+                autoFocus={
+                  focusTarget?.id === row.id && focusTarget.field === "key"
+                }
+                onChange={(event) =>
+                  updateRow(row.id, { key: event.target.value })
+                }
+              />
+              <ValueInput
+                secret={SECRET_KEY.test(row.key)}
+                value={row.value}
+                placeholder={valuePlaceholder}
+                disabled={disabled}
+                autoFocus={
+                  focusTarget?.id === row.id && focusTarget.field === "value"
+                }
+                onChange={(event) =>
+                  updateRow(row.id, { value: event.target.value })
+                }
+              />
+              <IconButton
+                label="Remove row"
+                disabled={disabled}
+                onClick={() => removeRow(row.id)}
+              >
+                <X />
+              </IconButton>
+            </div>
+            {note ? (
+              <span className="pl-[22px] text-xs text-subtle-foreground">
+                {note}
+              </span>
+            ) : null}
+          </div>
+        );
+      })}
 
       <div className="grid grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-2">
         <span aria-hidden className="size-3.5 shrink-0" />
