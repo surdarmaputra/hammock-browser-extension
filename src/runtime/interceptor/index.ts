@@ -5,6 +5,7 @@
 
 import { isPageMessage } from "@/runtime/messages";
 import { installFetchMock } from "./fetch";
+import { setRequestLogActive } from "./log";
 import { createReadyGate } from "./ready";
 import { installXhrMock } from "./xhr";
 
@@ -14,8 +15,13 @@ export function installInterceptor(): void {
   window.addEventListener("message", (event) => {
     if (event.source !== window) return;
     if (!isPageMessage(event.data)) return;
-    if (event.data.type !== "ruleset") return;
-    gate.setRuleset(event.data.ruleset);
+    if (event.data.type === "ruleset") {
+      gate.setRuleset(event.data.ruleset);
+      return;
+    }
+    if (event.data.type === "log-active") {
+      setRequestLogActive(event.data.active);
+    }
   });
 
   installFetchMock(gate);

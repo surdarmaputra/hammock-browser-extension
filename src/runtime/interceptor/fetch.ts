@@ -6,7 +6,18 @@
 
 import { resolveRequest } from "@/core/match/resolve";
 import { postPageMessage } from "@/runtime/messages";
-import { logHit, logPassthrough, logUnmatched } from "./log";
+import {
+  captureResponse,
+  headersRecord,
+  isRequestLogActive,
+  isTextualContentType,
+  logHit,
+  logPassthrough,
+  logUnmatched,
+  mockBodyText,
+  requestBodyText,
+  sendRequestLog,
+} from "./log";
 import type { ReadyGate } from "./ready";
 import { mockRequestFromFetch } from "./request-info";
 import { buildMockParts, responseDelayMs, type MockParts } from "./respond";
@@ -21,24 +32,80 @@ export function installFetchMock(gate: ReadyGate): void {
     init?: RequestInit,
   ): Promise<Response> {
     const startedAt = performance.now();
+    const at = Date.now();
     const signal =
       init?.signal ?? (input instanceof Request ? input.signal : null);
     if (signal?.aborted) throw signal.reason;
 
     const ruleset = await gate.wait();
-    if (ruleset === null || ruleset.endpoints.length === 0) {
+    const logOpen = isRequestLogActive();
+    const compiled =
+      ruleset !== null && ruleset.endpoints.length > 0 ? ruleset : null;
+    if (compiled === null && !logOpen) {
       return originalFetch.call(window, input, init);
     }
 
     const request = await mockRequestFromFetch(input, init);
-    const resolution = resolveRequest(ruleset, request, {
-      hitCount: (endpointId) => hitCounts.get(endpointId) ?? 0,
-      random: Math.random,
-    });
+    const resolution =
+      compiled === null
+        ? ({ kind: "none" } as const)
+        : resolveRequest(compiled, request, {
+            hitCount: (endpointId) => hitCounts.get(endpointId) ?? 0,
+            random: Math.random,
+          });
     if (resolution.kind === "none") {
-      logUnmatched(ruleset.logLevel, request.method, request.url);
-      return originalFetch.call(window, input, init);
+      if (compiled !== null) {
+        logUnmatched(compiled.logLevel, request.method, request.url);
+      }
+      let response: Response;
+      try {
+        response = await originalFetch.call(window, input, init);
+      } catch (error) {
+        if (logOpen) {
+          sendRequestLog({
+            at,
+            method: request.method,
+            url: request.url,
+            requestHeaders: request.headers,
+            requestBody: requestBodyText(request),
+            outcome: "unmatched",
+            groupId: null,
+            endpointId: null,
+            variantId: null,
+            status: null,
+            responseHeaders: {},
+            responseBody: null,
+            durationMs: Math.round(performance.now() - startedAt),
+          });
+        }
+        throw error;
+      }
+      if (logOpen) {
+        const captured = captureResponse(response);
+        const durationMs = Math.round(performance.now() - startedAt);
+        void captured.body.then((responseBody) =>
+          sendRequestLog({
+            at,
+            method: request.method,
+            url: request.url,
+            requestHeaders: request.headers,
+            requestBody: requestBodyText(request),
+            outcome: "unmatched",
+            groupId: null,
+            endpointId: null,
+            variantId: null,
+            status: response.status,
+            responseHeaders: captured.headers,
+            responseBody,
+            durationMs,
+          }),
+        );
+      }
+      return response;
     }
+
+    // A null ruleset always resolves to `none` above.
+    if (compiled === null) throw new Error("Hammock: missing ruleset.");
 
     const resolved = hitCounts.get(resolution.endpoint.endpointId) ?? 0;
     hitCounts.set(resolution.endpoint.endpointId, resolved + 1);
@@ -75,11 +142,28 @@ export function installFetchMock(gate: ReadyGate): void {
         hit: { ...hit, status: parts.status, durationMs, at: Date.now() },
       });
       logHit(
-        ruleset.logLevel,
+        compiled.logLevel,
         logContext,
         { status: parts.status, headers: parts.headers, body: parts.body },
         durationMs,
       );
+      sendRequestLog({
+        at,
+        method: request.method,
+        url: request.url,
+        requestHeaders: request.headers,
+        requestBody: requestBodyText(request),
+        outcome: "mocked",
+        groupId: hit.groupId,
+        endpointId: hit.endpointId,
+        variantId: hit.variantId,
+        status: parts.status,
+        responseHeaders: headersRecord(parts.headers),
+        responseBody: isTextualContentType(parts.headers.get("content-type"))
+          ? mockBodyText(parts.body)
+          : null,
+        durationMs,
+      });
       return toResponse(parts, request.url);
     }
 
@@ -99,11 +183,29 @@ export function installFetchMock(gate: ReadyGate): void {
           },
         });
         logPassthrough(
-          ruleset.logLevel,
+          compiled.logLevel,
           request.method,
           request.url,
           response.status,
           durationMs,
+        );
+        const captured = captureResponse(response);
+        void captured.body.then((responseBody) =>
+          sendRequestLog({
+            at,
+            method: request.method,
+            url: request.url,
+            requestHeaders: request.headers,
+            requestBody: requestBodyText(request),
+            outcome: "passthrough",
+            groupId: hit.groupId,
+            endpointId: hit.endpointId,
+            variantId: hit.variantId,
+            status: response.status,
+            responseHeaders: captured.headers,
+            responseBody,
+            durationMs,
+          }),
         );
         return response;
       } catch (error) {
@@ -114,12 +216,27 @@ export function installFetchMock(gate: ReadyGate): void {
           hit: { ...hit, status: null, durationMs, at: Date.now() },
         });
         logPassthrough(
-          ruleset.logLevel,
+          compiled.logLevel,
           request.method,
           request.url,
           null,
           durationMs,
         );
+        sendRequestLog({
+          at,
+          method: request.method,
+          url: request.url,
+          requestHeaders: request.headers,
+          requestBody: requestBodyText(request),
+          outcome: "passthrough",
+          groupId: hit.groupId,
+          endpointId: hit.endpointId,
+          variantId: hit.variantId,
+          status: null,
+          responseHeaders: {},
+          responseBody: null,
+          durationMs,
+        });
         throw error;
       }
     }
@@ -132,11 +249,26 @@ export function installFetchMock(gate: ReadyGate): void {
       hit: { ...hit, status: null, durationMs, at: Date.now() },
     });
     logHit(
-      ruleset.logLevel,
+      compiled.logLevel,
       logContext,
       { status: null, failure: outcome.failure },
       durationMs,
     );
+    sendRequestLog({
+      at,
+      method: request.method,
+      url: request.url,
+      requestHeaders: request.headers,
+      requestBody: requestBodyText(request),
+      outcome: "mocked",
+      groupId: hit.groupId,
+      endpointId: hit.endpointId,
+      variantId: hit.variantId,
+      status: null,
+      responseHeaders: {},
+      responseBody: null,
+      durationMs,
+    });
 
     if (outcome.failure === "network-error") {
       throw new TypeError("Failed to fetch");

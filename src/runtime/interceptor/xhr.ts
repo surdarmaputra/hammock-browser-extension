@@ -10,8 +10,23 @@ import type { CompiledRuleset } from "@/core/compile";
 import type { VariantResponse } from "@/core/model";
 import type { MockRequest } from "@/core/match/resolve";
 import { resolveRequest } from "@/core/match/resolve";
-import { postPageMessage, type HitEvent } from "@/runtime/messages";
-import { logHit, logPassthrough, logUnmatched } from "./log";
+import {
+  postPageMessage,
+  type HitEvent,
+  type RequestLogOutcome,
+} from "@/runtime/messages";
+import {
+  headersRecord,
+  isRequestLogActive,
+  isTextualContentType,
+  logHit,
+  logPassthrough,
+  logUnmatched,
+  mockBodyText,
+  parseRawHeaders,
+  requestBodyText,
+  sendRequestLog,
+} from "./log";
 import type { ReadyGate } from "./ready";
 import { mockRequestFromXhr, type XhrBody } from "./request-info";
 import { buildMockParts, responseDelayMs, type MockParts } from "./respond";
@@ -25,6 +40,15 @@ interface PendingHit {
   reason: string;
   request: MockRequest;
   hit: Omit<HitEvent, "status" | "durationMs" | "at">;
+}
+
+interface PendingLog {
+  at: number;
+  request: MockRequest;
+  outcome: RequestLogOutcome;
+  groupId: string | null;
+  endpointId: string | null;
+  variantId: string | null;
 }
 
 export function installXhrMock(gate: ReadyGate): void {
@@ -59,7 +83,9 @@ export function installXhrMock(gate: ReadyGate): void {
     private hammockTimeoutTimer: number | null = null;
 
     private hammockStartedAt = 0;
+    private hammockStartedAtMs = 0;
     private hammockPendingHit: PendingHit | null = null;
+    private hammockPendingLog: PendingLog | null = null;
     private hammockMockParts: MockParts | null = null;
     private hammockFailureKind: string | null = null;
 
@@ -216,6 +242,7 @@ export function installXhrMock(gate: ReadyGate): void {
       this.hammockSent = true;
       this.hammockState = 1;
       this.hammockStartedAt = performance.now();
+      this.hammockStartedAtMs = Date.now();
 
       // Synchronous XHR cannot emulate an asynchronous mock; keep it native.
       if (!this.hammockAsync) {
@@ -261,6 +288,21 @@ export function installXhrMock(gate: ReadyGate): void {
       }
 
       if (ruleset === null || ruleset.endpoints.length === 0) {
+        this.hammockPendingLog = isRequestLogActive()
+          ? {
+              at: this.hammockStartedAtMs,
+              request: mockRequestFromXhr(
+                this.hammockMethod,
+                this.hammockRawUrl,
+                this.hammockRequestHeaders,
+                body,
+              ),
+              outcome: "unmatched",
+              groupId: null,
+              endpointId: null,
+              variantId: null,
+            }
+          : null;
         this.hammockPass(body);
         return;
       }
@@ -277,6 +319,16 @@ export function installXhrMock(gate: ReadyGate): void {
       });
       if (resolution.kind === "none") {
         logUnmatched(ruleset.logLevel, request.method, request.url);
+        this.hammockPendingLog = isRequestLogActive()
+          ? {
+              at: this.hammockStartedAtMs,
+              request,
+              outcome: "unmatched",
+              groupId: null,
+              endpointId: null,
+              variantId: null,
+            }
+          : null;
         this.hammockPass(body);
         return;
       }
@@ -300,6 +352,14 @@ export function installXhrMock(gate: ReadyGate): void {
           method: request.method,
           url: request.url,
         },
+      };
+      this.hammockPendingLog = {
+        at: this.hammockStartedAtMs,
+        request,
+        outcome: outcome.kind === "passthrough" ? "passthrough" : "mocked",
+        groupId: resolution.endpoint.groupId,
+        endpointId: resolution.endpoint.endpointId,
+        variantId: variant.id,
       };
 
       if (outcome.kind === "mock") {
@@ -326,12 +386,10 @@ export function installXhrMock(gate: ReadyGate): void {
 
     private hammockPass(body: XhrBody): void {
       if (this.hammockAborted || this.hammockCompleted) return;
-      if (this.hammockPendingHit !== null) {
-        this.addEventListener(
-          "loadend",
-          () => this.hammockReportPassthrough(),
-          { once: true },
-        );
+      if (this.hammockPendingHit !== null || this.hammockPendingLog !== null) {
+        this.addEventListener("loadend", () => this.hammockReportReal(), {
+          once: true,
+        });
       }
       this.hammockPassthrough = true;
       super.send(body);
@@ -461,6 +519,13 @@ export function installXhrMock(gate: ReadyGate): void {
         { status: parts.status, headers: parts.headers, body: parts.body },
         durationMs,
       );
+      this.hammockSendLog({
+        status: parts.status,
+        headers: headersRecord(parts.headers),
+        body: isTextualContentType(parts.headers.get("content-type"))
+          ? mockBodyText(parts.body)
+          : null,
+      });
     }
 
     private hammockReportFailure(failure: string): void {
@@ -487,6 +552,7 @@ export function installXhrMock(gate: ReadyGate): void {
         { status: null, failure },
         durationMs,
       );
+      this.hammockSendLog({ status: null, headers: {}, body: null });
     }
 
     private hammockReportPassthrough(): void {
@@ -507,6 +573,59 @@ export function installXhrMock(gate: ReadyGate): void {
         status,
         durationMs,
       );
+    }
+
+    /** A passthrough or unmatched request settled on the real network. */
+    private hammockReportReal(): void {
+      this.hammockReportPassthrough();
+      if (this.hammockPendingLog === null) return;
+
+      const status = this.status >= 100 ? this.status : null;
+      if (status === null) {
+        this.hammockSendLog({ status: null, headers: {}, body: null });
+        return;
+      }
+
+      let headers: Record<string, string>;
+      try {
+        headers = parseRawHeaders(super.getAllResponseHeaders());
+      } catch {
+        headers = {};
+      }
+      let body: string | null = null;
+      if (isTextualContentType(headers["content-type"] ?? null)) {
+        try {
+          body = this.responseText;
+        } catch {
+          body = null;
+        }
+      }
+      this.hammockSendLog({ status, headers, body });
+    }
+
+    private hammockSendLog(response: {
+      status: number | null;
+      headers: Record<string, string>;
+      body: string | null;
+    }): void {
+      const pending = this.hammockPendingLog;
+      if (pending === null) return;
+      this.hammockPendingLog = null;
+      sendRequestLog({
+        at: pending.at,
+        method: pending.request.method,
+        url: pending.request.url,
+        requestHeaders: pending.request.headers,
+        requestBody: requestBodyText(pending.request),
+        outcome: pending.outcome,
+        groupId: pending.groupId,
+        endpointId: pending.endpointId,
+        variantId: pending.variantId,
+        status: response.status,
+        responseHeaders: response.headers,
+        responseBody: response.body,
+        durationMs: Math.round(performance.now() - this.hammockStartedAt),
+      });
     }
 
     private hammockDispatchUpload(body: XhrBody): void {
@@ -609,6 +728,7 @@ export function installXhrMock(gate: ReadyGate): void {
       this.hammockBody = new Uint8Array();
       this.hammockOverrideMime = null;
       this.hammockPendingHit = null;
+      this.hammockPendingLog = null;
       this.hammockMockParts = null;
       this.hammockFailureKind = null;
       // Native XHR keeps `responseType` and `timeout` across `open()`; field
