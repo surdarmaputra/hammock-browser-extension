@@ -52,6 +52,7 @@ describe("compileRuleset", () => {
         kind: "path",
         origin: "https://api.acme.dev",
         segments: ["users", ":id"],
+        query: null,
       },
       selection: "active",
       activeVariantId: endpoint.activeVariantId,
@@ -145,6 +146,7 @@ describe("compileRuleset", () => {
       kind: "path",
       origin: "https://env.test",
       segments: ["users"],
+      query: null,
     });
   });
 
@@ -225,6 +227,32 @@ describe("specificity order", () => {
     {
       name: "an absent ** wins",
       endpoints: [{ url: "/api/**" }, { url: "/api" }],
+      expected: [1, 0],
+    },
+    {
+      name: "a query pattern beats the same path without one",
+      endpoints: [{ url: "/api/users?role=admin" }, { url: "/api/users" }],
+      expected: [0, 1],
+    },
+    {
+      name: "a query pattern beats the same path without one in any order",
+      endpoints: [{ url: "/api/users" }, { url: "/api/users?role=admin" }],
+      expected: [1, 0],
+    },
+    {
+      name: "more pattern query pairs win",
+      endpoints: [
+        { url: "/api/users?role=admin&page=2" },
+        { url: "/api/users?role=admin" },
+      ],
+      expected: [0, 1],
+    },
+    {
+      name: "a closed query beats an open one",
+      endpoints: [
+        { url: "/api/users?role=admin&*" },
+        { url: "/api/users?role=admin" },
+      ],
       expected: [1, 0],
     },
   ];
