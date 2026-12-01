@@ -217,6 +217,25 @@ test("logs the tab's requests and mocks a captured real response", async ({
     )
     .toBeGreaterThan(0);
 
+  // The Log view lives in the side panel (400 px wide): both filters must fit
+  // and narrow the list by text and by outcome.
+  await panel.setViewportSize({ width: 400, height: 720 });
+  const filterInput = panel.getByRole("textbox", { name: "Filter requests" });
+  expect((await filterInput.boundingBox())?.width ?? 0).toBeGreaterThan(100);
+
+  await filterInput.fill("users");
+  await expect(mockedRow).toBeVisible();
+  await expect(matchedUnmatchedRow).toHaveCount(0);
+
+  await filterInput.fill("");
+  const outcomeSelect = panel.getByRole("combobox", { name: "Outcome" });
+  await outcomeSelect.click();
+  await panel.getByRole("option", { name: "Unmatched" }).click();
+  await expect(matchedUnmatchedRow).toBeVisible();
+  await expect(mockedRow).toHaveCount(0);
+  await outcomeSelect.click();
+  await panel.getByRole("option", { name: "All outcomes" }).click();
+
   await matchedUnmatchedRow.first().click();
   await expect(panel.getByText("Response body")).toBeVisible();
   await panel.getByRole("button", { name: "Mock this" }).click();
