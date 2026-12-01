@@ -1,3 +1,4 @@
+import { parseCurl } from "@/core/importers/curl";
 import { parseHammock } from "@/core/importers/hammock";
 import { parseHar } from "@/core/importers/har";
 import { parseOpenApi } from "@/core/importers/openapi";
@@ -30,6 +31,12 @@ export const importers: Partial<Record<ImporterId, Importer>> = {
     label: "HAR (DevTools)",
     sources: ["file", "paste", "url"],
     parse: parseHar,
+  },
+  curl: {
+    id: "curl",
+    label: "cURL",
+    sources: ["paste"],
+    parse: parseCurl,
   },
   openapi: {
     id: "openapi",

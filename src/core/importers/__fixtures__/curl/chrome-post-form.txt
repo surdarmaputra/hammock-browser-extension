@@ -1,0 +1,4 @@
+curl 'https://api.example.com/v1/login' \
+  -H 'accept: application/json' \
+  -H 'content-type: application/x-www-form-urlencoded' \
+  --data-raw 'email=ada%40example.com&password=s3cret'

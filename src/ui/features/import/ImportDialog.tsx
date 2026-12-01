@@ -3,12 +3,19 @@ import { browser } from "wxt/browser";
 
 import { applyImport } from "@/core/importers/apply";
 import {
+  applyCapturedResponse,
+  curlBodySuggestion,
+  curlFetchRequest,
+  withBodyCondition,
+  type CurlFetchRequest,
+} from "@/core/importers/curl";
+import {
   endpointKey,
   type ImportDecision,
   type ImportResult,
   type ImportTarget,
 } from "@/core/importers/types";
-import type { Group } from "@/core/model";
+import type { ConditionGroup, Group } from "@/core/model";
 import { updateState } from "@/storage/state-repo";
 import { useAppStore } from "@/ui/app/store";
 import {
@@ -63,6 +70,12 @@ export function ImportDialog({ open, onOpenChange }: ImportDialogProps) {
   const [url, setUrl] = useState("");
   const [fileName, setFileName] = useState<string | null>(null);
   const [result, setResult] = useState<ImportResult | null>(null);
+  const [parsedResult, setParsedResult] = useState<ImportResult | null>(null);
+  const [capture, setCapture] = useState(false);
+  const [matchBody, setMatchBody] = useState(false);
+  const [bodyCondition, setBodyCondition] = useState<ConditionGroup | null>(
+    null,
+  );
   const [included, setIncluded] = useState<Set<number>>(new Set());
   const [targetKind, setTargetKind] = useState<"new" | "existing">("new");
   const [newName, setNewName] = useState("");
@@ -81,6 +94,10 @@ export function ImportDialog({ open, onOpenChange }: ImportDialogProps) {
     setUrl("");
     setFileName(null);
     setResult(null);
+    setParsedResult(null);
+    setCapture(false);
+    setMatchBody(false);
+    setBodyCondition(null);
     setIncluded(new Set());
     setTargetKind("new");
     setNewName("");
@@ -105,7 +122,11 @@ export function ImportDialog({ open, onOpenChange }: ImportDialogProps) {
     if (!importer) throw new Error("No importer is registered.");
     if (!text.trim()) throw new Error("There is nothing to import.");
     const parsed = await importer.parse(text);
+    setParsedResult(parsed);
     setResult(parsed);
+    setCapture(false);
+    setMatchBody(false);
+    setBodyCondition(importer.id === "curl" ? curlBodySuggestion(text) : null);
     setIncluded(new Set(parsed.endpoints.map((_, index) => index)));
     setNewName(parsed.groupName);
     setDecisions({});
@@ -173,6 +194,61 @@ export function ImportDialog({ open, onOpenChange }: ImportDialogProps) {
     }
   };
 
+  const captureResponse = async (checked: boolean) => {
+    if (!checked || !parsedResult) return;
+    let request: CurlFetchRequest;
+    try {
+      request = curlFetchRequest(pasteText);
+    } catch (captureError) {
+      setError(errorText(captureError));
+      return;
+    }
+    let origin: URL;
+    try {
+      origin = new URL(request.url);
+    } catch {
+      setError("The command does not contain an absolute URL.");
+      return;
+    }
+
+    setBusy(true);
+    setError(null);
+    try {
+      // The permission prompt must run inside the click gesture, before any
+      // other await.
+      const granted = await browser.permissions.request({
+        origins: [`${origin.protocol}//${origin.hostname}/*`],
+      });
+      if (!granted) {
+        setError(`Permission for ${origin.origin} was denied.`);
+        return;
+      }
+      const response = await fetch(request.url, {
+        method: request.method,
+        headers: request.headers,
+        body: request.body ?? undefined,
+      });
+      const text = await response.text();
+      setResult(
+        applyCapturedResponse(parsedResult, {
+          status: response.status,
+          statusText: response.statusText,
+          headers: [...response.headers].map(([key, value]) => ({
+            key,
+            value,
+          })),
+          body: text,
+          contentType: response.headers.get("content-type"),
+        }),
+      );
+      setCapture(true);
+    } catch (captureError) {
+      setError(errorText(captureError));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const existingGroupId = groups.some((group) => group.id === targetGroupId)
     ? targetGroupId
     : (groups[0]?.id ?? "");
@@ -195,11 +271,15 @@ export function ImportDialog({ open, onOpenChange }: ImportDialogProps) {
 
   const commit = async () => {
     if (!result) return;
-    const endpoints = result.endpoints.filter((_, index) =>
+    const conditioned =
+      matchBody && bodyCondition
+        ? withBodyCondition(result, bodyCondition)
+        : result;
+    const endpoints = conditioned.endpoints.filter((_, index) =>
       included.has(index),
     );
     const finalResult: ImportResult = {
-      ...result,
+      ...conditioned,
       groupName: newName.trim() || result.groupName,
       endpoints,
     };
@@ -316,7 +396,11 @@ export function ImportDialog({ open, onOpenChange }: ImportDialogProps) {
           <div className="flex flex-col gap-2">
             <Textarea
               aria-label="Paste import text"
-              placeholder="Paste a Hammock JSON export"
+              placeholder={
+                importer?.id === "curl"
+                  ? "Paste a cURL command"
+                  : "Paste a Hammock JSON export"
+              }
               value={pasteText}
               disabled={busy}
               onChange={(event) => setPasteText(event.target.value)}
@@ -368,6 +452,41 @@ export function ImportDialog({ open, onOpenChange }: ImportDialogProps) {
                 {warning}
               </Notice>
             ))}
+
+            {importer?.id === "curl" ? (
+              <section className="flex flex-col gap-1">
+                <SectionLabel>Options</SectionLabel>
+                <label className="flex h-7 items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    className="size-3.5 shrink-0 accent-accent"
+                    checked={capture}
+                    disabled={busy}
+                    onChange={(event) => {
+                      const checked = event.target.checked;
+                      if (checked) {
+                        void captureResponse(true);
+                      } else {
+                        setCapture(false);
+                        if (parsedResult) setResult(parsedResult);
+                      }
+                    }}
+                  />
+                  Capture real response
+                </label>
+                {bodyCondition ? (
+                  <label className="flex h-7 items-center gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      className="size-3.5 shrink-0 accent-accent"
+                      checked={matchBody}
+                      onChange={(event) => setMatchBody(event.target.checked)}
+                    />
+                    Match the request body
+                  </label>
+                ) : null}
+              </section>
+            ) : null}
 
             <section className="flex flex-col gap-1">
               <SectionLabel>

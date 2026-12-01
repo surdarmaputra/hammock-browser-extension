@@ -1,0 +1,4 @@
+curl -G 'https://api.example.com/v1/search' \
+  -H 'accept: application/json' \
+  --data-urlencode 'q=hello world' \
+  --data-urlencode 'page=2'
