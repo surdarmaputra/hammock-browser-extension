@@ -5,15 +5,19 @@ import { EndpointDetail } from "@/ui/features/endpoints/EndpointDetail";
 import { MocksList } from "@/ui/features/endpoints/MocksList";
 import { ENDPOINTS_ROUTE } from "@/ui/features/endpoints/routes";
 import { GroupSettings } from "@/ui/features/groups/GroupSettings";
+import { VARIABLES_ROUTE } from "@/ui/features/variables/routes";
+import { VariablesView } from "@/ui/features/variables/VariablesView";
 
 export type UiLayout = "sidepanel" | "dashboard";
 
 export const MOCKS_ROUTE = ENDPOINTS_ROUTE;
 export const GROUP_ROUTE = "/group";
 
+const VIEW_ROUTES = new Set([GROUP_ROUTE, VARIABLES_ROUTE]);
+
 export function AppRoutes({ layout }: { layout: UiLayout }) {
   const [location, navigate] = useLocation();
-  const active = location === GROUP_ROUTE ? GROUP_ROUTE : MOCKS_ROUTE;
+  const active = VIEW_ROUTES.has(location) ? location : MOCKS_ROUTE;
 
   return (
     <>
@@ -24,6 +28,7 @@ export function AppRoutes({ layout }: { layout: UiLayout }) {
           onValueChange={navigate}
           items={[
             { value: MOCKS_ROUTE, label: "Mocks" },
+            { value: VARIABLES_ROUTE, label: "Variables" },
             { value: GROUP_ROUTE, label: "Group" },
           ]}
         />
@@ -37,6 +42,7 @@ export function AppRoutes({ layout }: { layout: UiLayout }) {
           <Route path={GROUP_ROUTE}>
             {() => <GroupSettings layout={layout} />}
           </Route>
+          <Route path={VARIABLES_ROUTE}>{() => <VariablesView />}</Route>
           <Redirect to={MOCKS_ROUTE} />
         </Switch>
       </div>

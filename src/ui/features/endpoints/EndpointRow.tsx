@@ -1,19 +1,26 @@
 import { Link } from "wouter";
 
 import type { Endpoint } from "@/core/model";
-import { MethodLabel, Switch, cn } from "@/ui/components";
+import { MethodLabel, Switch, Tooltip, cn } from "@/ui/components";
 import { updateEndpoint } from "./endpoint-mutations";
 import { MiddleTruncate } from "./MiddleTruncate";
+import { resolveUrlText } from "./ResolvedUrl";
 import { endpointRoute } from "./routes";
 
 export interface EndpointRowProps {
   groupId: string;
   endpoint: Endpoint;
+  variables: Record<string, string>;
 }
 
 /** One endpoint per DESIGN "Endpoint row"; hit count is a later issue. */
-export function EndpointRow({ groupId, endpoint }: EndpointRowProps) {
+export function EndpointRow({
+  groupId,
+  endpoint,
+  variables,
+}: EndpointRowProps) {
   const label = endpoint.name || endpoint.url || "endpoint";
+  const resolved = resolveUrlText(endpoint.url, endpoint.urlMatch, variables);
   const activeVariant =
     endpoint.variants.find(
       (variant) => variant.id === endpoint.activeVariantId,
@@ -47,10 +54,20 @@ export function EndpointRow({ groupId, endpoint }: EndpointRowProps) {
               {endpoint.method.toUpperCase()}
             </span>
           )}
-          <MiddleTruncate
-            text={endpoint.url || "No URL yet"}
-            className="min-w-0 flex-1"
-          />
+          <Tooltip
+            content={
+              <span className="block max-w-64 break-all font-mono text-xs">
+                {resolved || "No URL yet"}
+              </span>
+            }
+          >
+            <span className="flex min-w-0 flex-1">
+              <MiddleTruncate
+                text={endpoint.url || "No URL yet"}
+                className="min-w-0 flex-1"
+              />
+            </span>
+          </Tooltip>
           <span
             className={cn(
               "max-w-[40%] shrink-0 truncate text-xs",

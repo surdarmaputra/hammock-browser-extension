@@ -2,6 +2,7 @@ import { ArrowLeft } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useLocation, useParams } from "wouter";
 
+import { mergeVariables } from "@/core/compile";
 import {
   HTTP_METHODS,
   EndpointMethodSchema,
@@ -32,16 +33,19 @@ import {
   updateEndpoint,
   useEndpointMutationStore,
 } from "./endpoint-mutations";
+import { ResolvedUrl } from "./ResolvedUrl";
 import { ENDPOINTS_ROUTE, endpointRoute } from "./routes";
 
 function EndpointFields({
   groupId,
   endpoint,
+  variables,
   issue,
   layout,
 }: {
   groupId: string;
   endpoint: Endpoint;
+  variables: Record<string, string>;
   issue: string | null;
   layout: UiLayout;
 }) {
@@ -119,6 +123,11 @@ function EndpointFields({
               if (event.key === "Enter") event.currentTarget.blur();
             }}
           />
+          <ResolvedUrl
+            url={url}
+            urlMatch={endpoint.urlMatch}
+            variables={variables}
+          />
           {issue ? <Notice tone="danger">{issue}</Notice> : null}
         </div>
       </Field>
@@ -180,6 +189,7 @@ function EndpointDetailBody({
     endpoint.variants[0]!;
   const label = endpoint.name || endpoint.url || "Untitled endpoint";
   const issue = state ? endpointIssue(state, group, endpoint) : null;
+  const variables = state ? mergeVariables(state.globalVariables, group) : {};
 
   return (
     <div className="flex flex-col gap-4 p-3">
@@ -198,6 +208,7 @@ function EndpointDetailBody({
       <EndpointFields
         groupId={group.id}
         endpoint={endpoint}
+        variables={variables}
         issue={issue}
         layout={layout}
       />
