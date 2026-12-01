@@ -86,7 +86,17 @@
           const events = [];
           let outcome = "pending";
 
+          const beforeOpen = options.beforeOpen || {};
+          if (beforeOpen.responseType !== undefined) {
+            xhr.responseType = beforeOpen.responseType;
+          }
+          if (beforeOpen.timeout !== undefined)
+            xhr.timeout = beforeOpen.timeout;
           xhr.open(options.method || "GET", options.url || "/api/users");
+          const afterOpen = {
+            responseType: xhr.responseType,
+            timeout: xhr.timeout,
+          };
           if (options.responseType !== undefined) {
             xhr.responseType = options.responseType;
           }
@@ -114,11 +124,14 @@
           }
 
           xhr.addEventListener("loadend", () => {
-            void Promise.resolve(readResponse(xhr, options.responseType)).then(
+            const responseType =
+              options.responseType ?? options.beforeOpen?.responseType;
+            void Promise.resolve(readResponse(xhr, responseType)).then(
               (response) => {
                 resolve({
                   outcome: outcome === "pending" ? "load" : outcome,
                   events,
+                  afterOpen,
                   readyState: xhr.readyState,
                   status: xhr.status,
                   statusText: xhr.statusText,
