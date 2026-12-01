@@ -578,6 +578,12 @@ Visual rules live in `DESIGN.md`. Structure:
   matched group, endpoint, variant, `reason`, condition trace and rendered
   response, or "No endpoint matches" with the nearest candidates.
 
+Create dialogs prefill working defaults so one confirm is enough: group name
+"Untitled group", environment name "Environment N" plus the active
+environment's `baseUrl`, endpoint `GET` with path matching and one `200 {}`
+variant, and variant name "Variant N". Names are labels and may be left empty
+(the default applies); only an endpoint URL is required.
+
 Every list row that represents an endpoint shows: enabled switch, method,
 URL pattern (resolved preview on hover), active variant name, per-tab hit
 count. A hit briefly tints the row (DESIGN.md "Hit flash").

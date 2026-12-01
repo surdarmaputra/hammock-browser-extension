@@ -30,6 +30,7 @@ function VariantNameDialog({
   description,
   initialName,
   submitLabel,
+  fallbackName,
   onSubmit,
 }: {
   open: boolean;
@@ -38,6 +39,8 @@ function VariantNameDialog({
   description?: string;
   initialName: string;
   submitLabel: string;
+  /** Used when the name is left blank; without it the name is required. */
+  fallbackName?: string;
   onSubmit: (name: string) => Promise<boolean>;
 }) {
   const [name, setName] = useState(initialName);
@@ -50,7 +53,7 @@ function VariantNameDialog({
   }, [initialName, open]);
 
   const submit = async () => {
-    const next = name.trim();
+    const next = name.trim() || fallbackName?.trim() || "";
     if (!next) {
       setNotice("Enter a variant name.");
       return;
@@ -118,6 +121,7 @@ export function VariantTabs({
     endpoint.variants[0]!;
   const active = selected.id === endpoint.activeVariantId;
   const onlyVariant = endpoint.variants.length === 1;
+  const nextVariantName = `Variant ${endpoint.variants.length + 1}`;
 
   const items: MenuItem[] = [
     { label: "Rename variant", onSelect: () => setRenameOpen(true) },
@@ -197,7 +201,8 @@ export function VariantTabs({
         onOpenChange={setAddOpen}
         title="New variant"
         description="A variant is one response this endpoint can return."
-        initialName={`Variant ${endpoint.variants.length + 1}`}
+        initialName={nextVariantName}
+        fallbackName={nextVariantName}
         submitLabel="Add"
         onSubmit={async (name) => {
           const id = await addVariant(groupId, endpoint.id, name);

@@ -139,3 +139,41 @@ test("shows a recovery notice when the stored state is unreadable", async ({
 
   await expect(page.getByText("could not read the saved state")).toBeVisible();
 });
+
+test("creates a group and an environment from the prefilled defaults", async ({
+  context,
+  extensionId,
+}) => {
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${extensionId}/sidepanel.html`);
+
+  const groupMenu = page.getByRole("button", { name: "Group menu" });
+  await groupMenu.click();
+  await page.getByRole("menuitem", { name: "New group" }).click();
+
+  const createDialog = page.getByRole("dialog");
+  await expect(createDialog.getByLabel("Group name")).toHaveValue(
+    "Untitled group",
+  );
+  await createDialog.getByRole("button", { name: "Create" }).click();
+  await expect(groupMenu).toContainText("Untitled group");
+
+  await page.getByRole("tab", { name: "Group" }).click();
+  await page.getByRole("button", { name: "Add environment" }).click();
+
+  const environmentDialog = page.getByRole("dialog");
+  await expect(environmentDialog.getByLabel("Environment name")).toHaveValue(
+    "Environment 2",
+  );
+  await expect(environmentDialog.getByLabel("Base URL")).toHaveValue(
+    "http://localhost:3000",
+  );
+  await environmentDialog.getByRole("button", { name: "Add" }).click();
+
+  await expect(page.getByRole("combobox", { name: "Environment" })).toHaveText(
+    "Environment 2",
+  );
+  await expect(page.getByRole("textbox", { name: "Base URL" })).toHaveValue(
+    "http://localhost:3000",
+  );
+});
