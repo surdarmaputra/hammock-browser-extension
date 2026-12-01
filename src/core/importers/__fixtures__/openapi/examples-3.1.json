@@ -1,0 +1,50 @@
+{
+  "openapi": "3.1.0",
+  "info": { "title": "Users API", "version": "1.0.0" },
+  "servers": [{ "url": "https://api.example.com" }],
+  "paths": {
+    "/users/{id}": {
+      "get": {
+        "operationId": "getUser",
+        "tags": ["users"],
+        "responses": {
+          "200": {
+            "description": "ok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "id": { "type": "string" } }
+                },
+                "examples": {
+                  "found": {
+                    "summary": "User found",
+                    "value": { "id": "u1", "name": "Ada" }
+                  },
+                  "empty": { "value": { "id": "" } }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "missing",
+            "content": {
+              "application/json": { "example": { "error": "not found" } }
+            }
+          },
+          "default": {
+            "description": "fallback",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "error": { "type": "string" } }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
