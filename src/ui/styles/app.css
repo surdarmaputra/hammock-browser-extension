@@ -1,0 +1,9 @@
+@import "tailwindcss";
+@import "./tokens.css";
+
+@layer base {
+  body {
+    @apply bg-background font-sans text-base text-foreground;
+    margin: 0;
+  }
+}
