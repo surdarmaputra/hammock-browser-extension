@@ -1,4 +1,5 @@
 import { parseHammock } from "@/core/importers/hammock";
+import { parseHar } from "@/core/importers/har";
 import type { ImportResult } from "@/core/importers/types";
 
 export type ImporterId = "hammock" | "curl" | "postman" | "openapi" | "har";
@@ -22,6 +23,12 @@ export const importers: Partial<Record<ImporterId, Importer>> = {
     label: "Hammock JSON",
     sources: ["file", "paste", "url"],
     parse: parseHammock,
+  },
+  har: {
+    id: "har",
+    label: "HAR (DevTools)",
+    sources: ["file", "paste", "url"],
+    parse: parseHar,
   },
 };
 
