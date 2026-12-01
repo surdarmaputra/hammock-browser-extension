@@ -664,14 +664,17 @@ agent ──MCP (HTTP /mcp or stdio)──▶ hammock-mcp ──WebSocket /exten
   `connectWaitMs` (5 s) for a hello before reporting `not_connected`.
 - At most one extension connection is active. A new hello replaces the old
   socket, which is closed with code `4000`.
-- This stage registers one tool, `get_status`, annotated `readOnlyHint: true`.
-  It returns `{ connected: true, port, extension: StatusResult }` or
+- `get_status` is annotated `readOnlyHint: true`. It returns
+  `{ connected: true, port, extension: StatusResult }` or
   `{ connected: false, port, hint }`; a disconnected browser is a normal
   result, not a tool error.
+- The read tools in §12.4 are registered alongside it; every tool name equals
+  its method name in `src/core/agent/methods.ts`.
 
 `StatusResult` is defined in `src/core/agent/methods.ts` as
 `{ extensionVersion: string; enabled: boolean; groupCount: number;
-endpointCount: number }`.
+endpointCount: number; globalVariables: Variable[]; logLevel: "off" | "hits"
+| "verbose" }`.
 
 ### 12.2 Bridge protocol
 
@@ -752,3 +755,39 @@ as `{ enabled: boolean; port: number }`; agent access is off by default.
 `unknown_method`, invalid params are `invalid` with the zod message, a thrown
 `OpError` keeps its code, and any other throw is `internal`. Read handlers
 answer `status` from `loadState()` and `chrome.runtime.getManifest().version`.
+
+### 12.4 Tools: read
+
+Read tools never mutate state. Each tool name equals its extension method in
+`src/core/agent/methods.ts`; the tool `inputSchema` is the method's `params`
+schema, so one zod schema serves the MCP server and the bridge. All are
+annotated `readOnlyHint: true`. The pure projections live in
+`src/core/agent/views.ts`; handlers load `loadState()` and apply them.
+
+- `list_groups` `{}` → `{ groups: GroupSummary[] }`.
+- `get_group` `{ groupId }` → `{ group: GroupSummary & { variables,
+  environments, endpoints: EndpointSummary[] } }`.
+- `get_endpoint` `{ groupId, endpointId }` → `{ endpoint: Endpoint }`, the
+  stored shape: match fields plus every variant with its `conditions` and
+  `response`.
+- `find_endpoints` `{ query?, method?, groupId?, enabled? }` →
+  `{ endpoints: (EndpointSummary & { groupId, groupName })[] }`. `query` is a
+  case-insensitive substring of `url` or `name`; filters combine with AND.
+
+```ts
+type GroupSummary = {
+  id: string; name: string; enabled: boolean; sites: string[];
+  activeEnvironment: { id: string; name: string } | null;
+  endpointCount: number; enabledEndpointCount: number;
+};
+type EndpointSummary = {
+  id: string; name: string; enabled: boolean; method: EndpointMethod;
+  url: string; urlMatch: "path" | "regex";
+  selection: "active" | "sequence" | "random"; tags: string[];
+  activeVariant: { id: string; name: string }; variantCount: number;
+};
+```
+
+An unknown group or endpoint id throws `OpError("not_found")`, which dispatch
+maps to the `not_found` error code; the MCP tool returns a tool error whose
+text names the missing id. Hit counters and request logs are out of scope.

@@ -1,10 +1,20 @@
 import { z } from "zod";
 
+import { EndpointSchema, SettingsSchema, VariableSchema } from "../model";
+import {
+  FindEndpointsFilterSchema,
+  FoundEndpointSummarySchema,
+  GroupDetailSchema,
+  GroupSummarySchema,
+} from "./views";
+
 export const StatusResultSchema = z.object({
   extensionVersion: z.string(),
   enabled: z.boolean(),
   groupCount: z.number(),
   endpointCount: z.number(),
+  globalVariables: z.array(VariableSchema),
+  logLevel: SettingsSchema.shape.logLevel,
 });
 
 export type StatusResult = z.infer<typeof StatusResultSchema>;
@@ -18,6 +28,22 @@ export const agentMethods = {
   status: {
     params: z.object({}),
     result: StatusResultSchema,
+  },
+  list_groups: {
+    params: z.object({}),
+    result: z.object({ groups: z.array(GroupSummarySchema) }),
+  },
+  get_group: {
+    params: z.object({ groupId: z.string() }),
+    result: z.object({ group: GroupDetailSchema }),
+  },
+  get_endpoint: {
+    params: z.object({ groupId: z.string(), endpointId: z.string() }),
+    result: z.object({ endpoint: EndpointSchema }),
+  },
+  find_endpoints: {
+    params: FindEndpointsFilterSchema,
+    result: z.object({ endpoints: z.array(FoundEndpointSummarySchema) }),
   },
 } as const;
 
