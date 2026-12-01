@@ -6,7 +6,7 @@ import {
   createGroup,
   createVariant,
 } from "../defaults";
-import type { Endpoint, Group, Variant } from "../model";
+import type { Endpoint, Group, Variable, Variant } from "../model";
 import {
   resolveRequest,
   type MockRequest,
@@ -16,10 +16,19 @@ import {
 const PAGE_URL = "https://app.test/page";
 const SITE = "https://app.test/*";
 
-function compiledFor(endpoints: Endpoint[], enabled = true) {
+function compiledFor(
+  endpoints: Endpoint[],
+  enabled = true,
+  variables: Variable[] = [],
+) {
   const state = createDefaultState();
   state.settings.enabled = enabled;
-  const group: Group = { ...createGroup("Group"), sites: [SITE], endpoints };
+  const group: Group = {
+    ...createGroup("Group"),
+    sites: [SITE],
+    endpoints,
+    variables,
+  };
   state.groups = [group];
   return compileRuleset(state, PAGE_URL);
 }
@@ -150,7 +159,16 @@ describe("resolveRequest", () => {
     const conditional = variant("Conditional", {
       id: "conditions",
       op: "and",
-      items: [],
+      items: [
+        {
+          id: "condition",
+          source: "query",
+          key: "flag",
+          operator: "equals",
+          value: "yes",
+          caseSensitive: false,
+        },
+      ],
     });
     const a = variant("A");
     const b = variant("B");
@@ -174,11 +192,20 @@ describe("resolveRequest", () => {
     expect(picked).toEqual([a.id, b.id, a.id, b.id]);
   });
 
-  it("falls back to the active variant when only conditional variants exist", () => {
+  it("falls back to the active variant when conditional variants fail", () => {
     const conditional = variant("Conditional", {
       id: "conditions",
       op: "or",
-      items: [],
+      items: [
+        {
+          id: "condition",
+          source: "header",
+          key: "x-plan",
+          operator: "equals",
+          value: "premium",
+          caseSensitive: false,
+        },
+      ],
     });
     const endpoint = createEndpoint({
       url: "/api/users",
@@ -194,6 +221,180 @@ describe("resolveRequest", () => {
       variant: { id: conditional.id },
       reason: "active variant",
     });
+  });
+
+  it("picks a conditional variant and explains the matching trace", () => {
+    const conditional = variant("Premium", {
+      id: "conditions",
+      op: "and",
+      items: [
+        {
+          id: "condition",
+          source: "body-json",
+          key: "plan",
+          operator: "equals",
+          value: "premium",
+          caseSensitive: false,
+        },
+      ],
+    });
+    const fallback = variant("Free");
+    const endpoint = createEndpoint({
+      url: "/api/plan",
+      variants: [conditional, fallback],
+      activeVariantId: fallback.id,
+    });
+    const ruleset = compiledFor([endpoint]);
+
+    expect(
+      resolveRequest(
+        ruleset,
+        request("https://app.test/api/plan", {
+          method: "POST",
+          body: {
+            kind: "json",
+            value: { plan: "premium" },
+            raw: '{"plan":"premium"}',
+          },
+        }),
+        context(),
+      ),
+    ).toMatchObject({
+      variant: { id: conditional.id },
+      reason: 'conditions matched: body-json "plan" equals "premium"',
+    });
+    expect(
+      resolveRequest(
+        ruleset,
+        request("https://app.test/api/plan", {
+          method: "POST",
+          body: {
+            kind: "json",
+            value: { plan: "free" },
+            raw: '{"plan":"free"}',
+          },
+        }),
+        context(),
+      ),
+    ).toMatchObject({ variant: { id: fallback.id }, reason: "active variant" });
+  });
+
+  it("picks the first passing conditional variant in array order", () => {
+    const first = variant("First", {
+      id: "conditions-first",
+      op: "and",
+      items: [
+        {
+          id: "condition-first",
+          source: "header",
+          key: "x-plan",
+          operator: "equals",
+          value: "premium",
+          caseSensitive: false,
+        },
+      ],
+    });
+    const second = variant("Second", {
+      id: "conditions-second",
+      op: "and",
+      items: [
+        {
+          id: "condition-second",
+          source: "header",
+          key: "x-plan",
+          operator: "equals",
+          value: "premium",
+          caseSensitive: false,
+        },
+      ],
+    });
+    const endpoint = createEndpoint({
+      url: "/api/plan",
+      variants: [first, second],
+      activeVariantId: second.id,
+    });
+    const ruleset = compiledFor([endpoint]);
+
+    expect(
+      resolveRequest(
+        ruleset,
+        request("https://app.test/api/plan", {
+          headers: { "x-plan": "premium" },
+        }),
+        context(),
+      ),
+    ).toMatchObject({ variant: { id: first.id } });
+  });
+
+  it("evaluates hit-count against the count before the request", () => {
+    const conditional = variant("Repeat", {
+      id: "conditions",
+      op: "and",
+      items: [
+        {
+          id: "condition",
+          source: "hit-count",
+          key: "",
+          operator: "gte",
+          value: "2",
+          caseSensitive: false,
+        },
+      ],
+    });
+    const fallback = variant("First");
+    const endpoint = createEndpoint({
+      url: "/api/counter",
+      variants: [conditional, fallback],
+      activeVariantId: fallback.id,
+    });
+    const ruleset = compiledFor([endpoint]);
+    const req = request("https://app.test/api/counter");
+
+    expect(resolveRequest(ruleset, req, context(0))).toMatchObject({
+      variant: { id: fallback.id },
+    });
+    expect(resolveRequest(ruleset, req, context(1))).toMatchObject({
+      variant: { id: fallback.id },
+    });
+    expect(resolveRequest(ruleset, req, context(2))).toMatchObject({
+      variant: { id: conditional.id },
+    });
+  });
+
+  it("templates condition values with the endpoint variables", () => {
+    const conditional = variant("Planned", {
+      id: "conditions",
+      op: "and",
+      items: [
+        {
+          id: "condition",
+          source: "header",
+          key: "x-plan",
+          operator: "equals",
+          value: "{{plan}}",
+          caseSensitive: false,
+        },
+      ],
+    });
+    const fallback = variant("Fallback");
+    const endpoint = createEndpoint({
+      url: "/api/plan",
+      variants: [conditional, fallback],
+      activeVariantId: fallback.id,
+    });
+    const ruleset = compiledFor([endpoint], true, [
+      { id: "variable", key: "plan", value: "premium", enabled: true },
+    ]);
+
+    expect(
+      resolveRequest(
+        ruleset,
+        request("https://app.test/api/plan", {
+          headers: { "x-plan": "premium" },
+        }),
+        context(),
+      ),
+    ).toMatchObject({ variant: { id: conditional.id } });
   });
 
   it("selects random variants with the injected random source", () => {

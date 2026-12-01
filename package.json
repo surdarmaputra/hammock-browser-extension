@@ -25,6 +25,7 @@
     "fixture": "tsx e2e/server.ts"
   },
   "dependencies": {
+    "@cfworker/json-schema": "^4.1.7",
     "@codemirror/lang-html": "^6.4.12",
     "@codemirror/lang-json": "^6.0.2",
     "@codemirror/lang-xml": "^6.1.0",
