@@ -1,6 +1,7 @@
 import { agentMethods, type AgentMethod } from "@/core/agent/methods";
 import type { AgentErrorCode } from "@/core/agent/protocol";
 import { OpError } from "@/core/ops/errors";
+import { destructiveHandlers } from "./handlers/destructive";
 import { readHandlers } from "./handlers/read";
 import type { AgentHandlerMap } from "./types";
 
@@ -9,7 +10,10 @@ export type ExtensionResponse =
   | { ok: true; result: unknown }
   | { ok: false; error: { code: AgentErrorCode; message: string } };
 
-const handlers: AgentHandlerMap = { ...readHandlers };
+const handlers: AgentHandlerMap = {
+  ...readHandlers,
+  ...destructiveHandlers,
+};
 
 function failure(code: AgentErrorCode, message: string): ExtensionResponse {
   return { ok: false, error: { code, message } };

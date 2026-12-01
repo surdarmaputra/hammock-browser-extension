@@ -791,3 +791,43 @@ type EndpointSummary = {
 An unknown group or endpoint id throws `OpError("not_found")`, which dispatch
 maps to the `not_found` error code; the MCP tool returns a tool error whose
 text names the missing id. Hit counters and request logs are out of scope.
+
+### 12.5 Tools: delete and confirmation
+
+Deleting is the only destructive operation: `delete_group`, `delete_endpoint`,
+`delete_variant`, `delete_environment` and `delete_variable`. The extension
+methods carry no confirmation state; they execute immediately against
+`updateState` and the ops in `src/core/ops/*` (`deleteGroup`,
+`deleteEndpoint`, `deleteVariant`, `deleteEnvironment`, `deleteVariable`).
+Hit totals of deleted endpoints are pruned by the background's `applyState`
+→ `pruneHitTotals`.
+
+The MCP server enforces a two-step handshake before any delete method runs.
+
+- `mcp/src/confirm.ts` holds `ConfirmationStore`. A token is
+  `crypto.randomUUID()`, expires 5 minutes after issue, works once, and is
+  bound to the tool name plus its arguments. Arguments are canonicalised as
+  JSON with sorted keys at every depth and `confirmationToken` removed, so
+  key order and the carrier field never affect a match. One store per process
+  serves every HTTP session and the stdio transport.
+- A call without a token, or with a token that fails `consume`, calls no
+  delete method. It builds a preview with read methods: `get_group` for a
+  group's name and endpoint count, `get_endpoint` for an endpoint's method,
+  URL and variant count, and the group or endpoint read for a variant,
+  environment or variable name. Then it returns
+  `{ status: "confirmation_required", action, preview, confirmationToken,
+  expiresAt }`. The text is: "Nothing was deleted. Show the user: <preview>.
+  Ask them to confirm. Only if they explicitly agree, call <tool> again with
+  the same arguments and confirmationToken." A rejected token appends "The
+  previous token was invalid or expired."
+- A missing group, endpoint, variant, environment or variable during the
+  preview is a normal tool error; no token is issued.
+- A matching token calls the delete method and returns
+  `{ status: "deleted", action, preview }`, where `preview` is what was
+  checked immediately before the delete.
+
+Every delete tool takes the method's params plus
+`confirmationToken?: string`, has `inputSchema` derived from the same schema,
+and is annotated `destructiveHint: true, idempotentHint: false` (and
+`readOnlyHint: false`). Its description starts "Deletes … Requires the user's
+explicit confirmation." There is no bypass flag or environment variable.
