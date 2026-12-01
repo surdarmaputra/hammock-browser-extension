@@ -23,7 +23,11 @@ import {
   type KeyValueRow,
 } from "@/ui/components";
 import { Field } from "@/ui/features/groups/Field";
-import { updateVariantResponse } from "@/ui/features/endpoints/endpoint-mutations";
+import {
+  updateVariant,
+  updateVariantResponse,
+} from "@/ui/features/endpoints/endpoint-mutations";
+import { ConditionsEditor } from "@/ui/features/conditions/ConditionsEditor";
 import { DelayEditor } from "./DelayEditor";
 import { standardStatusText } from "./status-text";
 
@@ -450,6 +454,15 @@ export function VariantEditor({
           onChange={(delay) => save(withDelay(response, delay))}
         />
       </Field>
+
+      <ConditionsEditor
+        conditions={variant.conditions}
+        onChange={(conditions) => {
+          void updateVariant(groupId, endpointId, variant.id, (draft) => {
+            draft.conditions = conditions;
+          });
+        }}
+      />
     </div>
   );
 }
