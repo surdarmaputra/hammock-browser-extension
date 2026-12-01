@@ -1,0 +1,81 @@
+:root {
+  color-scheme: light;
+
+  --background: #ffffff;
+  --surface: #f6f6f5;
+  --surface-hover: #efefed;
+  --surface-selected: #e9eef9;
+  --foreground: #1a1a19;
+  --muted-foreground: #62615d;
+  --subtle-foreground: #8c8b86;
+  --border: #e3e2df;
+  --border-strong: #c9c8c3;
+  --accent: #2b59c3;
+  --accent-foreground: #ffffff;
+  --accent-subtle: #e9eef9;
+  --success: #1f7a3f;
+  --info: #62615d;
+  --warning: #9a5b00;
+  --danger: #b42318;
+  --danger-subtle: #fbeae8;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+
+    --background: #161615;
+    --surface: #1e1e1d;
+    --surface-hover: #262625;
+    --surface-selected: #1d2a47;
+    --foreground: #ececea;
+    --muted-foreground: #a3a29d;
+    --subtle-foreground: #74736e;
+    --border: #2c2c2a;
+    --border-strong: #46453f;
+    --accent: #6c93f0;
+    --accent-foreground: #0e1525;
+    --accent-subtle: #1d2a47;
+    --success: #5fbf7f;
+    --info: #a3a29d;
+    --warning: #e0a341;
+    --danger: #f0796c;
+    --danger-subtle: #3a1d1a;
+  }
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-hover: var(--surface-hover);
+  --color-surface-selected: var(--surface-selected);
+  --color-foreground: var(--foreground);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-subtle-foreground: var(--subtle-foreground);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent-subtle: var(--accent-subtle);
+  --color-success: var(--success);
+  --color-info: var(--info);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-danger-subtle: var(--danger-subtle);
+
+  --font-sans:
+    system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial,
+    sans-serif;
+  --font-mono:
+    ui-monospace, "SF Mono", "Cascadia Mono", "JetBrains Mono", Menlo, Consolas,
+    monospace;
+
+  --text-xs: 11px;
+  --text-xs--line-height: 16px;
+  --text-sm: 12px;
+  --text-sm--line-height: 16px;
+  --text-base: 13px;
+  --text-base--line-height: 20px;
+  --text-lg: 15px;
+  --text-lg--line-height: 22px;
+}

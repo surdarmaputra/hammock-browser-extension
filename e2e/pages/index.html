@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Hammock playground</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 16px;
+        max-width: 720px;
+        font:
+          13px/20px system-ui,
+          -apple-system,
+          "Segoe UI",
+          Roboto,
+          Arial,
+          sans-serif;
+        color: #1a1a19;
+        background: #ffffff;
+      }
+      h1 {
+        margin: 0 0 12px;
+        font-size: 15px;
+        font-weight: 600;
+      }
+      form {
+        display: grid;
+        grid-template-columns: 96px 1fr;
+        gap: 8px 12px;
+        align-items: start;
+      }
+      label {
+        padding-top: 4px;
+        color: #62615d;
+      }
+      select,
+      input,
+      textarea {
+        box-sizing: border-box;
+        width: 100%;
+        font:
+          13px/20px ui-monospace,
+          "SF Mono",
+          Menlo,
+          Consolas,
+          monospace;
+        color: inherit;
+        background: #ffffff;
+        border: 1px solid #c9c8c3;
+        border-radius: 4px;
+        padding: 3px 8px;
+      }
+      textarea {
+        min-height: 96px;
+        resize: vertical;
+      }
+      .actions {
+        grid-column: 2;
+        display: flex;
+        gap: 8px;
+      }
+      button {
+        height: 28px;
+        padding: 0 10px;
+        font:
+          500 13px/1 system-ui,
+          sans-serif;
+        border-radius: 4px;
+        border: 1px solid #2b59c3;
+        background: #2b59c3;
+        color: #ffffff;
+        cursor: pointer;
+      }
+      button.secondary {
+        background: #ffffff;
+        border-color: #c9c8c3;
+        color: #1a1a19;
+      }
+      h2 {
+        margin: 20px 0 8px;
+        font-size: 11px;
+        font-weight: 500;
+        color: #62615d;
+      }
+      pre {
+        margin: 0 0 8px;
+        padding: 8px;
+        background: #f6f6f5;
+        border-left: 2px solid #e3e2df;
+        font:
+          12px/16px ui-monospace,
+          "SF Mono",
+          Menlo,
+          Consolas,
+          monospace;
+        white-space: pre-wrap;
+        word-break: break-all;
+      }
+      #error {
+        color: #b42318;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Hammock playground</h1>
+
+    <form
+      id="request"
+      onsubmit="
+        event.preventDefault();
+        send('fetch');
+      "
+    >
+      <label for="method">Method</label>
+      <select id="method">
+        <option>GET</option>
+        <option>POST</option>
+        <option>PUT</option>
+        <option>PATCH</option>
+        <option>DELETE</option>
+      </select>
+
+      <label for="url">URL</label>
+      <input id="url" value="/api/users" spellcheck="false" />
+
+      <label for="body">JSON body</label>
+      <textarea id="body" spellcheck="false">
+{
+  "name": "Ada"
+}</textarea>
+
+      <span></span>
+      <div class="actions">
+        <button type="submit">Send with fetch</button>
+        <button type="button" class="secondary" onclick="send('xhr')">
+          Send with XHR
+        </button>
+      </div>
+    </form>
+
+    <h2>Result</h2>
+    <pre id="status">No request sent yet</pre>
+    <pre id="headers">Headers</pre>
+    <pre id="result">Body</pre>
+    <pre id="duration">Duration</pre>
+    <pre id="error" hidden></pre>
+
+    <script>
+      const methodInput = document.getElementById("method");
+      const urlInput = document.getElementById("url");
+      const bodyInput = document.getElementById("body");
+      const errorBlock = document.getElementById("error");
+
+      function show(status, headers, body, duration) {
+        document.getElementById("status").textContent = `Status: ${status}`;
+        document.getElementById("headers").textContent =
+          headers || "(no headers)";
+        document.getElementById("result").textContent = body;
+        document.getElementById("duration").textContent =
+          `Duration: ${Math.round(duration)} ms`;
+        errorBlock.hidden = true;
+      }
+
+      function showError(error, duration) {
+        document.getElementById("duration").textContent =
+          `Duration: ${Math.round(duration)} ms`;
+        errorBlock.hidden = false;
+        errorBlock.textContent = String(error);
+      }
+
+      function hasBody(method) {
+        return method !== "GET" && method !== "HEAD" && bodyInput.value.trim();
+      }
+
+      function send(mode) {
+        const method = methodInput.value;
+        const started = performance.now();
+
+        if (mode === "fetch") {
+          const init = { method };
+          if (hasBody(method)) {
+            init.headers = { "content-type": "application/json" };
+            init.body = bodyInput.value;
+          }
+
+          fetch(urlInput.value, init)
+            .then(async (response) => {
+              const body = await response.text();
+              const headers = [...response.headers]
+                .map(([name, value]) => `${name}: ${value}`)
+                .join("\n");
+              show(
+                `${response.status} ${response.statusText}`,
+                headers,
+                body,
+                performance.now() - started,
+              );
+            })
+            .catch((error) => showError(error, performance.now() - started));
+          return;
+        }
+
+        const xhr = new XMLHttpRequest();
+        xhr.open(method, urlInput.value);
+        if (hasBody(method)) {
+          xhr.setRequestHeader("content-type", "application/json");
+        }
+        xhr.onload = () =>
+          show(
+            `${xhr.status} ${xhr.statusText}`,
+            xhr.getAllResponseHeaders().trim(),
+            xhr.responseText,
+            performance.now() - started,
+          );
+        xhr.onerror = () =>
+          showError("Network request failed", performance.now() - started);
+        xhr.send(hasBody(method) ? bodyInput.value : null);
+      }
+    </script>
+  </body>
+</html>
