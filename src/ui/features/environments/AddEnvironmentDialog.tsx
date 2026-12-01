@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
-import { BASE_URL_KEY, useAppStore } from "@/ui/app/store";
+import { BASE_URL_KEY } from "@/core/ops/groups";
+import { useAppStore } from "@/ui/app/store";
 import { Button, Dialog, Input, Notice, SectionLabel } from "@/ui/components";
 
 interface AddEnvironmentDialogProps {

@@ -3,6 +3,7 @@ import { useState } from "react";
 import { browser } from "wxt/browser";
 
 import type { Environment, Group } from "@/core/model";
+import { isLocalMatchPattern, toMatchPattern } from "@/core/match/site-pattern";
 import type { UiLayout } from "@/ui/app/router";
 import { useAppStore } from "@/ui/app/store";
 import {
@@ -19,7 +20,6 @@ import {
 import { AddEnvironmentDialog } from "@/ui/features/environments/AddEnvironmentDialog";
 import { EnvironmentEditor } from "@/ui/features/environments/EnvironmentEditor";
 import { Field } from "./Field";
-import { isLocalMatchPattern, toMatchPattern } from "./site-pattern";
 
 function GroupNameInput({ group }: { group: Group }) {
   const renameGroup = useAppStore((store) => store.renameGroup);

@@ -2,7 +2,8 @@ import { useState } from "react";
 
 import type { Environment } from "@/core/model";
 import type { UiLayout } from "@/ui/app/router";
-import { BASE_URL_KEY, useAppStore } from "@/ui/app/store";
+import { BASE_URL_KEY } from "@/core/ops/groups";
+import { useAppStore } from "@/ui/app/store";
 import {
   Input,
   KeyValueEditor,
