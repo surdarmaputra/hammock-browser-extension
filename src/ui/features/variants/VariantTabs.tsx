@@ -262,9 +262,16 @@ export interface SelectionModeProps {
 
 /** How the runtime picks a variant: the active one, round robin or random. */
 export function SelectionMode({ value, onChange }: SelectionModeProps) {
+  const hint =
+    value === "active"
+      ? "Always the active variant (●). Change it from the variant menu → Set active."
+      : value === "sequence"
+        ? "1st request gets the first variant, 2nd the next, then it loops. Resets when the page reloads."
+        : "A random variant for each request.";
+
   return (
     <div className="flex flex-col gap-2 border-t border-border pt-3">
-      <SectionLabel>Selection</SectionLabel>
+      <SectionLabel>Which variant responds</SectionLabel>
       <SegmentedControl
         aria-label="Selection mode"
         className="self-start"
@@ -276,10 +283,14 @@ export function SelectionMode({ value, onChange }: SelectionModeProps) {
         }}
         options={[
           { value: "active", label: "Active" },
-          { value: "sequence", label: "Sequence" },
+          { value: "sequence", label: "In order" },
           { value: "random", label: "Random" },
         ]}
       />
+      <p className="text-sm text-muted-foreground">{hint}</p>
+      <p className="text-xs text-muted-foreground">
+        Variants with Match when rules are checked first.
+      </p>
     </div>
   );
 }

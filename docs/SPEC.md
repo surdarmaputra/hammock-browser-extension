@@ -581,8 +581,9 @@ Visual rules live in `DESIGN.md`. Structure:
 - **Side panel** (`sidepanel/`, primary, ~360-500 px wide): opened by the
   toolbar icon. Top bar with group switcher, environment switcher and master
   switch. Views: Mocks (endpoint list -> endpoint detail), Log, Variables,
-  Group settings. Endpoint detail: method + URL row, enabled switch, variant
-  tabs, response editor, conditions editor, selection mode.
+  Group settings. Endpoint detail reads top-down: name, method + URL row with
+  enabled/regex options, variant tabs with the selection hint, then per
+  variant: delay, match when, response.
 - **Dashboard** (`dashboard/`, full tab): the same views in a two-pane layout
   (list left, detail right) for bulk editing and imports. Opened from the side
   panel menu.
