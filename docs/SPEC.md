@@ -429,7 +429,12 @@ interface Condition {
 
 An empty group passes. `evaluate(group, req, params, hitCount)` returns
 `{ pass: boolean; trace: string[] }`; the trace feeds `reason` and the test
-preview.
+preview. The engine still evaluates `query` and `path-param` conditions, so
+stored and imported ones keep working, but the variant editor does not offer
+those sources: the URL pattern matches the query (SPEC §4.1). It also offers
+`body-json`, `body-form` and `body-text` only for methods other than `GET` and
+`HEAD`. A stored condition whose source the method hides stays visible so it
+can be changed or removed.
 
 ### 6.2 Semantics
 
@@ -545,6 +550,11 @@ background drops the key when the tab closes; "Clear" sends
 `hammock:log-clear`. Mocked and passthrough entries are always captured. A
 write that exceeds the session storage quota keeps the newest half of the
 entries and retries.
+
+"Mock this" builds the endpoint URL from the logged request including its
+query: `{{baseUrl}}/path?query` when the request origin is the group's active
+environment, otherwise `origin/path?query`. The mock therefore matches exactly
+the logged request under the URL-pattern rules (SPEC §4.1).
 
 ## 9. Import and export (`src/core/importers/`)
 

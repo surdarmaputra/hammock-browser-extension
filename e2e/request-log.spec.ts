@@ -188,7 +188,7 @@ test("logs the tab's requests and mocks a captured real response", async ({
   const tabId = await tabIdFor(context);
 
   // Unmatched traffic before the Log view opens is not captured (SPEC §8.3).
-  const realBody = await fetchJson(page, "/api/widgets");
+  const realBody = await fetchJson(page, "/api/widgets?page=2");
   expect(realBody).toMatchObject({ real: true, path: "/api/widgets" });
 
   const panel = await context.newPage();
@@ -210,7 +210,7 @@ test("logs the tab's requests and mocks a captured real response", async ({
   await expect
     .poll(
       async () => {
-        expect(await fetchJson(page, "/api/widgets")).toEqual(realBody);
+        expect(await fetchJson(page, "/api/widgets?page=2")).toEqual(realBody);
         return matchedUnmatchedRow.count();
       },
       { timeout: 15_000 },
@@ -225,19 +225,21 @@ test("logs the tab's requests and mocks a captured real response", async ({
   await expect(dialog.getByRole("combobox", { name: "Group" })).toHaveText(
     "Local",
   );
-  await expect(dialog.getByText("{{baseUrl}}/api/widgets")).toBeVisible();
+  await expect(
+    dialog.getByText("{{baseUrl}}/api/widgets?page=2"),
+  ).toBeVisible();
   await dialog.getByRole("button", { name: "Add mock" }).click();
   await expect(panel.getByText("Added a new endpoint to Local.")).toBeVisible();
 
   await expect
     .poll(async () =>
       (await readEndpoints(context)).some(
-        (endpoint) => endpoint.url === "{{baseUrl}}/api/widgets",
+        (endpoint) => endpoint.url === "{{baseUrl}}/api/widgets?page=2",
       ),
     )
     .toBe(true);
   const endpoint = (await readEndpoints(context)).find(
-    (candidate) => candidate.url === "{{baseUrl}}/api/widgets",
+    (candidate) => candidate.url === "{{baseUrl}}/api/widgets?page=2",
   );
   if (endpoint === undefined)
     throw new Error("captured endpoint was not added");
@@ -258,11 +260,11 @@ test("logs the tab's requests and mocks a captured real response", async ({
   await expect
     .poll(
       async () => {
-        await fetchJson(page, "/api/widgets");
+        await fetchJson(page, "/api/widgets?page=2");
         return tabHitCount(context, tabId, endpoint.id);
       },
       { timeout: 15_000 },
     )
     .toBeGreaterThan(0);
-  expect(await fetchJson(page, "/api/widgets")).toEqual(realBody);
+  expect(await fetchJson(page, "/api/widgets?page=2")).toEqual(realBody);
 });

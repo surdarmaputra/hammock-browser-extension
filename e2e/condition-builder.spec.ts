@@ -111,6 +111,8 @@ test("builds a condition tree from the variant editor and clears it", async ({
   await addEndpoint
     .getByRole("textbox", { name: "URL", exact: true })
     .fill("{{baseUrl}}/api/checkout");
+  await addEndpoint.getByRole("combobox", { name: "Method" }).click();
+  await page.getByRole("option", { name: "POST" }).click();
   await addEndpoint.getByRole("button", { name: "Add endpoint" }).click();
 
   await page.getByRole("button", { name: "Variant actions" }).click();

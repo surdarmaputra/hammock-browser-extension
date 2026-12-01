@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type {
   Body,
   Delay,
+  Endpoint,
   Header,
   Variant,
   VariantResponse,
@@ -383,6 +384,7 @@ function FailureEditor({
 export interface VariantEditorProps {
   groupId: string;
   endpointId: string;
+  method: Endpoint["method"];
   variant: Variant;
   layout: UiLayout;
 }
@@ -391,6 +393,7 @@ export interface VariantEditorProps {
 export function VariantEditor({
   groupId,
   endpointId,
+  method,
   variant,
   layout,
 }: VariantEditorProps) {
@@ -433,6 +436,7 @@ export function VariantEditor({
       </div>
 
       <ConditionsEditor
+        method={method}
         conditions={variant.conditions}
         onChange={(conditions) => {
           void updateVariant(groupId, endpointId, variant.id, (draft) => {
