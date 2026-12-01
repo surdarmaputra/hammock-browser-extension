@@ -629,3 +629,84 @@ name as text). A hit briefly tints the row (DESIGN.md "Hit flash").
 - UI: Playwright E2E for user flows. Component tests only for logic that is
   not covered by E2E.
 - No snapshot tests of markup.
+
+## 12. Agent access (MCP)
+
+### 12.1 Architecture
+
+`hammock-mcp` is a Node 22 process bundled from `mcp/` to
+`.output/mcp/hammock-mcp.mjs`. `pnpm mcp` runs it. It serves MCP over HTTP
+(`POST http://127.0.0.1:17345/mcp`, the default mode, shared by several
+agents) and over stdio (`--stdio`, `serveStdio`, for clients that spawn a
+process). Both transports share one `ExtensionBridge`.
+
+State stays in the extension. The server holds no mock data: every tool call
+becomes a request to the extension, which executes it against
+`chrome.storage.local` through `src/core/ops` (later stages) or answers from
+its own state.
+
+```
+agent ──MCP (HTTP /mcp or stdio)──▶ hammock-mcp ──WebSocket /extension──▶ extension
+                                    127.0.0.1:17345                        (client)
+```
+
+- Bind address is `127.0.0.1` only. `/mcp` sits behind the SDK's localhost
+  Host and Origin guards (DNS-rebinding protection); `/extension` rejects any
+  Origin that does not start with `chrome-extension://`.
+- Agent access is off until the extension connects; the bridge waits
+  `connectWaitMs` (5 s) for a hello before reporting `not_connected`.
+- At most one extension connection is active. A new hello replaces the old
+  socket, which is closed with code `4000`.
+- This stage registers one tool, `get_status`, annotated `readOnlyHint: true`.
+  It returns `{ connected: true, port, extension: StatusResult }` or
+  `{ connected: false, port, hint }`; a disconnected browser is a normal
+  result, not a tool error.
+
+`StatusResult` is defined in `src/core/agent/methods.ts` as
+`{ extensionVersion: string; enabled: boolean; groupCount: number;
+endpointCount: number }`.
+
+### 12.2 Bridge protocol
+
+WebSocket text frames carry JSON. `AGENT_PROTOCOL_VERSION = 1`. Schemas live
+in `src/core/agent/protocol.ts` and are shared by the server and the
+extension.
+
+Extension → server:
+
+```ts
+type ExtensionMessage =
+  | { type: "hello"; protocolVersion: 1; extensionVersion: string }
+  | { type: "ping" }
+  | { type: "response"; id: string; ok: true; result: unknown }
+  | {
+      type: "response";
+      id: string;
+      ok: false;
+      error: { code: AgentErrorCode; message: string };
+    };
+```
+
+Server → extension:
+
+```ts
+type ServerMessage =
+  | { type: "pong" }
+  | { type: "request"; id: string; method: string; params: unknown };
+```
+
+Rules:
+
+- The first frame MUST be `hello` with the matching protocol version within
+  5 s. A timeout, a malformed frame or a different version closes the socket
+  with `4001`; `ping` before `hello` does the same.
+- `ping` is answered with `pong`.
+- Requests are correlated by `id` (UUID) and answered with `response`. A call
+  fails `timeout` when no response arrives within its timeout (10 s by
+  default). A socket close rejects every pending call with `not_connected`.
+- `ok: false` maps to `BridgeError(error.code, error.message)`. A successful
+  `result` is validated with `agentMethods[method].result`; an invalid payload
+  becomes `invalid`.
+- Error codes: `not_found`, `invalid`, `unknown_method`, `internal`,
+  `not_connected`, `timeout`.
+
