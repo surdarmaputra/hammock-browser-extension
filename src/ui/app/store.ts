@@ -22,6 +22,8 @@ export const SELECTED_GROUP_KEY = "hammock:ui:selected-group";
 export const BASE_URL_KEY = "baseUrl";
 export const DEFAULT_BASE_URL = "http://localhost:3000";
 export const DEFAULT_SITE = "http://localhost/*";
+/** Fallback name for a group created without one. */
+export const DEFAULT_GROUP_NAME = "Untitled group";
 
 export type GroupDirection = "up" | "down";
 
@@ -285,7 +287,7 @@ export const useAppStore = create<AppStore>()((set, get) => {
     },
 
     createGroup: async (name) => {
-      const group = buildGroup(name.trim() || "Untitled group");
+      const group = buildGroup(name.trim() || DEFAULT_GROUP_NAME);
       if (!(await mutate((draft) => void draft.groups.push(group)))) {
         return null;
       }

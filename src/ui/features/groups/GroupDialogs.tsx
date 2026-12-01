@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
 import type { Group } from "@/core/model";
-import { useAppStore } from "@/ui/app/store";
+import { DEFAULT_GROUP_NAME, useAppStore } from "@/ui/app/store";
 import { Button, Dialog, Input, Notice, SectionLabel } from "@/ui/components";
 
 interface DialogControl {
@@ -26,6 +26,8 @@ function GroupNameField({
         aria-label="Group name"
         value={value}
         onChange={(event) => onChange(event.target.value)}
+        // The default name is selected, so typing replaces it.
+        onFocus={(event) => event.currentTarget.select()}
         onKeyDown={(event) => {
           if (event.key === "Enter") {
             event.preventDefault();
@@ -39,23 +41,22 @@ function GroupNameField({
 
 export function CreateGroupDialog({ open, onOpenChange }: DialogControl) {
   const createGroup = useAppStore((store) => store.createGroup);
-  const [name, setName] = useState("");
+  const [name, setName] = useState(DEFAULT_GROUP_NAME);
   const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open) return;
-    setName("");
+    setName(DEFAULT_GROUP_NAME);
     setNotice(null);
   }, [open]);
 
   const submit = async () => {
-    const next = name.trim();
-    if (!next) {
-      setNotice("Enter a group name.");
+    const id = await createGroup(name);
+    if (id) {
+      onOpenChange(false);
       return;
     }
-    const id = await createGroup(next);
-    if (id) onOpenChange(false);
+    setNotice("Could not create the group. Try again.");
   };
 
   return (

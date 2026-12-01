@@ -171,3 +171,37 @@ test("creates an endpoint with variants, edits a response, switches active and d
     page.getByRole("switch", { name: "Enable {{baseUrl}}/api/users" }),
   ).toHaveAttribute("aria-checked", "false");
 });
+
+test("adds a variant under the generated name when the name is cleared", async ({
+  context,
+  extensionId,
+}) => {
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${extensionId}/sidepanel.html`);
+
+  await page.getByRole("button", { name: "Group menu" }).click();
+  await page.getByRole("menuitem", { name: "New group" }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Create" })
+    .click();
+
+  await page.getByRole("button", { name: "Add endpoint" }).click();
+  const addEndpoint = page.getByRole("dialog");
+  await addEndpoint
+    .getByRole("textbox", { name: "URL", exact: true })
+    .fill("/api/users");
+  await addEndpoint.getByRole("button", { name: "Add endpoint" }).click();
+
+  await page.getByRole("button", { name: "Add variant" }).click();
+  const addVariant = page.getByRole("dialog");
+  await expect(addVariant.getByLabel("Variant name")).toHaveValue("Variant 2");
+  await addVariant.getByLabel("Variant name").fill("");
+  await addVariant.getByRole("button", { name: "Add" }).click();
+
+  await expect
+    .poll(async () =>
+      (await firstEndpoint(context))?.variants.map((variant) => variant.name),
+    )
+    .toEqual(["Default", "Variant 2"]);
+});

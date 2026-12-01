@@ -244,13 +244,14 @@ export function LogView() {
       </div>
 
       <div className="flex items-center gap-2">
-        <Select
-          aria-label="Outcome"
-          className="w-36 shrink-0"
-          value={outcome}
-          onValueChange={setOutcome}
-          options={OUTCOME_OPTIONS}
-        />
+        <div className="w-36 shrink-0">
+          <Select
+            aria-label="Outcome"
+            value={outcome}
+            onValueChange={setOutcome}
+            options={OUTCOME_OPTIONS}
+          />
+        </div>
         <Input
           aria-label="Filter requests"
           placeholder="Filter method, URL or status"
