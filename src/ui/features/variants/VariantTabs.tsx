@@ -156,6 +156,14 @@ export function VariantTabs({
             label: (
               <span className="flex items-center gap-1.5">
                 <span className="max-w-40 truncate">{variant.name}</span>
+                {variant.conditions ? (
+                  <span
+                    className="font-mono text-xs text-subtle-foreground"
+                    title="Matches on conditions"
+                  >
+                    if
+                  </span>
+                ) : null}
                 {variant.id === endpoint.activeVariantId ? (
                   <span
                     role="img"
