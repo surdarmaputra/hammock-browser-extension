@@ -98,7 +98,7 @@ Data flow:
 ### 2.3 Script registration and permissions
 
 - Manifest permissions: `storage`, `unlimitedStorage`, `scripting`,
-  `sidePanel`, `activeTab`.
+  `sidePanel`, `activeTab`, `alarms` (agent reconnect, SPEC §12.3).
 - `host_permissions`: `http://localhost/*`, `http://127.0.0.1/*`,
   `https://localhost/*`, `https://127.0.0.1/*` (match patterns ignore ports,
   so every local dev server works with no prompt).
@@ -159,6 +159,8 @@ interface HitEvent {
 | `session` | `hammock:tab-hits:<tabId>` | `HitTotals` for that tab since last navigation | background |
 | `session` | `hammock:log:<tabId>` | `RequestLogEntry[]`, newest last, max 200 | background |
 | `session` | `hammock:ui:selected-group` | selected group id | UI |
+| `local` | `hammock:agent` | `AgentSettings` (SPEC §12.3) | UI |
+| `session` | `hammock:agent:status` | `AgentStatus` (SPEC §12.3) | background agent client |
 
 `src/storage/state-repo.ts` exports:
 
@@ -711,3 +713,38 @@ Rules:
 - Error codes: `not_found`, `invalid`, `unknown_method`, `internal`,
   `not_connected`, `timeout`.
 
+
+### 12.3 Extension client
+
+The service worker is the WebSocket client; it dials
+`ws://127.0.0.1:<port>/extension` (default port 17345) when the user enables
+Agent access. Settings live in `chrome.storage.local` under `hammock:agent`
+as `{ enabled: boolean; port: number }`; agent access is off by default.
+
+`src/runtime/agent/client.ts`:
+
+- On enable, connect and write `connecting` to `hammock:agent:status`
+  (`chrome.storage.session`), then `connected` once the socket opens. `off`
+  is written when the user disables access. Status is
+  `{ state: "off" | "connecting" | "connected"; port: number;
+  updatedAt: number; error?: string }` for the UI.
+- On open, send `hello` with `AGENT_PROTOCOL_VERSION` and the manifest
+  version; then send `ping` every 20 s while the socket is open. WebSocket
+  activity keeps the MV3 worker alive (Chrome 116+).
+- A `request` frame is dispatched with `dispatchAgentRequest(method, params)`
+  and answered with a `response` frame carrying the same `id`.
+- Failed connects and unexpected closes retry with backoff 1 s, 2 s, 5 s,
+  10 s, then 30 s (cap). While retrying, the background keeps the
+  `hammock-agent-reconnect` alarm (`periodInMinutes: 0.5`) so a suspended
+  worker wakes and dials again; the alarm is cleared once connected or
+  disabled. A settings change closes the current socket and reconnects
+  immediately.
+- The client never throws out of the worker: failed connects are an expected
+  state while no server runs.
+
+`src/runtime/agent/dispatch.ts` validates the method and params against
+`src/core/agent/methods.ts` and merges handler maps from
+`src/runtime/agent/handlers/`. Errors map by code: an unknown method is
+`unknown_method`, invalid params are `invalid` with the zod message, a thrown
+`OpError` keeps its code, and any other throw is `internal`. Read handlers
+answer `status` from `loadState()` and `chrome.runtime.getManifest().version`.

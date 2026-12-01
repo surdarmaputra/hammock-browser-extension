@@ -7,6 +7,7 @@ import { browser, type Browser } from "wxt/browser";
 
 import { migrate } from "@/core/migrate";
 import type { HammockState } from "@/core/model";
+import { handleAgentAlarm, startAgentClient } from "@/runtime/agent/client";
 import {
   isLogControlMessage,
   isPortMessage,
@@ -196,6 +197,8 @@ export default defineBackground(() => {
   });
   browser.permissions.onAdded.addListener(sync);
   browser.permissions.onRemoved.addListener(sync);
+  browser.alarms.onAlarm.addListener(handleAgentAlarm);
+  startAgentClient();
   subscribeState((state) => {
     sync();
     applyState(state);
