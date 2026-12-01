@@ -28,7 +28,7 @@ export default defineConfig({
       default_path: "sidepanel.html",
     },
     action: {
-      default_popup: "popup.html",
+      default_title: "Open Hammock",
     },
   },
 });

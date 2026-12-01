@@ -1,8 +1,8 @@
 import { Link } from "wouter";
 
 import type { Endpoint } from "@/core/model";
-import { MethodLabel, Switch, Tooltip, cn } from "@/ui/components";
-import { updateEndpoint } from "./endpoint-mutations";
+import { MethodLabel, Select, Switch, Tooltip, cn } from "@/ui/components";
+import { setActiveVariant, updateEndpoint } from "./endpoint-mutations";
 import { MiddleTruncate } from "./MiddleTruncate";
 import { resolveUrlText } from "./ResolvedUrl";
 import { endpointRoute } from "./routes";
@@ -32,6 +32,7 @@ export function EndpointRow({
     endpoint.variants.find(
       (variant) => variant.id === endpoint.activeVariantId,
     ) ?? endpoint.variants[0];
+  const showVariantSelect = endpoint.variants.length > 1;
   const flashStyle = useHitFlash(hitCount, hitFlashEnabled);
 
   return (
@@ -85,9 +86,26 @@ export function EndpointRow({
                 : "text-subtle-foreground",
             )}
           >
-            {activeVariant?.name}
+            {!showVariantSelect && activeVariant?.name}
           </span>
         </Link>
+        {showVariantSelect && (
+          <div className="w-28 shrink-0">
+            <Select
+              aria-label={`Variant for ${label}`}
+              value={endpoint.activeVariantId}
+              onValueChange={(variantId) => {
+                void setActiveVariant(groupId, endpoint.id, variantId);
+              }}
+              options={endpoint.variants.map((variant) => ({
+                value: variant.id,
+                label: variant.name,
+              }))}
+              className={cn(!endpoint.enabled && "text-subtle-foreground!")}
+            />
+          </div>
+        )}
+
         <span
           title={`${hitCount} ${hitCount === 1 ? "hit" : "hits"}`}
           className="w-7 shrink-0 text-right font-mono text-xs tabular-nums text-muted-foreground"

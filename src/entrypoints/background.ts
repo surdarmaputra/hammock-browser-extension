@@ -181,6 +181,11 @@ export default defineBackground(() => {
     await refreshAllBadges();
   };
 
+  // The toolbar icon opens the side panel (SPEC §10).
+  void browser.sidePanel
+    .setPanelBehavior({ openPanelOnActionClick: true })
+    .catch(() => undefined);
+
   browser.runtime.onInstalled.addListener(() => {
     sync();
     void initialize();

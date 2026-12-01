@@ -77,7 +77,6 @@ src/entrypoints/
   interceptor.content.ts      MAIN world, document_start, allFrames, registration: "runtime"
   bridge.content.ts           ISOLATED world, document_start, allFrames, registration: "runtime"
   sidepanel/                  main workspace (React)
-  popup/                      quick control (React)
   dashboard/                  same app as sidepanel, full-tab layout (React)
 ```
 
@@ -562,17 +561,14 @@ ones), `replace` or `skip`.
 
 Visual rules live in `DESIGN.md`. Structure:
 
-- **Side panel** (`sidepanel/`, primary, ~360-500 px wide): top bar with
-  group switcher, environment switcher and master switch. Views: Mocks
-  (endpoint list -> endpoint detail), Log, Variables, Group settings.
-  Endpoint detail: method + URL row, enabled switch, variant tabs, response
-  editor, conditions editor, selection mode.
+- **Side panel** (`sidepanel/`, primary, ~360-500 px wide): opened by the
+  toolbar icon. Top bar with group switcher, environment switcher and master
+  switch. Views: Mocks (endpoint list -> endpoint detail), Log, Variables,
+  Group settings. Endpoint detail: method + URL row, enabled switch, variant
+  tabs, response editor, conditions editor, selection mode.
 - **Dashboard** (`dashboard/`, full tab): the same views in a two-pane layout
   (list left, detail right) for bulk editing and imports. Opened from the side
   panel menu.
-- **Popup** (`popup/`, 360 x up to 560 px): master switch, groups active on
-  the current tab with environment switcher, endpoints with on/off switch,
-  variant dropdown and per-tab hit count, search, "Open side panel".
 - **Test a request**: a form (method, URL, headers, body) that runs
   `compileRuleset` + `resolveRequest` + templating in the UI and shows the
   matched group, endpoint, variant, `reason`, condition trace and rendered
@@ -585,8 +581,9 @@ variant, and variant name "Variant N". Names are labels and may be left empty
 (the default applies); only an endpoint URL is required.
 
 Every list row that represents an endpoint shows: enabled switch, method,
-URL pattern (resolved preview on hover), active variant name, per-tab hit
-count. A hit briefly tints the row (DESIGN.md "Hit flash").
+URL pattern (resolved preview on hover), per-tab hit count, and a variant
+select when the endpoint has two or more variants (a single variant shows its
+name as text). A hit briefly tints the row (DESIGN.md "Hit flash").
 
 ## 11. Testing strategy
 

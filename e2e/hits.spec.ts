@@ -278,23 +278,3 @@ test("the side panel row count follows lifetime hits and reset", async ({
   await expect.poll(() => badgeText(context, tabId)).toBe("");
   await expect.poll(() => endpointCount(context, tabId, "lifetime")).toBe(0);
 });
-
-test("the popup row count follows the tab hits", async ({
-  context,
-  extensionId,
-}) => {
-  await extensionId;
-  await seed(context, makeState());
-  const page = await openFixture(context);
-  const tabId = await tabIdFor(context);
-
-  const popup = await context.newPage();
-  await popup.goto(`chrome-extension://${extensionId}/popup.html?tab=${tabId}`);
-  await expect(
-    popup.getByRole("switch", { name: "Enable Users" }),
-  ).toBeVisible();
-  await expect(popup.getByTitle("0 hits")).toBeVisible();
-
-  await fetchUsers(page);
-  await expect(popup.getByTitle("1 hit")).toBeVisible();
-});
