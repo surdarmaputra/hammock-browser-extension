@@ -294,6 +294,7 @@ interface CompiledRuleset {
   enabled: boolean;                  // settings.enabled
   logLevel: "off" | "hits" | "verbose";
   endpoints: CompiledEndpoint[];     // sorted by SPEC §4.3, highest first
+  issues: { groupId: string; endpointId: string; message: string }[];  // e.g. invalid regex; shown by the UI
 }
 
 interface CompiledEndpoint {
@@ -310,15 +311,15 @@ interface CompiledEndpoint {
 
 Only enabled groups whose `sites` match `pageUrl` and their enabled endpoints
 are included. The ruleset must survive `structuredClone` (no RegExp or
-functions). Invalid regex patterns are skipped and reported by the UI, never
-thrown at runtime.
+functions). Endpoints with an invalid regex are left out and listed in
+`issues`; nothing throws at runtime.
 
 ### 4.5 Resolution (`src/core/match/resolve.ts`)
 
 ```ts
-resolveRequest(ruleset: CompiledRuleset, req: RequestInfo, ctx: { hitCount(endpointId: string): number; random(): number }): Resolution
+resolveRequest(ruleset: CompiledRuleset, req: MockRequest, ctx: { hitCount(endpointId: string): number; random(): number }): Resolution
 
-interface RequestInfo {
+interface MockRequest {                         // not RequestInfo: that name is a DOM global
   method: string; url: string;                  // absolute, normalised (SPEC §4.2)
   headers: Record<string, string>;              // lower-cased keys
   cookies: Record<string, string>;              // document.cookie
@@ -437,9 +438,10 @@ preview.
 ### 7.2 XMLHttpRequest
 
 The patched class extends the original. For matched requests it never opens a
-real connection and emulates, in order: `readystatechange` 2, 3, 4,
-`progress`, `load` (or `error`/`timeout`/`abort`), `loadend`, with matching
-`upload` events when a body was sent. It supports `responseType` `""`,
+real connection and emulates, in order: `readystatechange` (2),
+`readystatechange` (3), `progress`, `readystatechange` (4), `load` (or
+`error`/`timeout`/`abort`), `loadend`, preceded by the matching `upload`
+events when a body was sent. It supports `responseType` `""`,
 `"text"`, `"json"`, `"arraybuffer"`, `"blob"`, `"document"`, plus
 `getResponseHeader`, `getAllResponseHeaders`, `responseURL`, `timeout`,
 `withCredentials`, `abort()` and `overrideMimeType`. `failure: "timeout"`
