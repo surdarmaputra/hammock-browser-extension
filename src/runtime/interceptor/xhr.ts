@@ -485,8 +485,8 @@ export function installXhrMock(gate: ReadyGate): void {
       this.hammockResponseHeaders = new Headers();
       this.hammockBody = new Uint8Array();
       this.hammockOverrideMime = null;
-      this.hammockResponseType = "";
-      this.hammockTimeout = 0;
+      // Native XHR keeps `responseType` and `timeout` across `open()`; field
+      // initializers already give a fresh instance its defaults.
     }
 
     private hammockText(): string {

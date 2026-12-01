@@ -15,6 +15,7 @@ declare const chrome: {
 interface XhrPayload {
   outcome: string;
   events: string[];
+  afterOpen: { responseType: string; timeout: number };
   readyState: number;
   status: number;
   statusText: string;
@@ -36,6 +37,10 @@ interface XhrOptions {
   headers?: Record<string, string>;
   body?: string;
   abortAfterMs?: number;
+  beforeOpen?: {
+    responseType?: XMLHttpRequestResponseType;
+    timeout?: number;
+  };
 }
 
 const PAGE_PATH = "/api/users";
@@ -344,6 +349,28 @@ test("responseType json, arraybuffer, blob and document", async ({
     responseType: "document",
   });
   expect(document.documentText).toBe("Hammock");
+});
+
+test("responseType and timeout set before open are honoured", async ({
+  context,
+  extensionId,
+}) => {
+  const page = await openCoveredPage(context, extensionId);
+
+  const json = await request(page, {
+    url: PAGE_PATH,
+    beforeOpen: { responseType: "json" },
+  });
+  expect(json.afterOpen).toEqual({ responseType: "json", timeout: 0 });
+  expect(json.json).toEqual({ mocked: true, variant: "get" });
+
+  const timeout = await request(page, {
+    url: "/api/timeout",
+    beforeOpen: { timeout: 100 },
+  });
+  expect(timeout.afterOpen).toEqual({ responseType: "", timeout: 100 });
+  expect(timeout.outcome).toBe("timeout");
+  expect(timeout.status).toBe(0);
 });
 
 test("failure timeout fires timeout when xhr.timeout is set", async ({
