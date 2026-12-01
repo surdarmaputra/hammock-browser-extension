@@ -597,6 +597,10 @@ Visual rules live in `DESIGN.md`. Structure:
   Group settings. Endpoint detail reads top-down: name, method + URL row with
   enabled/regex options, variant tabs with the selection hint, then per
   variant: delay, match when, response.
+- **Agent access** (dialog from the side panel menu): turns the
+  `hammock-mcp` connection on or off, sets its port (1024-65535, validated
+  inline), shows the live connection state and the MCP URL
+  (`http://127.0.0.1:<port>/mcp`) with a copy button.
 - **Dashboard** (`dashboard/`, full tab): the same views in a two-pane layout
   (list left, detail right) for bulk editing and imports. Opened from the side
   panel menu.
