@@ -1,0 +1,573 @@
+---
+name: Hammock
+status: v1 spec
+scope: Chrome and Edge (Manifest V3), REST over fetch and XMLHttpRequest, local only
+---
+
+# Hammock: product and technical spec
+
+Hammock is a browser extension that answers a page's REST API requests with
+mocked responses. It runs entirely in the browser. There is no backend, no
+account and no sync.
+
+This file is the single source of truth for contracts shared across issues.
+Briefs cite sections by number (for example "SPEC §4.2"). When an
+implementation has to deviate, update this file in the same PR.
+
+## 1. Scope
+
+### 1.1 In v1
+
+- Groups (one per project or app) scoped to sites, each with environments and
+  variables. `baseUrl` is an environment variable.
+- Endpoints (method + URL pattern), each with several variants, a per-endpoint
+  on/off toggle and an active-variant switcher.
+- Variant responses: mock, passthrough (real network) or failure (network
+  error, timeout, abort).
+- Conditions on variants: method, path params, query, headers, cookies, request
+  body (JSON path, form, raw text) and hit count, combined with nested AND/OR.
+- Variables in three scopes (global, group, environment), built-in dynamic
+  values and references to the incoming request.
+- Hit counters, toolbar badge, hit flash in the UI, structured logs in the
+  page's DevTools console.
+- Import from cURL, Postman Collection v2.1 (plus Postman environments),
+  OpenAPI 3.x / Swagger 2.0, HAR, and Hammock's own JSON. Export to Hammock
+  JSON.
+- Request log of the current tab with "Mock this".
+- Test-a-request preview inside the extension.
+
+### 1.2 Not in v1
+
+Firefox, GraphQL operation matching, modifying real responses, JavaScript
+response functions, team sync, the `chrome.debugger` high-fidelity mode,
+WebSocket and server-sent events, a DevTools panel.
+
+### 1.3 Known limits (document in README)
+
+Only page `fetch` and `XMLHttpRequest` are intercepted. Requests from service
+workers, navigations, `<img>`/`<script>`/`<link>` loads, `navigator.sendBeacon`,
+WebSocket and EventSource pass through untouched. `HttpOnly` cookies are not
+visible to cookie conditions.
+
+## 2. Architecture
+
+### 2.1 Stack
+
+| Concern | Choice |
+|---|---|
+| Package manager | pnpm |
+| Extension framework | WXT (Vite), `srcDir: "src"` |
+| UI | React 19, TypeScript strict, Tailwind CSS v4 with tokens from `DESIGN.md` |
+| Headless components | Radix UI primitives (`radix-ui`), styled in-repo. No shadcn/ui default theme. |
+| Icons | `lucide-react` |
+| Code editor | CodeMirror 6 (`@uiw/react-codemirror`, `@codemirror/lang-json`) |
+| Validation | `zod` v4 |
+| IDs | `nanoid` |
+| UI state | `zustand` store hydrated from storage (SPEC §2.5) |
+| Routing | `wouter` with hash location |
+| Unit tests | Vitest (+ `@testing-library/react` only for real UI behavior) |
+| E2E | Playwright with Chromium loading the built extension |
+
+### 2.2 Runtime contexts
+
+```
+src/entrypoints/
+  background.ts               service worker: script registration, hit counters, badge, request log
+  interceptor.content.ts      MAIN world, document_start, allFrames, registration: "runtime"
+  bridge.content.ts           ISOLATED world, document_start, allFrames, registration: "runtime"
+  sidepanel/                  main workspace (React)
+  popup/                      quick control (React)
+  dashboard/                  same app as sidepanel, full-tab layout (React)
+```
+
+Data flow:
+
+1. UI pages edit state through `src/storage/state-repo.ts` (`chrome.storage.local`).
+2. The **bridge** reads state at `document_start`, compiles a ruleset for
+   `location.href` with `compileRuleset` (SPEC §4.4), and posts it to the
+   interceptor. It recompiles and re-posts on `chrome.storage.onChanged`.
+   The background is not on this path: no service-worker wake-up latency.
+3. The **interceptor** replaces `window.fetch` and `window.XMLHttpRequest`
+   synchronously at `document_start`, resolves each request against the latest
+   ruleset (SPEC §4.5) and answers or passes through.
+4. The interceptor posts `hit` and `request` events to the bridge, which
+   forwards them to the background over a `chrome.runtime` port.
+5. The background updates counters (SPEC §8), the badge and the request log.
+
+### 2.3 Script registration and permissions
+
+- Manifest permissions: `storage`, `unlimitedStorage`, `scripting`,
+  `sidePanel`, `activeTab`.
+- `host_permissions`: `http://localhost/*`, `http://127.0.0.1/*`,
+  `https://localhost/*`, `https://127.0.0.1/*` (match patterns ignore ports,
+  so every local dev server works with no prompt).
+- `optional_host_permissions`: `<all_urls>`. Adding any other site to a group
+  calls `chrome.permissions.request({ origins: [pattern] })` from the click
+  handler (user gesture required).
+- The background calls `chrome.scripting.registerContentScripts` for both
+  content scripts with `matches` = the union of `sites` of enabled groups that
+  are covered by granted permissions, `runAt: "document_start"`,
+  `allFrames: true`, `persistAcrossSessions: true`. It re-syncs on
+  `runtime.onInstalled`, `runtime.onStartup`, state changes touching group
+  `sites`/`enabled`, and `permissions.onAdded`/`onRemoved`. Script ids:
+  `hammock-interceptor`, `hammock-bridge`.
+- When `settings.enabled` is false the bridge posts an empty ruleset; scripts
+  stay registered so re-enabling needs no reload.
+
+### 2.4 Messaging contracts (`src/runtime/messages.ts`)
+
+Page <-> bridge uses `window.postMessage(msg, location.origin)` where every
+message has `source: "hammock"`. Receivers ignore events where
+`event.source !== window` or `msg.source !== "hammock"`.
+
+```ts
+type PageMessage =
+  | { source: "hammock"; type: "ruleset"; ruleset: CompiledRuleset }      // bridge -> interceptor
+  | { source: "hammock"; type: "hit"; hit: HitEvent }                      // interceptor -> bridge
+  | { source: "hammock"; type: "request"; entry: RequestLogEntry };        // interceptor -> bridge
+
+// bridge -> background over chrome.runtime.connect({ name: "hammock-tab" })
+type PortMessage =
+  | { type: "hit"; hit: HitEvent }
+  | { type: "request"; entry: RequestLogEntry };
+
+interface HitEvent {
+  groupId: string; endpointId: string; variantId: string;
+  method: string; url: string; status: number | null;   // null for failure variants
+  durationMs: number; at: number;                       // epoch ms
+}
+```
+
+`RequestLogEntry` is defined in SPEC §8.3.
+
+### 2.5 Storage layout
+
+| Area | Key | Value | Writer |
+|---|---|---|---|
+| `local` | `hammock:state` | `HammockState` (SPEC §3) | UI via `updateState` |
+| `local` | `hammock:hits` | `HitTotals` (SPEC §8.1) | background |
+| `session` | `hammock:tab-hits:<tabId>` | `HitTotals` for that tab since last navigation | background |
+| `session` | `hammock:log:<tabId>` | `RequestLogEntry[]`, newest last, max 200 | background |
+
+`src/storage/state-repo.ts` exports:
+
+```ts
+loadState(): Promise<HammockState>                         // runs migrate(); returns defaults when empty
+updateState(fn: (draft: HammockState) => void): Promise<HammockState>  // read, apply (immer-style via structuredClone), validate, write
+subscribeState(cb: (s: HammockState) => void): () => void  // chrome.storage.onChanged
+```
+
+## 3. Data model (`src/core/model.ts`)
+
+Every type has a matching zod schema (`HammockStateSchema`, ...). Types are
+`z.infer` of the schemas. IDs are `nanoid()` strings.
+
+```ts
+type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD" | "OPTIONS";
+
+interface HammockState {
+  schemaVersion: 1;
+  settings: { enabled: boolean; logLevel: "off" | "hits" | "verbose" };
+  globalVariables: Variable[];
+  groups: Group[];
+}
+
+interface Variable { id: string; key: string; value: string; enabled: boolean }
+
+interface Group {
+  id: string;
+  name: string;
+  enabled: boolean;
+  sites: string[];                  // Chrome match patterns, e.g. "http://localhost/*", "https://staging.acme.dev/*"
+  variables: Variable[];
+  environments: Environment[];
+  activeEnvironmentId: string | null;
+  endpoints: Endpoint[];            // array order breaks specificity ties (SPEC §4.3)
+  createdAt: number;
+  updatedAt: number;
+}
+
+interface Environment { id: string; name: string; variables: Variable[] }
+
+interface Endpoint {
+  id: string;
+  name: string;                     // optional label, "" allowed
+  enabled: boolean;
+  method: HttpMethod | "ANY";
+  url: string;                      // pattern, SPEC §4.1
+  urlMatch: "path" | "regex";
+  tags: string[];                   // Postman folders / OpenAPI tags
+  selection: "active" | "sequence" | "random";
+  activeVariantId: string;          // must reference a variant in `variants`
+  variants: Variant[];              // at least one
+}
+
+interface Variant {
+  id: string;
+  name: string;
+  conditions: ConditionGroup | null;   // SPEC §6
+  response: VariantResponse;
+}
+
+type VariantResponse =
+  | { kind: "mock"; status: number; statusText: string; headers: Header[]; body: Body; delay: Delay }
+  | { kind: "passthrough"; delay: Delay }
+  | { kind: "failure"; failure: "network-error" | "timeout" | "abort"; delay: Delay };
+
+interface Header { id: string; key: string; value: string; enabled: boolean }
+
+type Body =
+  | { type: "json" | "text" | "html" | "xml"; content: string }   // content may contain {{templates}}
+  | { type: "binary"; base64: string; mimeType: string; fileName: string }
+  | { type: "empty" };
+
+type Delay =
+  | { mode: "none" }
+  | { mode: "fixed"; ms: number }
+  | { mode: "range"; minMs: number; maxMs: number };
+```
+
+Defaults (`src/core/defaults.ts`): `createGroup(name)`, `createEndpoint(partial)`,
+`createVariant(name)` return valid objects. A new variant is
+`{ kind: "mock", status: 200, statusText: "", headers: [], body: { type: "json", content: "{}" }, delay: { mode: "none" } }`.
+
+`statusText: ""` means "use the standard reason phrase for `status`".
+If no enabled `content-type` header exists, the runtime sets one from
+`body.type`: json `application/json`, text `text/plain`, html `text/html`,
+xml `application/xml`, binary `mimeType`.
+
+### 3.1 Migration (`src/core/migrate.ts`)
+
+`migrate(raw: unknown): { state: HammockState; recovered: boolean }`.
+Empty storage returns the default state. A known older `schemaVersion` is
+upgraded step by step. Data that fails validation is copied to
+`hammock:state:corrupt-<epochMs>` by the repo, the default state is returned
+with `recovered: true`, and the UI shows a one-line notice. Never drop data
+silently.
+
+## 4. Matching and resolution
+
+### 4.1 URL patterns (`src/core/match/url.ts`)
+
+`urlMatch: "path"`:
+
+- The pattern is templated first (SPEC §5, variables only, no request refs).
+- Absolute pattern (`https://api.acme.dev/users/:id`, `{{baseUrl}}/users/:id`):
+  origin must match exactly, then the path is matched.
+- Path-only pattern (`/users/:id`): matches any origin.
+- Path tokens: `:name` matches one segment and captures it as a path param;
+  `*` matches one segment; `**` matches zero or more segments (only as the last
+  token). Literal segments compare case-sensitively. A trailing slash is
+  ignored on both sides.
+- The query string and hash of the request are ignored for matching. Use
+  conditions to match on query.
+
+`urlMatch: "regex"`: `new RegExp(pattern)` tested against the full request URL
+(including query). Named groups become path params.
+
+### 4.2 Request normalisation
+
+The interceptor resolves every request URL against `location.href` before
+matching (`new URL(input, location.href)`), so `fetch("/api/users")` and
+`fetch("http://localhost:3000/api/users")` match the same patterns. Methods
+are upper-cased.
+
+### 4.3 Specificity
+
+When several enabled endpoints match, the winner is the highest specificity,
+then the earlier group (state order), then the earlier endpoint in its group.
+
+Specificity score, compared lexicographically:
+
+1. method: exact method beats `ANY`
+2. pattern kind: absolute path > path-only > regex
+3. number of literal segments (more wins)
+4. number of `:param`/`*` segments (fewer wins)
+5. `**` present (absent wins)
+
+### 4.4 Compiled ruleset (`src/core/compile.ts`)
+
+```ts
+compileRuleset(state: HammockState, pageUrl: string): CompiledRuleset
+
+interface CompiledRuleset {
+  enabled: boolean;                  // settings.enabled
+  logLevel: "off" | "hits" | "verbose";
+  endpoints: CompiledEndpoint[];     // sorted by SPEC §4.3, highest first
+}
+
+interface CompiledEndpoint {
+  groupId: string; groupName: string;
+  endpointId: string; endpointName: string;
+  method: HttpMethod | "ANY";
+  matcher: { kind: "path"; origin: string | null; segments: string[] } | { kind: "regex"; source: string; flags: string };
+  selection: Endpoint["selection"];
+  activeVariantId: string;
+  variants: Variant[];
+  variables: Record<string, string>; // merged global < group < active environment, enabled only
+}
+```
+
+Only enabled groups whose `sites` match `pageUrl` and their enabled endpoints
+are included. The ruleset must survive `structuredClone` (no RegExp or
+functions). Invalid regex patterns are skipped and reported by the UI, never
+thrown at runtime.
+
+### 4.5 Resolution (`src/core/match/resolve.ts`)
+
+```ts
+resolveRequest(ruleset: CompiledRuleset, req: RequestInfo, ctx: { hitCount(endpointId: string): number; random(): number }): Resolution
+
+interface RequestInfo {
+  method: string; url: string;                  // absolute, normalised (SPEC §4.2)
+  headers: Record<string, string>;              // lower-cased keys
+  cookies: Record<string, string>;              // document.cookie
+  body: RequestBody;
+}
+type RequestBody =
+  | { kind: "none" }
+  | { kind: "json"; value: unknown; raw: string }
+  | { kind: "form"; fields: Record<string, string | string[]> }   // FormData and x-www-form-urlencoded
+  | { kind: "text"; raw: string }
+  | { kind: "binary" };
+
+type Resolution =
+  | { kind: "none" }                                                              // no endpoint matched: real network
+  | { kind: "variant"; endpoint: CompiledEndpoint; variant: Variant; params: Record<string, string>; reason: string };
+```
+
+Steps:
+
+1. If `ruleset.enabled` is false, return `none`.
+2. Take the first endpoint (already sorted) whose method and URL match.
+   None: return `none`.
+3. Check variants that have non-null `conditions` in array order; the first
+   whose conditions pass (SPEC §6) wins.
+4. Otherwise use `selection`:
+   - `active`: the variant with `activeVariantId`.
+   - `sequence`: unconditional variants in order, index `hitCount % n`.
+   - `random`: unconditional variants, index `floor(random() * n)`.
+   - If `sequence`/`random` has no unconditional variant, fall back to `active`.
+5. `reason` is a short human string used by logs and the test preview, e.g.
+   `conditions matched: body.type = "premium"` or `active variant`.
+
+`hitCount` is the number of resolved hits for the endpoint in the current page
+lifetime (the interceptor keeps it; resets on reload). A `passthrough` variant
+is a resolution like any other: it counts as a hit and the runtime sends the
+request to the real network.
+
+## 5. Variables and templating (`src/core/template.ts`)
+
+Syntax: `{{name}}`, whitespace inside braces allowed.
+
+Resolution order (first found wins):
+
+1. request references: `{{request.method}}`, `{{request.url}}`,
+   `{{request.path}}`, `{{request.params.<name>}}`, `{{request.query.<name>}}`,
+   `{{request.headers.<lower-case-name>}}`, `{{request.cookies.<name>}}`,
+   `{{request.body}}` (raw), `{{request.body.<json.path>}}` (SPEC §6.2 paths)
+2. built-ins: `{{$uuid}}`, `{{$timestamp}}` (epoch ms), `{{$isoDate}}`,
+   `{{$randomInt}}` (0..1000), `{{$randomInt <min> <max>}}`,
+   `{{$randomFloat}}`, `{{$randomBoolean}}`, `{{$randomItem a,b,c}}`
+3. environment variables, then group variables, then global variables
+   (already merged into `CompiledEndpoint.variables`).
+
+Substitution is textual. Objects and arrays are inserted as JSON; strings are
+inserted raw (so `"{{request.body.name}}"` stays a JSON string and
+`{{request.body.count}}` without quotes inserts a number). Unknown names are
+left unchanged and reported in verbose logs. URLs (SPEC §4.1) are templated at
+compile time with variables only. Headers and bodies of `mock` responses are
+templated per request.
+
+## 6. Conditions (`src/core/conditions.ts`)
+
+### 6.1 Shape
+
+```ts
+interface ConditionGroup { id: string; op: "and" | "or"; items: Array<Condition | ConditionGroup> }
+
+interface Condition {
+  id: string;
+  source: "method" | "path-param" | "query" | "header" | "cookie" | "body-json" | "body-form" | "body-text" | "hit-count";
+  key: string;                // param/query/header/cookie/form name, JSON path for body-json; "" for method, body-text, hit-count
+  operator: "equals" | "not-equals" | "contains" | "not-contains" | "starts-with" | "ends-with"
+          | "regex" | "exists" | "not-exists" | "gt" | "gte" | "lt" | "lte" | "in" | "json-schema";
+  value: string;              // templated with variables before comparison; "in" = comma-separated list; json-schema = JSON text
+  caseSensitive: boolean;     // string operators only
+}
+```
+
+An empty group passes. `evaluate(group, req, params, hitCount)` returns
+`{ pass: boolean; trace: string[] }`; the trace feeds `reason` and the test
+preview.
+
+### 6.2 Semantics
+
+- `header` keys compare lower-cased. Repeated query keys: the condition passes
+  if any value passes (`not-*` operators: if no value fails).
+- `body-json` paths: `user.email`, `items[0].id`, `items[*].id` (any element).
+  A missing path is "not exists". Non-string values are compared as their JSON
+  text, except `gt/gte/lt/lte` which compare numbers (non-numbers fail).
+- `json-schema` validates the value at `key` (or the whole body when `key` is
+  "") against the schema. Use a small validator that is CSP-safe (no
+  `new Function`): `@cfworker/json-schema`.
+- `hit-count` compares the endpoint's hit count before this request
+  (first request sees 0).
+- `regex` invalid pattern: the condition fails and the trace says why.
+
+## 7. Responses and runtime fidelity (`src/runtime/interceptor/`)
+
+### 7.1 fetch
+
+- `mock`: wait for the delay, render templates, return
+  `new Response(body, { status, statusText, headers })`, then define
+  `url` (request URL), `redirected: false` and `type: "basic"` on the instance
+  with `Object.defineProperty`. Status 204, 205 and 304 get a null body.
+- `passthrough`: wait for the delay, then call the original `fetch`.
+- `failure`: `network-error` rejects with `new TypeError("Failed to fetch")`;
+  `timeout` never settles unless aborted; `abort` rejects with
+  `new DOMException("The user aborted a request.", "AbortError")`.
+- `AbortSignal` (from `init.signal` or a `Request`) aborts pending delays and
+  rejects with the signal's reason (`AbortError` DOMException by default).
+- Request bodies are read without consuming the caller's `Request`
+  (`request.clone()`).
+- The patched `fetch` keeps `name` and `length` of the original and
+  `toString()` returns the native string, so libraries that sniff it work.
+
+### 7.2 XMLHttpRequest
+
+The patched class extends the original. For matched requests it never opens a
+real connection and emulates, in order: `readystatechange` 2, 3, 4,
+`progress`, `load` (or `error`/`timeout`/`abort`), `loadend`, with matching
+`upload` events when a body was sent. It supports `responseType` `""`,
+`"text"`, `"json"`, `"arraybuffer"`, `"blob"`, `"document"`, plus
+`getResponseHeader`, `getAllResponseHeaders`, `responseURL`, `timeout`,
+`withCredentials`, `abort()` and `overrideMimeType`. `failure: "timeout"`
+fires `timeout` only when `xhr.timeout > 0`; otherwise it stays pending like
+fetch. Unmatched and passthrough requests use the real implementation
+untouched (same `open`/`send` arguments, same listeners).
+
+### 7.3 Ready gate
+
+Requests made before the first ruleset arrives wait for it, up to 1000 ms.
+After that they pass through and a single `console.warn` explains why.
+
+## 8. Hits, badge and logs
+
+### 8.1 Counters
+
+```ts
+interface HitTotals {
+  endpoints: Record<string, { count: number; lastHitAt: number; variants: Record<string, number> }>;
+}
+```
+
+The background keeps lifetime totals in `local:hammock:hits` and per-tab
+totals in `session:hammock:tab-hits:<tabId>`. Per-tab totals reset when the
+top frame starts loading a new document (`tabs.onUpdated` with
+`status: "loading"`). Writes are batched (at most one write per key per
+250 ms). UI subscribes with `chrome.storage.onChanged`. Deleting an endpoint
+deletes its totals. A "Reset counters" action clears both.
+
+### 8.2 Badge
+
+Badge text is the per-tab mocked hit count (`""` when 0, `"999+"` above 999),
+background colour is the `accent` token. When `settings.enabled` is false the
+badge shows `off` in the muted colour for every tab.
+
+### 8.3 Console logs and request log
+
+Console (in the page, from the interceptor), controlled by `logLevel`:
+
+- `hits`: one `console.groupCollapsed` per mocked request:
+  `%cHammock%c GET /api/users/42 -> 200 Empty list 120ms`
+  (styled label in the accent colour; no emoji). Inside: group and endpoint
+  names, variant, `reason`, request (method, URL, headers, body) and response
+  (status, headers, body).
+- `verbose`: also `console.debug` lines for passthrough variants and unmatched
+  requests, and warnings for unknown template names.
+- `off`: nothing.
+
+Request log (`session:hammock:log:<tabId>`, newest last, max 200):
+
+```ts
+interface RequestLogEntry {
+  id: string; at: number; method: string; url: string;
+  requestHeaders: Record<string, string>; requestBody: string | null;     // text bodies only, truncated to 64 KB
+  outcome: "mocked" | "passthrough" | "unmatched";
+  groupId: string | null; endpointId: string | null; variantId: string | null;
+  status: number | null; responseHeaders: Record<string, string>;
+  responseBody: string | null;                                             // text bodies only, truncated to 1 MB
+  durationMs: number;
+}
+```
+
+Real responses (`passthrough`, `unmatched`) are read from a `clone()` so the
+page is unaffected. Logging of unmatched requests is only active while a
+Hammock UI page has the Log view open for that tab (the background tells the
+bridge via the port), so idle pages pay nothing.
+
+## 9. Import and export (`src/core/importers/`)
+
+Every importer is a pure function returning:
+
+```ts
+interface ImportResult {
+  groupName: string;                  // suggested
+  endpoints: Endpoint[];
+  environments: Environment[];
+  variables: Variable[];              // group scope
+  warnings: string[];                 // human readable, shown in the preview
+}
+```
+
+The import dialog (`src/ui/features/import/`) shows a preview: endpoints with
+checkboxes, environments and variables, warnings. Target: a new group or an
+existing one. An endpoint conflicts when the target group has the same method
+and URL; per conflict the user picks `merge` (append variants, skip same-name
+ones), `replace` or `skip`.
+
+| Importer | Input | Mapping |
+|---|---|---|
+| `curl.ts` | pasted text (bash "Copy as cURL" from Chrome/Firefox, multi-line with `\`) | `-X`, `-H`, `-d`/`--data`/`--data-raw`/`--data-binary`/`--data-urlencode`, `-G`, `-u`, `-b`, `--url`, `--compressed` ignored. Origin becomes `{{baseUrl}}` with an environment holding it. Request body suggests a `body-json` condition (off by default). One variant `200 OK` with empty JSON body. |
+| `postman.ts` | Collection v2.1 JSON; Environment JSON | Folders -> `tags`. Requests -> endpoints (`:var` path segments kept, `{{var}}` kept). Saved examples (`item.response[]`) -> variants (name, code, headers, body, body type from `_postman_previewlanguage` or content-type). Requests without examples get one `200` variant. Collection `variable[]` -> group variables. Environment file -> one environment. |
+| `openapi.ts` | OpenAPI 3.0/3.1 or Swagger 2.0, JSON or YAML, file or URL | Parse with `yaml`, upgrade and dereference with `@scalar/openapi-parser`. Each operation -> endpoint (`{id}` -> `:id`, name = `summary` or `operationId`, tags kept). Each response code x named example -> variant; no example -> body from schema via `openapi-sampler`; `default` response -> `500`. `servers[]` -> environments with `baseUrl` (server variables substituted with defaults). |
+| `har.ts` | HAR 1.2 JSON | XHR/fetch entries (`_resourceType` xhr/fetch, or JSON/text content type) -> endpoints grouped by method + path; each distinct status/body -> variant. |
+| `hammock.ts` | `{ format: "hammock", version: 1, exportedAt, groups: Group[] }` | Validated with zod; IDs regenerated on import to avoid clashes. Export writes the same shape for the selected groups. |
+
+## 10. UI surfaces
+
+Visual rules live in `DESIGN.md`. Structure:
+
+- **Side panel** (`sidepanel/`, primary, ~360-500 px wide): top bar with
+  group switcher, environment switcher and master switch. Views: Mocks
+  (endpoint list -> endpoint detail), Log, Variables, Group settings.
+  Endpoint detail: method + URL row, enabled switch, variant tabs, response
+  editor, conditions editor, selection mode.
+- **Dashboard** (`dashboard/`, full tab): the same views in a two-pane layout
+  (list left, detail right) for bulk editing and imports. Opened from the side
+  panel menu.
+- **Popup** (`popup/`, 360 x up to 560 px): master switch, groups active on
+  the current tab with environment switcher, endpoints with on/off switch,
+  variant dropdown and per-tab hit count, search, "Open side panel".
+- **Test a request**: a form (method, URL, headers, body) that runs
+  `compileRuleset` + `resolveRequest` + templating in the UI and shows the
+  matched group, endpoint, variant, `reason`, condition trace and rendered
+  response, or "No endpoint matches" with the nearest candidates.
+
+Every list row that represents an endpoint shows: enabled switch, method,
+URL pattern (resolved preview on hover), active variant name, per-tab hit
+count. A hit briefly tints the row (DESIGN.md "Hit flash").
+
+## 11. Testing strategy
+
+- `src/core/**`: Vitest unit tests for matcher, specificity, resolver,
+  conditions, templating, migration and every importer (fixtures in
+  `src/core/importers/__fixtures__/`).
+- Runtime: Playwright E2E against a fixture server (`e2e/server.ts`,
+  `http://localhost:4317`) that serves test pages and real `/api/*` endpoints.
+  Tests seed `chrome.storage.local` through the extension service worker
+  (`serviceWorker.evaluate`) and assert what the page receives.
+- UI: Playwright E2E for user flows. Component tests only for logic that is
+  not covered by E2E.
+- No snapshot tests of markup.
