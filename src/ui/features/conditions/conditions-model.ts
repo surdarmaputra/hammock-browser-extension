@@ -1,6 +1,6 @@
 import { nanoid } from "nanoid";
 
-import type { Condition, ConditionGroup } from "@/core/model";
+import type { Condition, ConditionGroup, Endpoint } from "@/core/model";
 
 export type ConditionSource = Condition["source"];
 export type ConditionOperator = Condition["operator"];
@@ -8,7 +8,7 @@ export type ConditionOperator = Condition["operator"];
 /** Visual nesting limit: the root group is depth 1. */
 export const MAX_GROUP_DEPTH = 3;
 
-export const SOURCE_OPTIONS: ReadonlyArray<{
+const ALL_SOURCE_OPTIONS: ReadonlyArray<{
   value: ConditionSource;
   label: string;
 }> = [
@@ -22,6 +22,42 @@ export const SOURCE_OPTIONS: ReadonlyArray<{
   { value: "body-text", label: "Body text" },
   { value: "hit-count", label: "Hit count" },
 ];
+
+/** Query and path params now live in the URL pattern (SPEC §4.1, §6.1). */
+const URL_SOURCES: readonly ConditionSource[] = ["path-param", "query"];
+
+const BODY_SOURCES: readonly ConditionSource[] = [
+  "body-json",
+  "body-form",
+  "body-text",
+];
+
+/**
+ * Sources the builder offers for a method (SPEC §6.1). `current` is appended
+ * when the method hides it, so a stored condition still renders and can be
+ * changed or removed instead of disappearing.
+ */
+export function sourceOptionsFor(
+  method: Endpoint["method"],
+  current?: ConditionSource,
+): ReadonlyArray<{ value: ConditionSource; label: string }> {
+  const sendsBody = method !== "GET" && method !== "HEAD";
+  const options = ALL_SOURCE_OPTIONS.filter(
+    (option) =>
+      !URL_SOURCES.includes(option.value) &&
+      (sendsBody || !BODY_SOURCES.includes(option.value)),
+  );
+  if (
+    current !== undefined &&
+    !options.some((option) => option.value === current)
+  ) {
+    const legacy = ALL_SOURCE_OPTIONS.find(
+      (option) => option.value === current,
+    );
+    if (legacy) options.push(legacy);
+  }
+  return options;
+}
 
 export const OPERATOR_LABELS: Record<ConditionOperator, string> = {
   equals: "equals",
@@ -145,7 +181,7 @@ export function valuePlaceholder(
   return "Value";
 }
 
-export function createCondition(source: ConditionSource = "query"): Condition {
+export function createCondition(source: ConditionSource = "header"): Condition {
   return {
     id: nanoid(),
     source,

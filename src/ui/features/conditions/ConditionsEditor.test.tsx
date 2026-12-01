@@ -12,7 +12,11 @@ function Harness() {
   const [conditions, setConditions] = useState<ConditionGroup | null>(null);
   return (
     <div>
-      <ConditionsEditor conditions={conditions} onChange={setConditions} />
+      <ConditionsEditor
+        method="POST"
+        conditions={conditions}
+        onChange={setConditions}
+      />
       <pre data-testid="conditions">{JSON.stringify(conditions)}</pre>
     </div>
   );

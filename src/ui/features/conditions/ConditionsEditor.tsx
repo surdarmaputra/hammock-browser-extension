@@ -1,6 +1,6 @@
 import { X } from "lucide-react";
 
-import type { Condition, ConditionGroup } from "@/core/model";
+import type { Condition, ConditionGroup, Endpoint } from "@/core/model";
 import {
   Button,
   CodeEditor,
@@ -15,7 +15,7 @@ import {
 import {
   MAX_GROUP_DEPTH,
   OPERATOR_LABELS,
-  SOURCE_OPTIONS,
+  sourceOptionsFor,
   createCondition,
   createConditionGroup,
   hidesValue,
@@ -41,15 +41,18 @@ function jsonError(value: string): string | undefined {
 }
 
 function ConditionRow({
+  method,
   condition,
   onChange,
   onRemove,
 }: {
+  method: Endpoint["method"];
   condition: Condition;
   onChange: (condition: Condition) => void;
   onRemove: () => void;
 }) {
   const numeric = condition.source === "hit-count";
+  const sourceOptions = sourceOptionsFor(method, condition.source);
   const code = usesCodeEditor(condition.operator);
 
   return (
@@ -60,12 +63,12 @@ function ConditionRow({
             aria-label="Condition source"
             value={condition.source}
             onValueChange={(source) => {
-              const option = SOURCE_OPTIONS.find(
+              const option = sourceOptions.find(
                 (candidate) => candidate.value === source,
               );
               if (option) onChange(withSource(condition, option.value));
             }}
-            options={SOURCE_OPTIONS.map((option) => ({ ...option }))}
+            options={sourceOptions.map((option) => ({ ...option }))}
           />
         </div>
         {needsKey(condition.source) ? (
@@ -149,11 +152,13 @@ function ConditionRow({
 }
 
 function ConditionGroupEditor({
+  method,
   group,
   depth,
   onChange,
   onRemove,
 }: {
+  method: Endpoint["method"];
   group: ConditionGroup;
   depth: number;
   onChange: (group: ConditionGroup) => void;
@@ -236,6 +241,7 @@ function ConditionGroupEditor({
           isConditionGroup(item) ? (
             <ConditionGroupEditor
               key={item.id}
+              method={method}
               group={item}
               depth={depth + 1}
               onChange={(next) => updateItem(index, next)}
@@ -244,6 +250,7 @@ function ConditionGroupEditor({
           ) : (
             <ConditionRow
               key={item.id}
+              method={method}
               condition={item}
               onChange={(next) => updateItem(index, next)}
               onRemove={() => removeItem(index)}
@@ -261,6 +268,7 @@ function ConditionGroupEditor({
 }
 
 export interface ConditionsEditorProps {
+  method: Endpoint["method"];
   conditions: ConditionGroup | null;
   onChange: (conditions: ConditionGroup | null) => void;
 }
@@ -270,6 +278,7 @@ export interface ConditionsEditorProps {
  * persisted as `null` so variants without conditions stay unconditional.
  */
 export function ConditionsEditor({
+  method,
   conditions,
   onChange,
 }: ConditionsEditorProps) {
@@ -281,11 +290,17 @@ export function ConditionsEditor({
     <section className="flex flex-col gap-2 border-t border-border pt-3">
       <SectionLabel>Match when</SectionLabel>
       {conditions ? (
-        <ConditionGroupEditor group={conditions} depth={1} onChange={commit} />
+        <ConditionGroupEditor
+          method={method}
+          group={conditions}
+          depth={1}
+          onChange={commit}
+        />
       ) : (
         <div className="flex flex-col gap-2">
           <p className="text-sm text-muted-foreground">
-            Any request matches this variant.
+            Any request matches this variant. Add a condition to pick it by
+            header, cookie, body or hit count.
           </p>
           <div className="flex flex-wrap items-center gap-1.5">
             <Button

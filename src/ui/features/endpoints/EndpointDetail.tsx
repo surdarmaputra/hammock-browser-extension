@@ -240,6 +240,7 @@ function EndpointDetailBody({
           key={selected.id}
           groupId={group.id}
           endpointId={endpoint.id}
+          method={endpoint.method}
           variant={selected}
           layout={layout}
         />

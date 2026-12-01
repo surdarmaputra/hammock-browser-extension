@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import type { Endpoint } from "@/core/model";
 import {
   createCondition,
   createConditionGroup,
@@ -8,10 +9,12 @@ import {
   needsKey,
   operatorsFor,
   showsCaseSensitivity,
+  sourceOptionsFor,
   usesCodeEditor,
   withOperator,
   withSource,
 } from "./conditions-model";
+import type { ConditionSource } from "./conditions-model";
 
 describe("condition operators", () => {
   it("limits hit count to numeric comparisons", () => {
@@ -84,5 +87,52 @@ describe("condition edits", () => {
         items: [createConditionGroup(), createCondition()],
       }),
     ).toBe(true);
+  });
+});
+
+describe("source options", () => {
+  const BODY_SOURCES: ConditionSource[] = [
+    "body-json",
+    "body-form",
+    "body-text",
+  ];
+  const METHODS: readonly Endpoint["method"][] = [
+    "GET",
+    "POST",
+    "PUT",
+    "PATCH",
+    "DELETE",
+    "HEAD",
+    "OPTIONS",
+    "ANY",
+  ];
+
+  function values(
+    method: Endpoint["method"],
+    current?: ConditionSource,
+  ): readonly ConditionSource[] {
+    return sourceOptionsFor(method, current).map((option) => option.value);
+  }
+
+  it("drops query and path param for every method", () => {
+    for (const method of METHODS) {
+      expect(values(method)).not.toContain("query");
+      expect(values(method)).not.toContain("path-param");
+    }
+  });
+
+  it("offers body sources only to methods that send a body", () => {
+    expect(values("GET")).not.toEqual(expect.arrayContaining(BODY_SOURCES));
+    expect(values("HEAD")).not.toEqual(expect.arrayContaining(BODY_SOURCES));
+    expect(values("POST")).toEqual(expect.arrayContaining(BODY_SOURCES));
+    expect(values("ANY")).toEqual(expect.arrayContaining(BODY_SOURCES));
+  });
+
+  it("appends a current source that the method hides", () => {
+    expect(values("GET", "query")).toContain("query");
+    expect(values("GET", "body-json")).toContain("body-json");
+    expect(
+      values("POST", "header").filter((value) => value === "header"),
+    ).toHaveLength(1);
   });
 });

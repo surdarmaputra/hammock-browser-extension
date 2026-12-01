@@ -1,7 +1,8 @@
 /**
  * "Mock this": turn a captured real request into an endpoint variant
  * (SPEC §8.3). The endpoint pattern is absolute, or `{{baseUrl}}/path` when
- * the request origin is the target group's active environment.
+ * the request origin is the target group's active environment. The request
+ * query is kept so the mock matches exactly what was logged.
  */
 
 import { nanoid } from "nanoid";
@@ -61,12 +62,14 @@ export function mockUrlPattern(group: Group, entry: RequestLogEntry): string {
   const baseUrl = activeBaseUrl(group);
   if (baseUrl !== null) {
     try {
-      if (new URL(baseUrl).origin === url.origin) return `{{baseUrl}}${path}`;
+      if (new URL(baseUrl).origin === url.origin) {
+        return `{{baseUrl}}${path}${url.search}`;
+      }
     } catch {
       // An unparseable baseUrl cannot match an absolute request.
     }
   }
-  return `${url.origin}${path}`;
+  return `${url.origin}${path}${url.search}`;
 }
 
 function methodFor(entry: RequestLogEntry): EndpointMethod {
