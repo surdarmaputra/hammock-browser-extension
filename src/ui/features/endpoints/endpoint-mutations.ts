@@ -1,15 +1,28 @@
-import { nanoid } from "nanoid";
 import { create } from "zustand";
 
 import { createEndpoint, createVariant } from "@/core/defaults";
 import type {
-  ConditionGroup,
   Endpoint,
-  Group,
   HammockState,
   Variant,
   VariantResponse,
 } from "@/core/model";
+import {
+  addEndpoint as addEndpointOp,
+  deleteEndpoint as deleteEndpointOp,
+  duplicateEndpoint as duplicateEndpointOp,
+  moveEndpoint as moveEndpointOp,
+  updateEndpoint as updateEndpointOp,
+  type EndpointPatch,
+} from "@/core/ops/endpoints";
+import { findVariant } from "@/core/ops/locate";
+import {
+  addVariant as addVariantOp,
+  deleteVariant as deleteVariantOp,
+  duplicateVariant as duplicateVariantOp,
+  renameVariant as renameVariantOp,
+  setActiveVariant as setActiveVariantOp,
+} from "@/core/ops/variants";
 import { deleteEndpointTotals } from "@/storage/hits-repo";
 import { updateState } from "@/storage/state-repo";
 
@@ -44,60 +57,6 @@ async function mutate(fn: (draft: HammockState) => void): Promise<boolean> {
   }
 }
 
-function locate(
-  state: HammockState,
-  groupId: string,
-  endpointId: string,
-): { group: Group; endpoint: Endpoint; index: number } | null {
-  const group = state.groups.find((candidate) => candidate.id === groupId);
-  if (!group) return null;
-  const index = group.endpoints.findIndex(
-    (candidate) => candidate.id === endpointId,
-  );
-  const endpoint = group.endpoints[index];
-  return endpoint ? { group, endpoint, index } : null;
-}
-
-function touch(group: Group): void {
-  group.updatedAt = Date.now();
-}
-
-function cloneConditionGroup(conditions: ConditionGroup): ConditionGroup {
-  return {
-    id: nanoid(),
-    op: conditions.op,
-    items: conditions.items.map((item) =>
-      "op" in item ? cloneConditionGroup(item) : { ...item, id: nanoid() },
-    ),
-  };
-}
-
-function cloneVariant(variant: Variant): Variant {
-  return {
-    ...variant,
-    id: nanoid(),
-    conditions: variant.conditions
-      ? cloneConditionGroup(variant.conditions)
-      : null,
-    response: structuredClone(variant.response),
-  };
-}
-
-function cloneEndpoint(endpoint: Endpoint): Endpoint {
-  const variants = endpoint.variants.map(cloneVariant);
-  const activeIndex = endpoint.variants.findIndex(
-    (variant) => variant.id === endpoint.activeVariantId,
-  );
-  return {
-    ...endpoint,
-    id: nanoid(),
-    name: endpoint.name ? `${endpoint.name} copy` : endpoint.name,
-    tags: [...endpoint.tags],
-    variants,
-    activeVariantId: (variants[activeIndex] ?? variants[0]!).id,
-  };
-}
-
 export interface NewEndpoint {
   method: Endpoint["method"];
   url: string;
@@ -120,10 +79,7 @@ export async function addEndpoint(
     activeVariantId: variant.id,
   });
   const saved = await mutate((draft) => {
-    const group = draft.groups.find((candidate) => candidate.id === groupId);
-    if (!group) return;
-    group.endpoints.push(endpoint);
-    touch(group);
+    addEndpointOp(draft, groupId, endpoint);
   });
   return saved ? endpoint.id : null;
 }
@@ -131,18 +87,10 @@ export async function addEndpoint(
 export async function updateEndpoint(
   groupId: string,
   endpointId: string,
-  patch: Partial<
-    Pick<
-      Endpoint,
-      "name" | "method" | "url" | "urlMatch" | "enabled" | "selection"
-    >
-  >,
+  patch: EndpointPatch,
 ): Promise<boolean> {
   return mutate((draft) => {
-    const found = locate(draft, groupId, endpointId);
-    if (!found) return;
-    Object.assign(found.endpoint, patch);
-    touch(found.group);
+    updateEndpointOp(draft, groupId, endpointId, patch);
   });
 }
 
@@ -152,12 +100,7 @@ export async function duplicateEndpoint(
 ): Promise<string | null> {
   let copyId: string | null = null;
   const saved = await mutate((draft) => {
-    const found = locate(draft, groupId, endpointId);
-    if (!found) return;
-    const copy = cloneEndpoint(found.endpoint);
-    copyId = copy.id;
-    found.group.endpoints.splice(found.index + 1, 0, copy);
-    touch(found.group);
+    copyId = duplicateEndpointOp(draft, groupId, endpointId).id;
   });
   return saved ? copyId : null;
 }
@@ -167,10 +110,7 @@ export async function deleteEndpoint(
   endpointId: string,
 ): Promise<boolean> {
   const saved = await mutate((draft) => {
-    const found = locate(draft, groupId, endpointId);
-    if (!found) return;
-    found.group.endpoints.splice(found.index, 1);
-    touch(found.group);
+    deleteEndpointOp(draft, groupId, endpointId);
   });
   if (!saved) return false;
   try {
@@ -187,13 +127,7 @@ export async function moveEndpoint(
   direction: "up" | "down",
 ): Promise<boolean> {
   return mutate((draft) => {
-    const found = locate(draft, groupId, endpointId);
-    if (!found) return;
-    const target = direction === "up" ? found.index - 1 : found.index + 1;
-    if (target < 0 || target >= found.group.endpoints.length) return;
-    const [endpoint] = found.group.endpoints.splice(found.index, 1);
-    if (endpoint) found.group.endpoints.splice(target, 0, endpoint);
-    touch(found.group);
+    moveEndpointOp(draft, groupId, endpointId, direction);
   });
 }
 
@@ -202,14 +136,11 @@ export async function addVariant(
   endpointId: string,
   name: string,
 ): Promise<string | null> {
-  const variant = createVariant(name.trim() || "Variant");
+  let variantId: string | null = null;
   const saved = await mutate((draft) => {
-    const found = locate(draft, groupId, endpointId);
-    if (!found) return;
-    found.endpoint.variants.push(variant);
-    touch(found.group);
+    variantId = addVariantOp(draft, groupId, endpointId, name).id;
   });
-  return saved ? variant.id : null;
+  return saved ? variantId : null;
 }
 
 export async function renameVariant(
@@ -220,8 +151,8 @@ export async function renameVariant(
 ): Promise<boolean> {
   const next = name.trim();
   if (!next) return false;
-  return updateVariant(groupId, endpointId, variantId, (variant) => {
-    variant.name = next;
+  return mutate((draft) => {
+    renameVariantOp(draft, groupId, endpointId, variantId, next);
   });
 }
 
@@ -232,13 +163,14 @@ export async function updateVariant(
   patch: (variant: Variant) => void,
 ): Promise<boolean> {
   return mutate((draft) => {
-    const found = locate(draft, groupId, endpointId);
-    const variant = found?.endpoint.variants.find(
-      (candidate) => candidate.id === variantId,
+    const { group, variant } = findVariant(
+      draft,
+      groupId,
+      endpointId,
+      variantId,
     );
-    if (!found || !variant) return;
     patch(variant);
-    touch(found.group);
+    group.updatedAt = Date.now();
   });
 }
 
@@ -260,18 +192,7 @@ export async function duplicateVariant(
 ): Promise<string | null> {
   let copyId: string | null = null;
   const saved = await mutate((draft) => {
-    const found = locate(draft, groupId, endpointId);
-    if (!found) return;
-    const index = found.endpoint.variants.findIndex(
-      (candidate) => candidate.id === variantId,
-    );
-    const source = found.endpoint.variants[index];
-    if (!source) return;
-    const copy = cloneVariant(source);
-    copy.name = `${source.name} copy`;
-    copyId = copy.id;
-    found.endpoint.variants.splice(index + 1, 0, copy);
-    touch(found.group);
+    copyId = duplicateVariantOp(draft, groupId, endpointId, variantId).id;
   });
   return saved ? copyId : null;
 }
@@ -282,17 +203,7 @@ export async function deleteVariant(
   variantId: string,
 ): Promise<boolean> {
   return mutate((draft) => {
-    const found = locate(draft, groupId, endpointId);
-    if (!found || found.endpoint.variants.length <= 1) return;
-    const index = found.endpoint.variants.findIndex(
-      (candidate) => candidate.id === variantId,
-    );
-    if (index === -1) return;
-    found.endpoint.variants.splice(index, 1);
-    if (found.endpoint.activeVariantId === variantId) {
-      found.endpoint.activeVariantId = found.endpoint.variants[0]!.id;
-    }
-    touch(found.group);
+    deleteVariantOp(draft, groupId, endpointId, variantId);
   });
 }
 
@@ -302,14 +213,6 @@ export async function setActiveVariant(
   variantId: string,
 ): Promise<boolean> {
   return mutate((draft) => {
-    const found = locate(draft, groupId, endpointId);
-    if (
-      !found ||
-      !found.endpoint.variants.some((variant) => variant.id === variantId)
-    ) {
-      return;
-    }
-    found.endpoint.activeVariantId = variantId;
-    touch(found.group);
+    setActiveVariantOp(draft, groupId, endpointId, variantId);
   });
 }
