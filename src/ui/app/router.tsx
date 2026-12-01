@@ -1,11 +1,14 @@
 import { Redirect, Route, Switch, useLocation } from "wouter";
 
-import { EmptyState, Tabs } from "@/ui/components";
+import { Tabs } from "@/ui/components";
+import { EndpointDetail } from "@/ui/features/endpoints/EndpointDetail";
+import { MocksList } from "@/ui/features/endpoints/MocksList";
+import { ENDPOINTS_ROUTE } from "@/ui/features/endpoints/routes";
 import { GroupSettings } from "@/ui/features/groups/GroupSettings";
 
 export type UiLayout = "sidepanel" | "dashboard";
 
-export const MOCKS_ROUTE = "/mocks";
+export const MOCKS_ROUTE = ENDPOINTS_ROUTE;
 export const GROUP_ROUTE = "/group";
 
 export function AppRoutes({ layout }: { layout: UiLayout }) {
@@ -27,13 +30,10 @@ export function AppRoutes({ layout }: { layout: UiLayout }) {
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto">
         <Switch>
-          <Route path={MOCKS_ROUTE}>
-            {() => (
-              <div className="p-3">
-                <EmptyState text="No endpoints in this group." />
-              </div>
-            )}
+          <Route path={`${MOCKS_ROUTE}/:endpointId`}>
+            {() => <EndpointDetail layout={layout} />}
           </Route>
+          <Route path={MOCKS_ROUTE}>{() => <MocksList />}</Route>
           <Route path={GROUP_ROUTE}>
             {() => <GroupSettings layout={layout} />}
           </Route>
