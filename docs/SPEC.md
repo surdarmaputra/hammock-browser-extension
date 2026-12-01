@@ -271,8 +271,19 @@ silently.
   `*` matches one segment; `**` matches zero or more segments (only as the last
   token). Literal segments compare case-sensitively. A trailing slash is
   ignored on both sides.
-- The query string and hash of the request are ignored for matching. Use
-  conditions to match on query.
+- A `?` starts a query pattern; no `?` means the request query is ignored, so
+  existing patterns keep matching as before. The hash is always ignored.
+- Query pairs are decoded with `URLSearchParams` and compared as a multiset, so
+  order is irrelevant and `a%20b`, `a+b` and `a b` are equal. Keys and values
+  are case-sensitive; repeated keys are allowed.
+- Closed query (`?level=PROVINCE`, `?`): the request query must hold exactly
+  those pairs. An extra or missing pair fails the match; `?` matches only
+  requests without query params.
+- A trailing `*` (`?level=PROVINCE*`, `?level=PROVINCE&*`) opens the pattern:
+  every pattern pair must be present and extra request pairs are allowed.
+  `?*` accepts any query.
+- The query never produces path params, and `{{var}}` templating applies to the
+  whole pattern, query included.
 
 `urlMatch: "regex"`: `new RegExp(pattern)` tested against the full request URL
 (including query). Named groups become path params.
@@ -296,6 +307,8 @@ Specificity score, compared lexicographically:
 3. number of literal segments (more wins)
 4. number of `:param`/`*` segments (fewer wins)
 5. `**` present (absent wins)
+6. number of pattern query pairs (more wins; no query counts as 0)
+7. closed query (a pattern without `?` counts as open)
 
 ### 4.4 Compiled ruleset (`src/core/compile.ts`)
 
@@ -313,7 +326,11 @@ interface CompiledEndpoint {
   groupId: string; groupName: string;
   endpointId: string; endpointName: string;
   method: HttpMethod | "ANY";
-  matcher: { kind: "path"; origin: string | null; segments: string[] } | { kind: "regex"; source: string; flags: string };
+  matcher:
+    | { kind: "path"; origin: string | null; segments: string[];
+        // decoded pattern query, null when the pattern has no `?`
+        query: { params: [string, string][]; open: boolean } | null }
+    | { kind: "regex"; source: string; flags: string };
   selection: Endpoint["selection"];
   activeVariantId: string;
   variants: Variant[];

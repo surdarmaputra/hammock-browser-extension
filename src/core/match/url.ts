@@ -12,6 +12,15 @@ export interface PathMatcher {
   origin: string | null;
   /** Path tokens: literals, `:name`, `*`, and a trailing `**`. */
   segments: string[];
+  /** Decoded pattern query; null when the pattern has no `?`. */
+  query: QueryMatcher | null;
+}
+
+export interface QueryMatcher {
+  /** Decoded key/value pairs from the pattern, in pattern order; repeated keys allowed. */
+  params: [string, string][];
+  /** True when the pattern query ends with `*`: extra request params are allowed. */
+  open: boolean;
 }
 
 export interface RegexMatcher {
@@ -31,23 +40,39 @@ export function normalizeRequestUrl(input: string, base: string): string {
 
 /**
  * Compile a path pattern (SPEC §4.1). Absolute patterns keep their origin and
- * are parsed with `URL`; path-only patterns match any origin. Query and hash
- * are not part of path matching.
+ * are parsed with `URL`; path-only patterns match any origin. The hash is
+ * ignored, and the query is matched separately when the pattern has one.
  *
  * Throws only for an absolute pattern that is not a valid URL; callers report
  * that as a compile issue instead of failing at request time.
  */
 export function parsePathPattern(pattern: string): PathMatcher {
-  if (ABSOLUTE_PATTERN.test(pattern)) {
-    const url = new URL(pattern);
+  const withoutHash = pattern.split("#")[0] ?? "";
+  const queryStart = withoutHash.indexOf("?");
+  const path =
+    queryStart === -1 ? withoutHash : withoutHash.slice(0, queryStart);
+  const query =
+    queryStart === -1
+      ? null
+      : parseQueryPattern(withoutHash.slice(queryStart + 1));
+
+  if (ABSOLUTE_PATTERN.test(path)) {
+    const url = new URL(path);
     return {
       kind: "path",
       origin: url.origin,
       segments: splitPath(url.pathname),
+      query,
     };
   }
-  const path = pattern.split(/[?#]/)[0] ?? "";
-  return { kind: "path", origin: null, segments: splitPath(path) };
+  return { kind: "path", origin: null, segments: splitPath(path), query };
+}
+
+/** Parse a pattern query; a trailing `*` opens it to extra request params. */
+function parseQueryPattern(input: string): QueryMatcher {
+  const open = input.endsWith("*");
+  const source = open ? input.slice(0, -1).replace(/&$/, "") : input;
+  return { params: Array.from(new URLSearchParams(source)), open };
 }
 
 /** Match a request URL (absolute) against a compiled matcher. */
@@ -71,7 +96,41 @@ function matchPath(
     return null;
   }
   if (matcher.origin !== null && url.origin !== matcher.origin) return null;
-  return matchSegments(matcher.segments, splitPath(url.pathname));
+  const params = matchSegments(matcher.segments, splitPath(url.pathname));
+  if (params === null || !matchQuery(matcher.query, url.searchParams)) {
+    return null;
+  }
+  return params;
+}
+
+/** Match the request query against the pattern query (SPEC §4.1). */
+function matchQuery(
+  query: QueryMatcher | null,
+  request: URLSearchParams,
+): boolean {
+  if (query === null) return true;
+
+  const present = pairCounts(request);
+  if (!query.open) {
+    let requestCount = 0;
+    for (const count of present.values()) requestCount += count;
+    if (requestCount !== query.params.length) return false;
+  }
+
+  for (const [pair, count] of pairCounts(query.params)) {
+    if ((present.get(pair) ?? 0) < count) return false;
+  }
+  return true;
+}
+
+/** Count decoded key/value pairs, so repeated keys compare as a multiset. */
+function pairCounts(pairs: Iterable<[string, string]>): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const [key, value] of pairs) {
+    const pair = JSON.stringify([key, value]);
+    counts.set(pair, (counts.get(pair) ?? 0) + 1);
+  }
+  return counts;
 }
 
 function matchSegments(

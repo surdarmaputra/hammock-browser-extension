@@ -11,6 +11,7 @@ describe("parsePathPattern", () => {
       kind: "path",
       origin: "https://api.acme.dev",
       segments: ["users", ":id"],
+      query: null,
     });
   });
 
@@ -19,14 +20,16 @@ describe("parsePathPattern", () => {
       kind: "path",
       origin: null,
       segments: ["users", ":id"],
+      query: null,
     });
   });
 
-  it("ignores the trailing slash, query and hash of the pattern", () => {
+  it("parses the pattern query and ignores the hash", () => {
     expect(parsePathPattern("/users/?page=1#top")).toEqual({
       kind: "path",
       origin: null,
       segments: ["users"],
+      query: { params: [["page", "1"]], open: false },
     });
   });
 
@@ -58,8 +61,60 @@ describe("matchUrl with path patterns", () => {
     expect(matchPath("/users", "https://x.dev/users/")).toEqual({});
   });
 
-  it("ignores the request query and hash", () => {
+  it("ignores the request query and hash when the pattern has no ?", () => {
     expect(matchPath("/users", "https://x.dev/users?page=2#top")).toEqual({});
+  });
+
+  it("matches the pattern query exactly when closed", () => {
+    expect(matchPath("/users?a=1&b=2", "https://x.dev/users?b=2&a=1")).toEqual(
+      {},
+    );
+    expect(matchPath("/users?a=1", "https://x.dev/users?a=1&b=2")).toBeNull();
+    expect(matchPath("/users?a=1", "https://x.dev/users?b=1")).toBeNull();
+    expect(matchPath("/users?a=1", "https://x.dev/users")).toBeNull();
+  });
+
+  it("allows extra request params when the pattern query ends with *", () => {
+    expect(matchPath("/users?a=1*", "https://x.dev/users?a=1&b=2")).toEqual({});
+    expect(matchPath("/users?a=1&*", "https://x.dev/users?a=1&b=2")).toEqual(
+      {},
+    );
+    expect(matchPath("/users?a=1&*", "https://x.dev/users?b=2")).toBeNull();
+    expect(matchPath("/users?*", "https://x.dev/users?any=1")).toEqual({});
+    expect(matchPath("/users?*", "https://x.dev/users")).toEqual({});
+  });
+
+  it("compares query pairs as a decoded multiset", () => {
+    expect(matchPath("/users?q=a%20b", "https://x.dev/users?q=a+b")).toEqual(
+      {},
+    );
+    expect(matchPath("/users?q=A", "https://x.dev/users?q=a")).toBeNull();
+    expect(
+      matchPath("/users?tag=a&tag=b", "https://x.dev/users?tag=b&tag=a"),
+    ).toEqual({});
+    expect(
+      matchPath("/users?tag=a", "https://x.dev/users?tag=a&tag=a"),
+    ).toBeNull();
+  });
+
+  it("matches only a request without query params for an empty ?", () => {
+    expect(matchPath("/users?", "https://x.dev/users")).toEqual({});
+    expect(matchPath("/users?", "https://x.dev/users?a=1")).toBeNull();
+  });
+
+  it("matches a query on an absolute pattern", () => {
+    expect(
+      matchPath(
+        "https://api.acme.dev/users?page=1",
+        "https://api.acme.dev/users?page=1",
+      ),
+    ).toEqual({});
+    expect(
+      matchPath(
+        "https://api.acme.dev/users?page=1",
+        "https://staging.acme.dev/users?page=1",
+      ),
+    ).toBeNull();
   });
 
   it("compares literal segments case-sensitively", () => {

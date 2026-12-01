@@ -34,6 +34,7 @@ function endpoint(
       kind: "path",
       origin: null,
       segments: path.split("/").filter(Boolean),
+      query: null,
     },
     selection: "active",
     activeVariantId: variant.id,

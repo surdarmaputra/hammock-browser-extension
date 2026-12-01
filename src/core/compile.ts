@@ -48,6 +48,8 @@ interface RankedEndpoint {
   literalCount: number;
   paramCount: number;
   hasGlob: number;
+  queryCount: number;
+  queryClosed: number;
 }
 
 /**
@@ -162,7 +164,13 @@ function rankMatcher(
   matcher: UrlMatcher,
 ): Pick<
   RankedEndpoint,
-  "methodRank" | "kindRank" | "literalCount" | "paramCount" | "hasGlob"
+  | "methodRank"
+  | "kindRank"
+  | "literalCount"
+  | "paramCount"
+  | "hasGlob"
+  | "queryCount"
+  | "queryClosed"
 > {
   const methodRank = method === "ANY" ? 0 : 1;
   if (matcher.kind === "regex") {
@@ -172,6 +180,8 @@ function rankMatcher(
       literalCount: 0,
       paramCount: 0,
       hasGlob: 0,
+      queryCount: 0,
+      queryClosed: 0,
     };
   }
 
@@ -191,12 +201,15 @@ function rankMatcher(
     }
   }
 
+  const query = matcher.query;
   return {
     methodRank,
     kindRank: matcher.origin === null ? 1 : 2,
     literalCount,
     paramCount,
     hasGlob,
+    queryCount: query?.params.length ?? 0,
+    queryClosed: query !== null && !query.open ? 1 : 0,
   };
 }
 
@@ -207,6 +220,8 @@ function compareRanked(a: RankedEndpoint, b: RankedEndpoint): number {
     b.literalCount - a.literalCount ||
     a.paramCount - b.paramCount ||
     a.hasGlob - b.hasGlob ||
+    b.queryCount - a.queryCount ||
+    b.queryClosed - a.queryClosed ||
     a.groupIndex - b.groupIndex ||
     a.endpointIndex - b.endpointIndex
   );

@@ -119,14 +119,14 @@ async function registeredSites(context: BrowserContext): Promise<string[]> {
   });
 }
 
-async function fetchNow(page: Page): Promise<FetchPayload> {
-  return page.evaluate(() => {
+async function fetchNow(page: Page, path?: string): Promise<FetchPayload> {
+  return page.evaluate((requestPath) => {
     // The page installs `fetchNow` at load; its DOM type has no such member.
     const pageWindow = window as unknown as {
-      fetchNow(): Promise<FetchPayload>;
+      fetchNow(path?: string): Promise<FetchPayload>;
     };
-    return pageWindow.fetchNow();
-  });
+    return pageWindow.fetchNow(requestPath);
+  }, path);
 }
 
 test("mocked GET on a covered site, including the inline head fetch", async ({
@@ -253,4 +253,47 @@ test("changing the active variant applies without reloading the page", async ({
       return pageWindow[key];
     }, marker),
   ).toBe(42);
+});
+
+test("matches only requests whose query fits the pattern", async ({
+  context,
+  extensionId,
+}) => {
+  await extensionId;
+  const state = makeState();
+  state.groups[0]!.endpoints[0]!.url = "/api/users?role=admin";
+  await seed(context, state);
+  await expect
+    .poll(() => registeredSites(context))
+    .toContain("http://localhost/*");
+
+  const page = await context.newPage();
+  await page.goto("/fetch.html");
+
+  const matched = await fetchNow(page, "/api/users?role=admin");
+  expect(matched.body).toEqual({
+    mocked: true,
+    variant: 1,
+    pattern: "/api/*",
+  });
+
+  for (const path of [
+    "/api/users?role=guest",
+    "/api/users?role=admin&page=2",
+  ]) {
+    expect((await fetchNow(page, path)).body).toEqual({
+      real: true,
+      method: "GET",
+      path: PAGE_PATH,
+    });
+  }
+
+  state.groups[0]!.endpoints[0]!.url = "/api/users?role=admin&*";
+  await seed(context, state);
+
+  await expect
+    .poll(
+      async () => (await fetchNow(page, "/api/users?role=admin&page=2")).body,
+    )
+    .toEqual({ mocked: true, variant: 1, pattern: "/api/*" });
 });
