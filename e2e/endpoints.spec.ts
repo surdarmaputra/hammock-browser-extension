@@ -8,11 +8,17 @@ import { expect, test } from "./fixtures";
 declare const chrome: {
   storage: { local: { set(items: Record<string, unknown>): Promise<void> } };
   tabs: { query(query: { url?: string }): Promise<{ id?: number }[]> };
+  scripting: {
+    getRegisteredContentScripts(): Promise<
+      { id: string; matches?: string[] }[]
+    >;
+  };
 };
 
 const FIXTURE_URL = "http://localhost:4317/fetch.html";
 
 interface FetchPayload {
+  status: number;
   body: Record<string, unknown>;
 }
 
@@ -76,6 +82,35 @@ function mockVariant(id: string) {
   };
 }
 
+function runtimeState() {
+  return {
+    schemaVersion: 1,
+    settings: { enabled: true, logLevel: "hits" },
+    globalVariables: [],
+    groups: [
+      {
+        id: "group-1",
+        name: "Local",
+        enabled: true,
+        sites: ["http://localhost:4317/*"],
+        variables: [
+          {
+            id: "variable-base",
+            key: "baseUrl",
+            value: "http://localhost:4317",
+            enabled: true,
+          },
+        ],
+        environments: [],
+        activeEnvironmentId: null,
+        endpoints: [],
+        createdAt: 0,
+        updatedAt: 0,
+      },
+    ],
+  };
+}
+
 function workerFor(context: BrowserContext): Worker {
   const worker = context.serviceWorkers()[0];
   if (!worker) throw new Error("extension service worker is not running");
@@ -89,6 +124,15 @@ async function seed(context: BrowserContext, state: unknown): Promise<void> {
   );
 }
 
+async function registeredSites(context: BrowserContext): Promise<string[]> {
+  return workerFor(context).evaluate(async () => {
+    const scripts = await chrome.scripting.getRegisteredContentScripts();
+    return scripts
+      .filter((script) => script.id.startsWith("hammock-"))
+      .flatMap((script) => script.matches ?? []);
+  });
+}
+
 /** Playwright tabs are not scriptable from the page, so ask the worker. */
 async function tabIdFor(context: BrowserContext): Promise<number> {
   const id = await workerFor(context).evaluate(async (pattern) => {
@@ -99,13 +143,13 @@ async function tabIdFor(context: BrowserContext): Promise<number> {
   return id;
 }
 
-async function fetchNow(page: Page): Promise<FetchPayload> {
-  return page.evaluate(() => {
+async function fetchNow(page: Page, path?: string): Promise<FetchPayload> {
+  return page.evaluate((requestPath) => {
     const pageWindow = window as unknown as {
-      fetchNow(): Promise<FetchPayload>;
+      fetchNow(path?: string): Promise<FetchPayload>;
     };
-    return pageWindow.fetchNow();
-  });
+    return pageWindow.fetchNow(requestPath);
+  }, path);
 }
 
 const BodySchema = z.object({
@@ -360,4 +404,59 @@ test("toggles endpoints and switches variants from the side panel", async ({
   await environment.click();
   await panel.getByRole("option", { name: "staging" }).click();
   await expect(environment).toHaveText("staging");
+});
+
+test("creates a mock from a url and response", async ({
+  context,
+  extensionId,
+}) => {
+  await extensionId;
+  await seed(context, runtimeState());
+  await expect
+    .poll(() => registeredSites(context))
+    .toContain("http://localhost:4317/*");
+
+  const panel = await context.newPage();
+  await panel.goto(`chrome-extension://${extensionId}/sidepanel.html`);
+  await panel.getByRole("button", { name: "Add endpoint" }).click();
+
+  const dialog = panel.getByRole("dialog");
+  await dialog
+    .getByRole("textbox", { name: "URL", exact: true })
+    .fill("{{baseUrl}}/api/users?role=admin");
+  await dialog.getByLabel("Status").fill("201");
+  await dialog.locator(".cm-content").fill('{"mocked":true}');
+  await dialog.getByRole("button", { name: "Add endpoint" }).click();
+
+  await expect
+    .poll(async () => {
+      const endpoint = await firstEndpoint(context);
+      return {
+        url: endpoint?.url,
+        urlMatch: endpoint?.urlMatch,
+        status: endpoint?.variants[0]?.response.status,
+        body: endpoint?.variants[0]?.response.body,
+      };
+    })
+    .toEqual({
+      url: "{{baseUrl}}/api/users?role=admin",
+      urlMatch: "path",
+      status: 201,
+      body: { type: "json", content: '{"mocked":true}' },
+    });
+
+  const page = await context.newPage();
+  await page.goto("/fetch.html");
+
+  const mocked = await fetchNow(page, "/api/users?role=admin");
+  expect(mocked.status).toBe(201);
+  expect(mocked.body).toEqual({ mocked: true });
+
+  const real = await fetchNow(page, "/api/users?role=guest");
+  expect(real.status).toBe(200);
+  expect(real.body).toEqual({
+    real: true,
+    method: "GET",
+    path: "/api/users",
+  });
 });

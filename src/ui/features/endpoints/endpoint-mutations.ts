@@ -101,17 +101,23 @@ function cloneEndpoint(endpoint: Endpoint): Endpoint {
 export interface NewEndpoint {
   method: Endpoint["method"];
   url: string;
-  urlMatch: Endpoint["urlMatch"];
+  response: { status: number; body: string };
 }
 
 export async function addEndpoint(
   groupId: string,
   input: NewEndpoint,
 ): Promise<string | null> {
+  const variant = createVariant("Default");
+  if (variant.response.kind !== "mock") return null;
+  variant.response.status = input.response.status;
+  variant.response.body = { type: "json", content: input.response.body };
   const endpoint = createEndpoint({
     method: input.method,
     url: input.url,
-    urlMatch: input.urlMatch,
+    urlMatch: "path",
+    variants: [variant],
+    activeVariantId: variant.id,
   });
   const saved = await mutate((draft) => {
     const group = draft.groups.find((candidate) => candidate.id === groupId);
