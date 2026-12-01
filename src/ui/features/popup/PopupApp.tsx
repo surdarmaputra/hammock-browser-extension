@@ -3,6 +3,7 @@ import { browser } from "wxt/browser";
 
 import { matchesSitePattern } from "@/core/match/site";
 import type { Endpoint, Group } from "@/core/model";
+import type { HitTotals } from "@/storage/hits-repo";
 import { useAppStore } from "@/ui/app/store";
 import {
   Button,
@@ -15,6 +16,7 @@ import {
 import { PopupEndpointRow } from "./PopupEndpointRow";
 import { PopupEnvironmentSwitcher } from "./PopupEnvironmentSwitcher";
 import { usePopupTab } from "./use-popup-tab";
+import { useTabHits } from "./use-tab-hits";
 
 function matchesQuery(endpoint: Endpoint, needle: string): boolean {
   if (needle === "") return true;
@@ -28,10 +30,12 @@ function matchesQuery(endpoint: Endpoint, needle: string): boolean {
 function PopupGroup({
   group,
   endpoints,
+  hits,
   onError,
 }: {
   group: Group;
   endpoints: Endpoint[];
+  hits: HitTotals;
   onError: (message: string | null) => void;
 }) {
   return (
@@ -49,6 +53,7 @@ function PopupGroup({
               <PopupEndpointRow
                 groupId={group.id}
                 endpoint={endpoint}
+                hitCount={hits.endpoints[endpoint.id]?.count ?? 0}
                 onError={onError}
               />
             </li>
@@ -70,6 +75,7 @@ export function PopupApp() {
   const storeError = useAppStore((store) => store.error);
   const setSettingsEnabled = useAppStore((store) => store.setSettingsEnabled);
   const tab = usePopupTab();
+  const hits = useTabHits(tab.tabId);
 
   const [query, setQuery] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -172,6 +178,7 @@ export function PopupApp() {
             key={group.id}
             group={group}
             endpoints={endpoints}
+            hits={hits}
             onError={setError}
           />
         ))}

@@ -10,6 +10,7 @@ import type {
   Variant,
   VariantResponse,
 } from "@/core/model";
+import { deleteEndpointTotals } from "@/storage/hits-repo";
 import { updateState } from "@/storage/state-repo";
 
 interface EndpointMutationStore {
@@ -159,12 +160,19 @@ export async function deleteEndpoint(
   groupId: string,
   endpointId: string,
 ): Promise<boolean> {
-  return mutate((draft) => {
+  const saved = await mutate((draft) => {
     const found = locate(draft, groupId, endpointId);
     if (!found) return;
     found.group.endpoints.splice(found.index, 1);
     touch(found.group);
   });
+  if (!saved) return false;
+  try {
+    await deleteEndpointTotals(endpointId);
+  } catch {
+    // Counters are auxiliary; a storage failure must not undo the delete.
+  }
+  return true;
 }
 
 export async function moveEndpoint(
