@@ -154,126 +154,20 @@ const TRANSPORT_RESPONSE_HEADERS: Record<string, true> = {
   "transfer-encoding": true,
 };
 
-interface AnsiCString {
-  value: string;
-  end: number;
-}
-
 /**
- * Read a `$'...'` string starting at the opening quote. Bash ANSI-C quoting
- * decodes escapes that `shell-quote` leaves alone, so the importer handles
- * them before tokenising.
+ * Remove bash line continuations (`\` at the end of a line). Every
+ * Chrome/Firefox "Copy as cURL (bash)" command uses them, and `shell-quote`
+ * turns them into empty tokens instead of dropping them. Inside single quotes
+ * a backslash is literal, so those are left untouched.
  */
-function readAnsiC(script: string, start: number): AnsiCString {
-  let value = "";
-  let index = start + 1;
-  while (index < script.length) {
-    const char = script[index]!;
-    if (char === "'") return { value, end: index + 1 };
-    if (char !== "\\") {
-      value += char;
-      index += 1;
-      continue;
-    }
-
-    const escaped = script[index + 1];
-    if (escaped === undefined) break;
-    index += 2;
-    switch (escaped) {
-      case "a":
-        value += "\u0007";
-        break;
-      case "b":
-        value += "\b";
-        break;
-      case "e":
-      case "E":
-        value += "\u001B";
-        break;
-      case "f":
-        value += "\f";
-        break;
-      case "n":
-        value += "\n";
-        break;
-      case "r":
-        value += "\r";
-        break;
-      case "t":
-        value += "\t";
-        break;
-      case "v":
-        value += "\v";
-        break;
-      case "\\":
-      case "'":
-      case '"':
-      case "?":
-        value += escaped;
-        break;
-      case "x": {
-        const hex = /^[0-9a-fA-F]{1,2}/.exec(script.slice(index));
-        if (hex) {
-          value += String.fromCharCode(Number.parseInt(hex[0], 16));
-          index += hex[0].length;
-        } else {
-          value += "\\x";
-        }
-        break;
-      }
-      case "u":
-      case "U": {
-        const length = escaped === "u" ? 4 : 8;
-        const hex = new RegExp(`^[0-9a-fA-F]{1,${length}}`).exec(
-          script.slice(index),
-        );
-        if (hex) {
-          value += String.fromCodePoint(Number.parseInt(hex[0], 16));
-          index += hex[0].length;
-        } else {
-          value += `\\${escaped}`;
-        }
-        break;
-      }
-      case "\n":
-        break;
-      case "\r":
-        if (script[index] === "\n") index += 1;
-        break;
-      default: {
-        const octal = /^[0-7]{1,3}/.exec(`${escaped}${script.slice(index)}`);
-        if (octal) {
-          value += String.fromCharCode(Number.parseInt(octal[0], 8));
-          index += octal[0].length - 1;
-        } else {
-          value += `\\${escaped}`;
-        }
-      }
-    }
-  }
-  throw new Error("The command has an unterminated $'...' string.");
-}
-
-/** Re-emit a decoded `$'...'` value as a plain shell single-quoted string. */
-function quoteForShell(value: string): string {
-  return `'${value.replaceAll("'", "'\\''")}'`;
-}
-
-/**
- * Normalise bash line continuations and ANSI-C quoting
- * (`$'...'`, produced by Chrome and Firefox for bodies with newlines or
- * quotes) into the syntax `shell-quote` understands.
- */
-function normalizeScript(script: string): string {
+function stripLineContinuations(script: string): string {
   let result = "";
-  let index = 0;
   let quote: "'" | '"' | null = null;
-  while (index < script.length) {
+  for (let index = 0; index < script.length; index += 1) {
     const char = script[index]!;
 
     if (quote === "'") {
       result += char;
-      index += 1;
       if (char === "'") quote = null;
       continue;
     }
@@ -281,32 +175,24 @@ function normalizeScript(script: string): string {
     if (char === "\\") {
       const next = script[index + 1];
       if (next === "\n") {
-        index += 2;
+        index += 1;
         continue;
       }
       if (next === "\r" && script[index + 2] === "\n") {
-        index += 3;
+        index += 2;
         continue;
       }
       result += char + (next ?? "");
-      index += next === undefined ? 1 : 2;
+      index += next === undefined ? 0 : 1;
       continue;
     }
 
-    if (quote === null && char === "$" && script[index + 1] === "'") {
-      const ansi = readAnsiC(script, index + 1);
-      result += quoteForShell(ansi.value);
-      index = ansi.end;
-      continue;
-    }
-
-    if (char === '"') {
-      quote = quote === '"' ? null : '"';
-    } else if (char === "'") {
+    if (char === "'" && quote === null) {
       quote = "'";
+    } else if (char === '"') {
+      quote = quote === '"' ? null : '"';
     }
     result += char;
-    index += 1;
   }
   return result;
 }
@@ -375,7 +261,7 @@ export function parseCurlCommand(text: string): CurlRequest {
   const warnings: string[] = [];
   let entries: ParseEntry[];
   try {
-    entries = parseShell(normalizeScript(text));
+    entries = parseShell(stripLineContinuations(text));
   } catch (error) {
     throw new Error(
       `The command could not be parsed: ${
