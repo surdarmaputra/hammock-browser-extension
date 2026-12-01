@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Hammock fetch</title>
+    <script>
+      // Runs while the parser is still in <head>: the ready gate must hold
+      // this request until the first ruleset arrives.
+      window.headResult = fetch("/api/users")
+        .then((response) => response.json())
+        .catch((error) => ({ error: String(error) }));
+      window.addEventListener("DOMContentLoaded", async () => {
+        const body = await window.headResult;
+        document.getElementById("head-result").textContent =
+          JSON.stringify(body);
+      });
+    </script>
+  </head>
+  <body>
+    <pre id="head-result">pending</pre>
+    <pre id="result">pending</pre>
+    <script>
+      window.fetchNow = async (path = "/api/users") => {
+        const response = await fetch(path);
+        const body = await response.json();
+        const payload = {
+          status: response.status,
+          statusText: response.statusText,
+          headers: Object.fromEntries(response.headers),
+          url: response.url,
+          redirected: response.redirected,
+          type: response.type,
+          body,
+        };
+        document.getElementById("result").textContent = JSON.stringify(payload);
+        return payload;
+      };
+      window.addEventListener("DOMContentLoaded", () => {
+        void window.fetchNow();
+      });
+    </script>
+  </body>
+</html>
