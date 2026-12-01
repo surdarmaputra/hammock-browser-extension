@@ -6,6 +6,14 @@ Browser extension (Chrome/Edge, Manifest V3) that mocks REST API responses.
   When your change deviates from it, update it in the same PR.
 - Visual rules: `DESIGN.md`. Every UI PR follows its review checklist.
 
+## Toolchain
+
+`mise.toml` pins Node 22 and pnpm 10. In the repo root run `mise install`
+once; `pnpm` then resolves through the mise shim with Node 22. If `pnpm` is
+missing or a script picks another Node, prefix the command with
+`mise exec --` (for example `mise exec -- pnpm verify`). CI uses Node 22 and
+the `packageManager` field.
+
 ## Commands
 
 | Command | What it does |
@@ -18,7 +26,8 @@ Browser extension (Chrome/Edge, Manifest V3) that mocks REST API responses.
 | `pnpm test` | Vitest unit tests |
 | `pnpm e2e` | builds, then Playwright E2E against `.output/chrome-mv3` |
 | `pnpm verify` | lint + typecheck + test + build + e2e, the full CI gate |
-| `pnpm zip` | store package in `.output/` |
+| `pnpm zip` | zipped build in `.output/` |
+| `pnpm fixture` | runs the E2E fixture server (`e2e/server.ts`) on `http://localhost:4317` for manual testing |
 
 Cheap checks while working: `pnpm typecheck` and `pnpm test -- <path>`.
 
@@ -26,6 +35,15 @@ Cheap checks while working: `pnpm typecheck` and `pnpm test -- <path>`.
 
 `pnpm verify` is green locally (all steps, no skipped tests), then push once
 and open the PR. CI runs the same command.
+
+Before opening the PR, rebase on the latest `origin/main` (another builder may
+have merged since you branched) and re-run `pnpm verify` if the rebase pulled
+anything in. Never force-push `main`, never merge your own PR: the lead
+reviews and merges.
+
+Manual smoke for runtime or UI changes: `pnpm build`, then reload the
+unpacked extension (README "Install locally") and exercise the change on
+`pnpm fixture` (`http://localhost:4317`).
 
 ## Layout
 

@@ -16,6 +16,30 @@ Everything stays in your browser. No account, no server.
 Status: in development. See `docs/SPEC.md` for the full spec and
 `DESIGN.md` for the UI system.
 
+## Install locally
+
+Requires Node 22 and pnpm (`corepack enable`).
+
+```sh
+pnpm install
+pnpm build            # writes the unpacked extension to .output/chrome-mv3
+```
+
+1. Open `chrome://extensions` (or `edge://extensions`).
+2. Turn on **Developer mode**.
+3. Click **Load unpacked** and pick the `.output/chrome-mv3` folder.
+4. Pin Hammock in the toolbar. Click it for the popup; open the side panel
+   from the popup or the browser's side panel menu.
+
+To update: `git pull && pnpm install && pnpm build`, then click the reload
+icon on the Hammock card in `chrome://extensions` and reload the tabs you are
+testing. Your mocks are kept across reloads.
+
+To try it without your own app, run `pnpm fixture` and open
+`http://localhost:4317`. Hammock works on `localhost` and `127.0.0.1` (any
+port) without asking; other sites ask for permission when you add them to a
+group.
+
 ## Limits
 
 Hammock intercepts the page's `fetch` and `XMLHttpRequest`. It does not see
