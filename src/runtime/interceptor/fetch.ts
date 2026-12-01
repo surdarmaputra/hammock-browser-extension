@@ -7,12 +7,7 @@
 import { resolveRequest, type MockRequest } from "@/core/match/resolve";
 import { normalizeRequestUrl } from "@/core/match/url";
 import type { ReadyGate } from "./ready";
-import {
-  buildMockParts,
-  isMockVariant,
-  responseDelayMs,
-  type MockParts,
-} from "./respond";
+import { buildMockParts, responseDelayMs, type MockParts } from "./respond";
 
 export function installFetchMock(gate: ReadyGate): void {
   const originalFetch = window.fetch;
@@ -23,6 +18,10 @@ export function installFetchMock(gate: ReadyGate): void {
     input: RequestInfo | URL,
     init?: RequestInit,
   ): Promise<Response> {
+    const signal =
+      init?.signal ?? (input instanceof Request ? input.signal : null);
+    if (signal?.aborted) throw signal.reason;
+
     const ruleset = await gate.wait();
     if (ruleset === null || ruleset.endpoints.length === 0) {
       return originalFetch.call(window, input, init);
@@ -40,18 +39,32 @@ export function installFetchMock(gate: ReadyGate): void {
     const resolved = hitCounts.get(resolution.endpoint.endpointId) ?? 0;
     hitCounts.set(resolution.endpoint.endpointId, resolved + 1);
 
-    if (!isMockVariant(resolution.variant)) {
-      // Passthrough and failure variants arrive in LES-409.
-      return originalFetch.call(window, input, init);
+    const variant = resolution.variant;
+    const outcome = variant.response;
+
+    if (outcome.kind === "mock") {
+      await abortableDelay(responseDelayMs(outcome.delay), signal);
+      const parts = buildMockParts(
+        { ...variant, response: outcome },
+        resolution.endpoint,
+        request,
+      );
+      return toResponse(parts, request.url);
     }
 
-    await waitFor(responseDelayMs(resolution.variant.response.delay));
-    const parts = buildMockParts(
-      resolution.variant,
-      resolution.endpoint,
-      request,
-    );
-    return toResponse(parts, request.url);
+    await abortableDelay(responseDelayMs(outcome.delay), signal);
+
+    if (outcome.kind === "passthrough") {
+      return originalFetch.call(window, input, init);
+    }
+    if (outcome.failure === "network-error") {
+      throw new TypeError("Failed to fetch");
+    }
+    if (outcome.failure === "abort") {
+      throw new DOMException("The user aborted a request.", "AbortError");
+    }
+    // A simulated timeout hangs until the caller aborts (SPEC §7.1).
+    return neverSettles(signal);
   }
 
   // Libraries sniff these to detect a patched fetch (SPEC §7.1).
@@ -123,9 +136,35 @@ function toResponse(parts: MockParts, url: string): Response {
   return response;
 }
 
-function waitFor(ms: number): Promise<void> {
-  if (ms <= 0) return Promise.resolve();
-  const { promise, resolve } = Promise.withResolvers<void>();
-  setTimeout(resolve, ms);
+/**
+ * Wait `ms`, rejecting with the signal's reason if it aborts first (SPEC §7.1).
+ */
+function abortableDelay(ms: number, signal: AbortSignal | null): Promise<void> {
+  if (ms <= 0) {
+    return signal?.aborted ? Promise.reject(signal.reason) : Promise.resolve();
+  }
+
+  const { promise, resolve, reject } = Promise.withResolvers<void>();
+  const onAbort = (): void => {
+    clearTimeout(timer);
+    reject(signal?.reason);
+  };
+  const timer = setTimeout(() => {
+    signal?.removeEventListener("abort", onAbort);
+    resolve();
+  }, ms);
+  signal?.addEventListener("abort", onAbort, { once: true });
+  if (signal?.aborted) onAbort();
+  return promise;
+}
+
+/** A promise that only rejects, when the caller aborts (SPEC §7.1). */
+function neverSettles(signal: AbortSignal | null): Promise<never> {
+  if (signal === null) return new Promise<never>(() => {});
+
+  const { promise, reject } = Promise.withResolvers<never>();
+  const onAbort = (): void => reject(signal.reason);
+  signal.addEventListener("abort", onAbort, { once: true });
+  if (signal.aborted) onAbort();
   return promise;
 }
