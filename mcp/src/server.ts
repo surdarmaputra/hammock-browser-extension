@@ -1,6 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/server";
 import pkg from "../../package.json";
 import type { ExtensionBridge } from "./bridge";
+import { registerDestructiveTools } from "./tools/destructive";
 import { registerReadTools } from "./tools/read";
 
 export interface HammockServerOptions {
@@ -24,5 +25,6 @@ export function createHammockServer(
     { instructions },
   );
   registerReadTools(server, bridge);
+  registerDestructiveTools(server, bridge);
   return server;
 }

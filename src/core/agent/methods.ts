@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { EndpointSchema, SettingsSchema, VariableSchema } from "../model";
+import { VariableScopeSchema } from "../ops/variables";
 import {
   FindEndpointsFilterSchema,
   FoundEndpointSummarySchema,
@@ -18,6 +19,14 @@ export const StatusResultSchema = z.object({
 });
 
 export type StatusResult = z.infer<typeof StatusResultSchema>;
+
+/**
+ * Every delete resolves to the same acknowledgement. Confirmation is an MCP
+ * server concern: by the time a method runs, the delete is already approved.
+ */
+export const DeleteResultSchema = z.object({ deleted: z.literal(true) });
+
+export type DeleteResult = z.infer<typeof DeleteResultSchema>;
 
 /**
  * Every method the agent bridge can call. The server, the extension dispatcher
@@ -44,6 +53,30 @@ export const agentMethods = {
   find_endpoints: {
     params: FindEndpointsFilterSchema,
     result: z.object({ endpoints: z.array(FoundEndpointSummarySchema) }),
+  },
+  delete_group: {
+    params: z.object({ groupId: z.string() }),
+    result: DeleteResultSchema,
+  },
+  delete_endpoint: {
+    params: z.object({ groupId: z.string(), endpointId: z.string() }),
+    result: DeleteResultSchema,
+  },
+  delete_variant: {
+    params: z.object({
+      groupId: z.string(),
+      endpointId: z.string(),
+      variantId: z.string(),
+    }),
+    result: DeleteResultSchema,
+  },
+  delete_environment: {
+    params: z.object({ groupId: z.string(), environmentId: z.string() }),
+    result: DeleteResultSchema,
+  },
+  delete_variable: {
+    params: z.object({ scope: VariableScopeSchema, key: z.string() }),
+    result: DeleteResultSchema,
   },
 } as const;
 
