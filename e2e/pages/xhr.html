@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Hammock xhr</title>
+    <script>
+      // Runs while the parser is still in <head>: the ready gate must hold
+      // this request until the first ruleset arrives.
+      window.headResult = new Promise((resolve) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open("GET", "/api/users");
+        xhr.onloadend = () => {
+          let body = null;
+          try {
+            body = JSON.parse(xhr.responseText);
+          } catch {}
+          resolve({ status: xhr.status, body });
+        };
+        xhr.send();
+      });
+      window.addEventListener("DOMContentLoaded", () => {
+        void window.headResult.then((value) => {
+          document.getElementById("head-result").textContent =
+            JSON.stringify(value);
+        });
+      });
+    </script>
+    <script src="/vendor/axios.js"></script>
+  </head>
+  <body>
+    <pre id="head-result">pending</pre>
+    <script>
+      const EVENT_TYPES = [
+        "readystatechange",
+        "progress",
+        "load",
+        "error",
+        "timeout",
+        "abort",
+        "loadend",
+      ];
+      const UPLOAD_EVENT_TYPES = [
+        "loadstart",
+        "progress",
+        "load",
+        "error",
+        "timeout",
+        "abort",
+        "loadend",
+      ];
+
+      function readResponse(xhr, responseType) {
+        try {
+          if (responseType === "arraybuffer") {
+            return {
+              bytes: xhr.response
+                ? Array.from(new Uint8Array(xhr.response))
+                : [],
+            };
+          }
+          if (responseType === "blob") {
+            if (!xhr.response) return { blob: null };
+            return xhr.response.text().then((text) => ({
+              blob: { type: xhr.response.type, text },
+            }));
+          }
+          if (responseType === "json") {
+            return { json: xhr.response };
+          }
+          if (responseType === "document") {
+            return {
+              documentText: xhr.response
+                ? xhr.response.documentElement.textContent
+                : null,
+            };
+          }
+          return { text: xhr.responseText };
+        } catch (error) {
+          return { readError: String(error) };
+        }
+      }
+
+      window.xhrRequest = (options = {}) =>
+        new Promise((resolve) => {
+          const xhr = new XMLHttpRequest();
+          const events = [];
+          let outcome = "pending";
+
+          xhr.open(options.method || "GET", options.url || "/api/users");
+          if (options.responseType !== undefined) {
+            xhr.responseType = options.responseType;
+          }
+          if (options.timeout !== undefined) xhr.timeout = options.timeout;
+          if (options.headers) {
+            for (const [name, value] of Object.entries(options.headers)) {
+              xhr.setRequestHeader(name, value);
+            }
+          }
+
+          for (const type of EVENT_TYPES) {
+            xhr.addEventListener(type, () => {
+              if (type === "readystatechange") {
+                events.push(`readystatechange:${xhr.readyState}`);
+              } else {
+                events.push(type);
+                if (type !== "loadend") outcome = type;
+              }
+            });
+          }
+          for (const type of UPLOAD_EVENT_TYPES) {
+            xhr.upload.addEventListener(type, () => {
+              events.push(`upload.${type}`);
+            });
+          }
+
+          xhr.addEventListener("loadend", () => {
+            void Promise.resolve(readResponse(xhr, options.responseType)).then(
+              (response) => {
+                resolve({
+                  outcome: outcome === "pending" ? "load" : outcome,
+                  events,
+                  readyState: xhr.readyState,
+                  status: xhr.status,
+                  statusText: xhr.statusText,
+                  responseURL: xhr.responseURL,
+                  allHeaders: xhr.getAllResponseHeaders(),
+                  header: xhr.getResponseHeader("x-hammock"),
+                  ...response,
+                });
+              },
+            );
+          });
+
+          if (options.abortAfterMs !== undefined) {
+            setTimeout(() => xhr.abort(), options.abortAfterMs);
+          }
+          xhr.send(options.body === undefined ? null : options.body);
+        });
+
+      // Starts a request and reports after `waitMs` without resolving on
+      // loadend, for requests that intentionally never settle.
+      window.xhrPending = (options = {}) =>
+        new Promise((resolve) => {
+          const xhr = new XMLHttpRequest();
+          const events = [];
+          xhr.open(options.method || "GET", options.url || "/api/users");
+          if (options.timeout !== undefined) xhr.timeout = options.timeout;
+          for (const type of EVENT_TYPES) {
+            xhr.addEventListener(type, () => {
+              events.push(
+                type === "readystatechange"
+                  ? `readystatechange:${xhr.readyState}`
+                  : type,
+              );
+            });
+          }
+          xhr.send(null);
+          setTimeout(() => {
+            resolve({ events, readyState: xhr.readyState, status: xhr.status });
+          }, options.waitMs || 300);
+        });
+
+      window.axiosGet = async (url = "/api/users") => {
+        const response = await window.axios.get(url);
+        return {
+          status: response.status,
+          data: response.data,
+          header: response.headers["x-hammock"],
+        };
+      };
+
+      window.axiosPost = async (url = "/api/users", body = {}) => {
+        const response = await window.axios.post(url, body);
+        return {
+          status: response.status,
+          data: response.data,
+          header: response.headers["x-hammock"],
+        };
+      };
+    </script>
+  </body>
+</html>

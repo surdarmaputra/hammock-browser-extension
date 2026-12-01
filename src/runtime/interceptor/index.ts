@@ -6,6 +6,7 @@
 import { isPageMessage } from "@/runtime/messages";
 import { installFetchMock } from "./fetch";
 import { createReadyGate } from "./ready";
+import { installXhrMock } from "./xhr";
 
 export function installInterceptor(): void {
   const gate = createReadyGate();
@@ -17,4 +18,5 @@ export function installInterceptor(): void {
   });
 
   installFetchMock(gate);
+  installXhrMock(gate);
 }
