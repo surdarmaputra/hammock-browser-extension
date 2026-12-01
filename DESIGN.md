@@ -33,7 +33,7 @@ These are the tells of generic AI-generated UI. None of them ship:
 - Pill-shaped filled badges for methods or statuses (use coloured mono text).
 - Hero-style headings, marketing copy, exclamation marks, "Let's get started",
   "Oops!", "Awesome".
-- Centred layouts with big padding in the side panel or popup.
+- Centred layouts with big padding in the side panel.
 - Icon-only buttons without a tooltip and accessible name; icons that only
   decorate a text label that already says the same thing.
 - Animated entrances, bouncing, scaling on hover, skeleton shimmer.
@@ -117,10 +117,9 @@ typography:
 spacing: { base: 4px, scale: [0, 2, 4, 6, 8, 12, 16, 20, 24, 32] }
 sizes:
   row: 32px          # list rows
-  row-compact: 28px  # popup rows, key-value editor rows
+  row-compact: 28px  # key-value editor rows
   control: 28px      # inputs, selects, buttons
   toolbar: 40px
-  popup: { width: 360px, maxHeight: 560px }
 ```
 
 - The side panel is a vertical stack: toolbar (40px) / view / optional footer.

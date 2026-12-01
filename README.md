@@ -28,8 +28,7 @@ pnpm build            # writes the unpacked extension to .output/chrome-mv3
 1. Open `chrome://extensions` (or `edge://extensions`).
 2. Turn on **Developer mode**.
 3. Click **Load unpacked** and pick the `.output/chrome-mv3` folder.
-4. Pin Hammock in the toolbar. Click it for the popup; open the side panel
-   from the popup or the browser's side panel menu.
+4. Pin Hammock in the toolbar. Click it to open the side panel.
 
 To update: `git pull && pnpm install && pnpm build`, then click the reload
 icon on the Hammock card in `chrome://extensions` and reload the tabs you are
