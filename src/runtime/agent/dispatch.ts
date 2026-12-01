@@ -1,8 +1,11 @@
+import { ZodError } from "zod";
+
 import { agentMethods, type AgentMethod } from "@/core/agent/methods";
 import type { AgentErrorCode } from "@/core/agent/protocol";
 import { OpError } from "@/core/ops/errors";
 import { destructiveHandlers } from "./handlers/destructive";
 import { readHandlers } from "./handlers/read";
+import { writeHandlers } from "./handlers/write";
 import type { AgentHandlerMap } from "./types";
 
 /** Outcome of one agent request, before the client stamps its request id. */
@@ -12,6 +15,7 @@ export type ExtensionResponse =
 
 const handlers: AgentHandlerMap = {
   ...readHandlers,
+  ...writeHandlers,
   ...destructiveHandlers,
 };
 
@@ -51,6 +55,7 @@ export async function dispatchAgentRequest(
     return { ok: true, result: await handler(parsed.data) };
   } catch (error) {
     if (error instanceof OpError) return failure(error.code, error.message);
+    if (error instanceof ZodError) return failure("invalid", error.message);
     return failure(
       "internal",
       error instanceof Error ? error.message : String(error),

@@ -3,6 +3,7 @@ import pkg from "../../package.json";
 import type { ExtensionBridge } from "./bridge";
 import { registerDestructiveTools } from "./tools/destructive";
 import { registerReadTools } from "./tools/read";
+import { registerWriteTools } from "./tools/write";
 
 export interface HammockServerOptions {
   /** Port of the local server, reported by tools such as `get_status`. */
@@ -25,6 +26,7 @@ export function createHammockServer(
     { instructions },
   );
   registerReadTools(server, bridge);
+  registerWriteTools(server, bridge);
   registerDestructiveTools(server, bridge);
   return server;
 }
