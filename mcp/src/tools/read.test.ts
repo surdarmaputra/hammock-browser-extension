@@ -18,6 +18,8 @@ const STATUS = {
   enabled: true,
   groupCount: 3,
   endpointCount: 8,
+  globalVariables: [],
+  logLevel: "hits",
 };
 
 interface OpenClient {

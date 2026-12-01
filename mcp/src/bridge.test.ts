@@ -96,6 +96,8 @@ describe("ExtensionBridge", () => {
           enabled: true,
           groupCount: 2,
           endpointCount: 5,
+          globalVariables: [],
+          logLevel: "off",
         },
       }),
     );
@@ -105,6 +107,8 @@ describe("ExtensionBridge", () => {
       enabled: true,
       groupCount: 2,
       endpointCount: 5,
+      globalVariables: [],
+      logLevel: "off",
     });
   });
 
