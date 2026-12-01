@@ -668,8 +668,9 @@ agent ──MCP (HTTP /mcp or stdio)──▶ hammock-mcp ──WebSocket /exten
   `{ connected: true, port, extension: StatusResult }` or
   `{ connected: false, port, hint }`; a disconnected browser is a normal
   result, not a tool error.
-- The read tools in §12.4 are registered alongside it; every tool name equals
-  its method name in `src/core/agent/methods.ts`.
+- The read and write tools in §12.4 and the delete tools in §12.5 are
+  registered alongside it; every tool name equals its method name in
+  `src/core/agent/methods.ts`.
 
 `StatusResult` is defined in `src/core/agent/methods.ts` as
 `{ extensionVersion: string; enabled: boolean; groupCount: number;
@@ -756,7 +757,9 @@ as `{ enabled: boolean; port: number }`; agent access is off by default.
 `OpError` keeps its code, and any other throw is `internal`. Read handlers
 answer `status` from `loadState()` and `chrome.runtime.getManifest().version`.
 
-### 12.4 Tools: read
+### 12.4 Tools
+
+#### Read
 
 Read tools never mutate state. Each tool name equals its extension method in
 `src/core/agent/methods.ts`; the tool `inputSchema` is the method's `params`
@@ -791,6 +794,71 @@ type EndpointSummary = {
 An unknown group or endpoint id throws `OpError("not_found")`, which dispatch
 maps to the `not_found` error code; the MCP tool returns a tool error whose
 text names the missing id. Hit counters and request logs are out of scope.
+
+#### Write
+
+Write tools mutate state through `src/runtime/agent/handlers/write.ts`, which
+calls `updateState((draft) => op(draft, ...))` with the pure ops from
+`src/core/ops`. Every successful call returns the updated entity summary
+(`GroupSummary`, `EndpointSummary` or the stored `Variable`) so the agent does
+not need a second read. A zod failure from `updateState` maps to `invalid`;
+`OpError` keeps `not_found` or `invalid`. All are annotated
+`readOnlyHint: false, destructiveHint: false`. Delete tools are specified in §12.5.
+
+| Tool | Params | Result |
+|---|---|---|
+| `set_enabled` | `{ target, enabled }` | `{ enabled, group?, endpoint? }` |
+| `create_group` | `{ name, sites? }` | `{ groupId, sitesNeedingPermission, group }` |
+| `update_group` | `{ groupId, name?, addSites?, removeSites? }` | `{ sitesNeedingPermission, group }` |
+| `create_endpoint` | `{ groupId, name?, method, url, urlMatch?, response? }` | `{ endpointId, variantId, endpoint }` |
+| `update_endpoint` | `{ groupId, endpointId, name?, method?, url?, urlMatch?, selection?, tags? }` | `{ endpoint }` |
+| `create_variant` | `{ groupId, endpointId, name, conditions?, response?, activate? }` | `{ variantId, endpoint }` |
+| `update_variant` | `{ groupId, endpointId, variantId, name?, conditions?, response? }` | `{ variantId, endpoint }` |
+| `set_active_variant` | `{ groupId, endpointId, variantId }` | `{ endpoint }` |
+| `create_environment` | `{ groupId, name, baseUrl? }` | `{ environmentId, group }` |
+| `update_environment` | `{ groupId, environmentId, name?, baseUrl? }` | `{ environmentId, group }` |
+| `set_active_environment` | `{ groupId, environmentId }` | `{ group }` |
+| `set_variable` | `{ scope, key, value, enabled? }` | `{ variable, group? }` |
+
+`target` is `{ kind: "global" }`, `{ kind: "group", groupId }` or
+`{ kind: "endpoint", groupId, endpointId }`. `scope` is the
+`VariableScopeSchema` union: global, group or environment.
+
+Site inputs accept URLs or hostnames and are normalised with `toMatchPattern`
+(`src/core/match/site-pattern`); an unusable site fails the call with
+`invalid`. A site that the browser cannot inject into yet appears in
+`sitesNeedingPermission`: `browser.permissions.contains` returns false, and
+the agent cannot grant it because Chrome requires a user gesture. The tool
+result tells the agent to ask the user to add that site in Hammock's group
+settings. `create_group` starts from the default `http://localhost/*` site
+only when `sites` is omitted; when supplied it replaces the defaults.
+
+Agent inputs omit stored ids and fill defaults (`src/core/agent/inputs.ts`).
+`toConditionGroup` and `toVariantResponse` assign `nanoid()` ids to every
+condition, nested condition group and response header. `caseSensitive`
+defaults to false, headers default to enabled, and a mock response defaults
+to `status: 200`, `statusText: ""`, no headers, a JSON `"{}"` body and
+`delay: { mode: "none" }`.
+
+```ts
+type HeaderInput = { key: string; value: string; enabled?: boolean };
+type ConditionInput = Omit<Condition, "id"> & { caseSensitive?: boolean };
+type ConditionGroupInput = {
+  op: "and" | "or";
+  items: (ConditionInput | ConditionGroupInput)[];
+};
+type VariantResponseInput =
+  | { kind: "mock"; status?: number; statusText?: string;
+      headers?: HeaderInput[]; body?: Body; delay?: Delay }
+  | { kind: "passthrough"; delay?: Delay }
+  | { kind: "failure"; failure: "network-error" | "timeout" | "abort";
+      delay?: Delay };
+```
+
+`update_variant` replaces only the parts it is given, via `patchVariant`;
+`conditions: null` makes the variant an unconditional fallback. Conditional
+variants still win when their conditions match (SPEC §4.5), so
+`set_active_variant` only changes the fallback used by `active` selection.
 
 ### 12.5 Tools: delete and confirmation
 
