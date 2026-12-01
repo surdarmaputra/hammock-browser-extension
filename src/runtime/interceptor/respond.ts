@@ -8,7 +8,7 @@
 import type { CompiledEndpoint } from "@/core/compile";
 import type { Delay, Variant, VariantResponse } from "@/core/model";
 import type { MockRequest } from "@/core/match/resolve";
-import { renderTemplate } from "@/core/template";
+import { renderRequestTemplate, type TemplateContext } from "@/core/template";
 
 /** A variant whose response is a mock; the runtime narrows before calling. */
 export type MockVariant = Variant & {
@@ -101,10 +101,13 @@ export function buildMockParts(
   variant: MockVariant,
   endpoint: CompiledEndpoint,
   req: MockRequest,
+  params: Record<string, string>,
 ): MockParts {
-  // The request is part of the signature both worlds share; only endpoint
-  // variables are templated until the request references land (SPEC §5).
-  void req;
+  const context: TemplateContext = {
+    variables: endpoint.variables,
+    request: req,
+    params,
+  };
 
   const {
     status,
@@ -115,7 +118,7 @@ export function buildMockParts(
   const headers = new Headers();
   for (const header of variantHeaders) {
     if (!header.enabled) continue;
-    headers.set(header.key, renderTemplate(header.value, endpoint.variables));
+    headers.set(header.key, renderRequestTemplate(header.value, context).text);
   }
 
   const contentType =
@@ -128,9 +131,7 @@ export function buildMockParts(
     status,
     statusText: statusText || (REASON_PHRASES[status] ?? ""),
     headers,
-    body: NULL_BODY_STATUSES.has(status)
-      ? null
-      : renderBody(body, endpoint.variables),
+    body: NULL_BODY_STATUSES.has(status) ? null : renderBody(body, context),
   };
 }
 
@@ -145,11 +146,11 @@ export function responseDelayMs(delay: Delay): number {
 
 function renderBody(
   body: MockVariant["response"]["body"],
-  variables: Record<string, string>,
+  context: TemplateContext,
 ): BodyInit | null {
   if (body.type === "empty") return null;
   if (body.type === "binary") return decodeBase64(body.base64);
-  return renderTemplate(body.content, variables);
+  return renderRequestTemplate(body.content, context).text;
 }
 
 function decodeBase64(base64: string): Uint8Array<ArrayBuffer> {

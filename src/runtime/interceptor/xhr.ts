@@ -7,16 +7,10 @@
  */
 
 import type { VariantResponse } from "@/core/model";
-import {
-  resolveRequest,
-  type MockRequest,
-  type RequestBody,
-} from "@/core/match/resolve";
-import { normalizeRequestUrl } from "@/core/match/url";
+import { resolveRequest } from "@/core/match/resolve";
 import type { ReadyGate } from "./ready";
+import { mockRequestFromXhr, type XhrBody } from "./request-info";
 import { buildMockParts, responseDelayMs, type MockParts } from "./respond";
-
-type XhrBody = Document | XMLHttpRequestBodyInit | null;
 type FailureResponse = Extract<VariantResponse, { kind: "failure" }>;
 
 export function installXhrMock(gate: ReadyGate): void {
@@ -277,6 +271,7 @@ export function installXhrMock(gate: ReadyGate): void {
             { ...variant, response: outcome },
             resolution.endpoint,
             request,
+            resolution.params,
           ),
           request.url,
           body,
@@ -526,95 +521,6 @@ export function installXhrMock(gate: ReadyGate): void {
 
   window.XMLHttpRequest =
     HammockXMLHttpRequest as unknown as typeof XMLHttpRequest;
-}
-
-/** Build the request shape `resolveRequest` expects (SPEC §4.2, §4.5). */
-export function mockRequestFromXhr(
-  method: string,
-  url: string,
-  headers: Record<string, string>,
-  body: XhrBody,
-): MockRequest {
-  return {
-    method: method.toUpperCase(),
-    url: normalizeRequestUrl(url, location.href),
-    headers,
-    cookies: readCookies(),
-    body: requestBodyFromXhr(body, headers),
-  };
-}
-
-function requestBodyFromXhr(
-  body: XhrBody,
-  headers: Record<string, string>,
-): RequestBody {
-  if (body === null || body === undefined) return { kind: "none" };
-  if (typeof body === "string") return textBody(body, headers);
-  if (body instanceof URLSearchParams) {
-    return { kind: "form", fields: fieldsFromSearchParams(body) };
-  }
-  if (body instanceof FormData) {
-    const fields: Record<string, string | string[]> = {};
-    body.forEach((value, key) => {
-      if (typeof value !== "string") return;
-      appendField(fields, key, value);
-    });
-    return { kind: "form", fields };
-  }
-  if (body instanceof Document) {
-    return { kind: "text", raw: new XMLSerializer().serializeToString(body) };
-  }
-  return { kind: "binary" };
-}
-
-function textBody(raw: string, headers: Record<string, string>): RequestBody {
-  const contentType = (headers["content-type"] ?? "").toLowerCase();
-  if (contentType.includes("json")) {
-    try {
-      return { kind: "json", value: JSON.parse(raw), raw };
-    } catch {
-      return { kind: "text", raw };
-    }
-  }
-  if (contentType.includes("application/x-www-form-urlencoded")) {
-    return {
-      kind: "form",
-      fields: fieldsFromSearchParams(new URLSearchParams(raw)),
-    };
-  }
-  return { kind: "text", raw };
-}
-
-function fieldsFromSearchParams(
-  params: URLSearchParams,
-): Record<string, string | string[]> {
-  const fields: Record<string, string | string[]> = {};
-  params.forEach((value, key) => appendField(fields, key, value));
-  return fields;
-}
-
-function appendField(
-  fields: Record<string, string | string[]>,
-  key: string,
-  value: string,
-): void {
-  const previous = fields[key];
-  if (previous === undefined) {
-    fields[key] = value;
-  } else if (Array.isArray(previous)) {
-    previous.push(value);
-  } else {
-    fields[key] = [previous, value];
-  }
-}
-
-function readCookies(): Record<string, string> {
-  const cookies: Record<string, string> = {};
-  for (const part of document.cookie.split(";")) {
-    const [name, ...rest] = part.trim().split("=");
-    if (name) cookies[name] = rest.join("=");
-  }
-  return cookies;
 }
 
 function toBytes(body: BodyInit | null): Uint8Array<ArrayBuffer> {

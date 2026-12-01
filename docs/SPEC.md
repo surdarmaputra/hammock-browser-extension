@@ -369,7 +369,8 @@ Resolution order (first found wins):
 1. request references: `{{request.method}}`, `{{request.url}}`,
    `{{request.path}}`, `{{request.params.<name>}}`, `{{request.query.<name>}}`,
    `{{request.headers.<lower-case-name>}}`, `{{request.cookies.<name>}}`,
-   `{{request.body}}` (raw), `{{request.body.<json.path>}}` (SPEC §6.2 paths)
+   `{{request.body}}` (raw), `{{request.body.<json.path>}}` (SPEC §6.2 paths;
+   for form bodies, the field name)
 2. built-ins: `{{$uuid}}`, `{{$timestamp}}` (epoch ms), `{{$isoDate}}`,
    `{{$randomInt}}` (0..1000), `{{$randomInt <min> <max>}}`,
    `{{$randomFloat}}`, `{{$randomBoolean}}`, `{{$randomItem a,b,c}}`
