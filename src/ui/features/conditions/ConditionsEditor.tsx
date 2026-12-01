@@ -163,13 +163,6 @@ function ConditionGroupEditor({
     index: number,
     item: Condition | ConditionGroup,
   ): void => {
-    if (isConditionGroup(item) && item.items.length === 0) {
-      onChange({
-        ...group,
-        items: group.items.filter((_, candidate) => candidate !== index),
-      });
-      return;
-    }
     onChange({
       ...group,
       items: group.items.map((candidate, candidateIndex) =>
@@ -181,7 +174,9 @@ function ConditionGroupEditor({
   const removeItem = (index: number): void => {
     onChange({
       ...group,
-      items: group.items.filter((_, candidate) => candidate !== index),
+      items: group.items.filter(
+        (_, candidateIndex) => candidateIndex !== index,
+      ),
     });
   };
 

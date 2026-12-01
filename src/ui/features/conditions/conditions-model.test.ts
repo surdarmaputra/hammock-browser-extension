@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import {
   createCondition,
+  createConditionGroup,
+  hasConditionLeaf,
   hidesValue,
   needsKey,
   operatorsFor,
@@ -67,5 +69,20 @@ describe("condition edits", () => {
       "json-schema",
     );
     expect(filled.value).toBe('{"type":"object"}');
+  });
+
+  it("marks the tree only when a leaf condition exists", () => {
+    const group = createConditionGroup();
+    expect(hasConditionLeaf(null)).toBe(false);
+    expect(hasConditionLeaf(group)).toBe(false);
+    expect(
+      hasConditionLeaf({ ...group, items: [createConditionGroup()] }),
+    ).toBe(false);
+    expect(
+      hasConditionLeaf({
+        ...group,
+        items: [createConditionGroup(), createCondition()],
+      }),
+    ).toBe(true);
   });
 });

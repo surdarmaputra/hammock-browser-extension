@@ -21,6 +21,7 @@ import {
   renameVariant,
   setActiveVariant,
 } from "@/ui/features/endpoints/endpoint-mutations";
+import { hasConditionLeaf } from "@/ui/features/conditions/conditions-model";
 
 function VariantNameDialog({
   open,
@@ -156,7 +157,7 @@ export function VariantTabs({
             label: (
               <span className="flex items-center gap-1.5">
                 <span className="max-w-40 truncate">{variant.name}</span>
-                {variant.conditions ? (
+                {hasConditionLeaf(variant.conditions) ? (
                   <span
                     className="font-mono text-xs text-subtle-foreground"
                     title="Matches on conditions"

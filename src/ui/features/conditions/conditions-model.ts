@@ -200,7 +200,10 @@ export function isConditionGroup(
   return "op" in item;
 }
 
-/** True when the tree has anything to evaluate; empty roots persist as null. */
-export function hasConditions(conditions: ConditionGroup | null): boolean {
-  return conditions !== null && conditions.items.length > 0;
+/** True when at least one leaf condition exists anywhere in the tree. */
+export function hasConditionLeaf(conditions: ConditionGroup | null): boolean {
+  if (conditions === null) return false;
+  return conditions.items.some((item) =>
+    isConditionGroup(item) ? hasConditionLeaf(item) : true,
+  );
 }
