@@ -16,6 +16,7 @@ export default defineConfig({
       "scripting",
       "sidePanel",
       "activeTab",
+      "alarms",
     ],
     host_permissions: [
       "http://localhost/*",
