@@ -82,7 +82,8 @@ src/entrypoints/
 
 Data flow:
 
-1. UI pages edit state through `src/storage/state-repo.ts` (`chrome.storage.local`).
+1. UI pages call pure operations in `src/core/ops/` (through the store),
+   which persist through `src/storage/state-repo.ts` (`chrome.storage.local`).
 2. The **bridge** reads state at `document_start`, compiles a ruleset for
    `location.href` with `compileRuleset` (SPEC §4.4), and posts it to the
    interceptor. It recompiles and re-posts on `chrome.storage.onChanged`.

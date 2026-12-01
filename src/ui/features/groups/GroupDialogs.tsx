@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 
 import type { Group } from "@/core/model";
-import { DEFAULT_GROUP_NAME, useAppStore } from "@/ui/app/store";
+import { DEFAULT_GROUP_NAME } from "@/core/ops/groups";
+import { useAppStore } from "@/ui/app/store";
 import { Button, Dialog, Input, Notice, SectionLabel } from "@/ui/components";
 
 interface DialogControl {

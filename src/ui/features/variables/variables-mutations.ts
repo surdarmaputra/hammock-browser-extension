@@ -1,6 +1,7 @@
 import { create } from "zustand";
 
 import type { HammockState, Variable } from "@/core/model";
+import { setVariables } from "@/core/ops/variables";
 import { updateState } from "@/storage/state-repo";
 
 interface VariablesMutationStore {
@@ -14,10 +15,6 @@ interface VariablesMutationStore {
 export const useVariablesMutationStore = create<VariablesMutationStore>(() => ({
   error: null,
 }));
-
-function copy(variables: Variable[]): Variable[] {
-  return variables.map((variable) => ({ ...variable }));
-}
 
 async function mutate(fn: (draft: HammockState) => void): Promise<boolean> {
   try {
@@ -34,21 +31,16 @@ async function mutate(fn: (draft: HammockState) => void): Promise<boolean> {
 }
 
 export function saveGlobalVariables(variables: Variable[]): Promise<boolean> {
-  return mutate((draft) => {
-    draft.globalVariables = copy(variables);
-  });
+  return mutate((draft) => setVariables(draft, { kind: "global" }, variables));
 }
 
 export function saveGroupVariables(
   groupId: string,
   variables: Variable[],
 ): Promise<boolean> {
-  return mutate((draft) => {
-    const group = draft.groups.find((candidate) => candidate.id === groupId);
-    if (!group) return;
-    group.variables = copy(variables);
-    group.updatedAt = Date.now();
-  });
+  return mutate((draft) =>
+    setVariables(draft, { kind: "group", groupId }, variables),
+  );
 }
 
 export function saveEnvironmentVariables(
@@ -56,13 +48,11 @@ export function saveEnvironmentVariables(
   environmentId: string,
   variables: Variable[],
 ): Promise<boolean> {
-  return mutate((draft) => {
-    const group = draft.groups.find((candidate) => candidate.id === groupId);
-    const environment = group?.environments.find(
-      (candidate) => candidate.id === environmentId,
-    );
-    if (!group || !environment) return;
-    environment.variables = copy(variables);
-    group.updatedAt = Date.now();
-  });
+  return mutate((draft) =>
+    setVariables(
+      draft,
+      { kind: "environment", groupId, environmentId },
+      variables,
+    ),
+  );
 }
