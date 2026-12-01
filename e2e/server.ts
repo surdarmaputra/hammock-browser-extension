@@ -4,10 +4,31 @@ import path from "node:path";
 
 const PORT = 4317;
 const pagesDir = path.join(process.cwd(), "e2e", "pages");
+const axiosBundle = path.join(
+  process.cwd(),
+  "node_modules",
+  "axios",
+  "dist",
+  "axios.min.js",
+);
 
 export function startServer(port = PORT): Promise<Server> {
   const server = createServer(async (request, response) => {
     const url = new URL(request.url ?? "/", `http://localhost:${port}`);
+
+    if (url.pathname === "/vendor/axios.js") {
+      try {
+        const body = await readFile(axiosBundle);
+        response.writeHead(200, {
+          "content-type": "text/javascript; charset=utf-8",
+        });
+        response.end(body);
+      } catch {
+        response.writeHead(500, { "content-type": "text/plain" });
+        response.end("axios not installed");
+      }
+      return;
+    }
 
     if (url.pathname === "/api" || url.pathname.startsWith("/api/")) {
       response.writeHead(200, { "content-type": "application/json" });
