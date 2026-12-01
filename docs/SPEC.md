@@ -149,11 +149,13 @@ interface HitEvent {
 | `local` | `hammock:hits` | `HitTotals` (SPEC §8.1) | background |
 | `session` | `hammock:tab-hits:<tabId>` | `HitTotals` for that tab since last navigation | background |
 | `session` | `hammock:log:<tabId>` | `RequestLogEntry[]`, newest last, max 200 | background |
+| `session` | `hammock:ui:selected-group` | selected group id | UI |
 
 `src/storage/state-repo.ts` exports:
 
 ```ts
 loadState(): Promise<HammockState>                         // runs migrate(); returns defaults when empty
+loadStateWithRecovery(): Promise<{ state: HammockState; recovered: boolean }>  // loadState plus the migration outcome, for the recovery notice
 updateState(fn: (draft: HammockState) => void): Promise<HammockState>  // read, apply (immer-style via structuredClone), validate, write
 subscribeState(cb: (s: HammockState) => void): () => void  // chrome.storage.onChanged
 ```
