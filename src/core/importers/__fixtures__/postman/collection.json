@@ -1,0 +1,86 @@
+{
+  "info": {
+    "_postman_id": "9c3f1a7e-0000-4000-8000-000000000001",
+    "name": "Payments API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Users",
+      "item": [
+        {
+          "name": "Admin",
+          "item": [
+            {
+              "name": "Get user",
+              "request": {
+                "method": "get",
+                "header": [
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "X-Debug", "value": "1", "disabled": true }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/users/:id",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["users", ":id"]
+                }
+              },
+              "response": [
+                {
+                  "name": "Found",
+                  "status": "OK",
+                  "code": 200,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    { "key": "X-Debug", "value": "1", "disabled": true }
+                  ],
+                  "body": "{\"id\":1,\"name\":\"Ada\"}",
+                  "_postman_previewlanguage": "json"
+                },
+                {
+                  "name": "Missing",
+                  "status": "Not Found",
+                  "code": 404,
+                  "header": [
+                    { "key": "Content-Type", "value": "application/xml" }
+                  ],
+                  "body": "<error><message>Missing</message></error>",
+                  "_postman_previewlanguage": "xml"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Create user",
+      "request": {
+        "method": "post",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "X-Debug", "value": "1", "disabled": true }
+        ],
+        "url": "{{baseUrl}}/users"
+      }
+    },
+    {
+      "name": "Health",
+      "request": {
+        "method": "GET",
+        "url": {
+          "protocol": "https",
+          "host": ["status", "example", "com"],
+          "path": ["health"]
+        }
+      }
+    }
+  ],
+  "variable": [
+    { "key": "baseUrl", "value": "https://api.example.com" },
+    { "key": "token", "value": "secret", "type": "string" }
+  ]
+}
