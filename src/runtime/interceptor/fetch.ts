@@ -4,9 +4,9 @@
  * Runs in the page's MAIN world: no extension APIs, only what the page has.
  */
 
-import { resolveRequest, type MockRequest } from "@/core/match/resolve";
-import { normalizeRequestUrl } from "@/core/match/url";
+import { resolveRequest } from "@/core/match/resolve";
 import type { ReadyGate } from "./ready";
+import { mockRequestFromFetch } from "./request-info";
 import { buildMockParts, responseDelayMs, type MockParts } from "./respond";
 
 export function installFetchMock(gate: ReadyGate): void {
@@ -27,7 +27,7 @@ export function installFetchMock(gate: ReadyGate): void {
       return originalFetch.call(window, input, init);
     }
 
-    const request = mockRequestFromFetch(input, init);
+    const request = await mockRequestFromFetch(input, init);
     const resolution = resolveRequest(ruleset, request, {
       hitCount: (endpointId) => hitCounts.get(endpointId) ?? 0,
       random: Math.random,
@@ -48,6 +48,7 @@ export function installFetchMock(gate: ReadyGate): void {
         { ...variant, response: outcome },
         resolution.endpoint,
         request,
+        resolution.params,
       );
       return toResponse(parts, request.url);
     }
@@ -75,52 +76,6 @@ export function installFetchMock(gate: ReadyGate): void {
   hammockFetch.toString = () => Function.prototype.toString.call(originalFetch);
 
   window.fetch = hammockFetch as typeof window.fetch;
-}
-
-/** Build the request shape `resolveRequest` expects (SPEC §4.2, §4.5). */
-export function mockRequestFromFetch(
-  input: RequestInfo | URL,
-  init?: RequestInit,
-): MockRequest {
-  const isRequest = input instanceof Request;
-  const url = normalizeRequestUrl(
-    isRequest ? input.url : String(input),
-    location.href,
-  );
-  const method = (
-    init?.method ?? (isRequest ? input.method : "GET")
-  ).toUpperCase();
-  const headers = collectHeaders(
-    init?.headers ?? (isRequest ? input.headers : undefined),
-  );
-
-  return {
-    method,
-    url,
-    headers,
-    cookies: readCookies(),
-    // Request bodies are read in the conditions/XHR issues (SPEC §4.5).
-    body: { kind: "none" },
-  };
-}
-
-function collectHeaders(
-  source: HeadersInit | undefined,
-): Record<string, string> {
-  const headers: Record<string, string> = {};
-  new Headers(source).forEach((value, key) => {
-    headers[key.toLowerCase()] = value;
-  });
-  return headers;
-}
-
-function readCookies(): Record<string, string> {
-  const cookies: Record<string, string> = {};
-  for (const part of document.cookie.split(";")) {
-    const [name, ...rest] = part.trim().split("=");
-    if (name) cookies[name] = rest.join("=");
-  }
-  return cookies;
 }
 
 function toResponse(parts: MockParts, url: string): Response {
