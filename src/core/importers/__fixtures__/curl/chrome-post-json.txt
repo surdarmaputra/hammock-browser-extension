@@ -1,0 +1,4 @@
+curl 'https://api.example.com/v1/users' \
+  -H 'accept: application/json' \
+  -H 'content-type: application/json' \
+  --data-raw $'{"name":"Ada","note":"It\'s ready","lines":"a\\nb","admin":true,"age":36,"tags":["math"]}'
