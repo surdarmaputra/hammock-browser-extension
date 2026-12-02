@@ -19,6 +19,7 @@ export function registerWriteTools(
         "Returns the enabled state plus the updated group or endpoint summary.",
       ].join("\n"),
       inputSchema: agentMethods.set_enabled.params,
+      outputSchema: agentMethods.set_enabled.result,
       annotations: WRITE_ANNOTATIONS,
     },
     async (args) => {
@@ -40,6 +41,7 @@ export function registerWriteTools(
         "sitesNeedingPermission lists sites the browser still needs the user to grant; the agent cannot grant them. Ask the user to add those sites in Hammock's group settings.",
       ].join("\n"),
       inputSchema: agentMethods.create_group.params,
+      outputSchema: agentMethods.create_group.result,
       annotations: WRITE_ANNOTATIONS,
     },
     async (args) => {
@@ -60,6 +62,7 @@ export function registerWriteTools(
         "sitesNeedingPermission reports sites the user must grant in Hammock's group settings; ask the user to add them.",
       ].join("\n"),
       inputSchema: agentMethods.update_group.params,
+      outputSchema: agentMethods.update_group.result,
       annotations: WRITE_ANNOTATIONS,
     },
     async (args) => {
@@ -81,6 +84,7 @@ export function registerWriteTools(
         "Returns the endpoint and variant ids plus the endpoint summary.",
       ].join("\n"),
       inputSchema: agentMethods.create_endpoint.params,
+      outputSchema: agentMethods.create_endpoint.result,
       annotations: WRITE_ANNOTATIONS,
     },
     async (args) => {
@@ -101,6 +105,7 @@ export function registerWriteTools(
         "The variants, their conditions and responses are unchanged; use update_variant for those.",
       ].join("\n"),
       inputSchema: agentMethods.update_endpoint.params,
+      outputSchema: agentMethods.update_endpoint.result,
       annotations: WRITE_ANNOTATIONS,
     },
     async (args) => {
@@ -122,6 +127,7 @@ export function registerWriteTools(
         "Returns the variant id and the updated endpoint summary.",
       ].join("\n"),
       inputSchema: agentMethods.create_variant.params,
+      outputSchema: agentMethods.create_variant.result,
       annotations: WRITE_ANNOTATIONS,
     },
     async (args) => {
@@ -142,6 +148,7 @@ export function registerWriteTools(
         "A response is mock (status, statusText, headers, body, delay), passthrough or failure.",
       ].join("\n"),
       inputSchema: agentMethods.update_variant.params,
+      outputSchema: agentMethods.update_variant.result,
       annotations: WRITE_ANNOTATIONS,
     },
     async (args) => {
@@ -160,6 +167,7 @@ export function registerWriteTools(
       description:
         "Make a variant the active one for its endpoint. Conditional variants still win when their conditions match; this chooses the fallback for active selection.",
       inputSchema: agentMethods.set_active_variant.params,
+      outputSchema: agentMethods.set_active_variant.result,
       annotations: WRITE_ANNOTATIONS,
     },
     async (args) => {
@@ -180,6 +188,7 @@ export function registerWriteTools(
         "Returns the environment id and the updated group summary.",
       ].join("\n"),
       inputSchema: agentMethods.create_environment.params,
+      outputSchema: agentMethods.create_environment.result,
       annotations: WRITE_ANNOTATIONS,
     },
     async (args) => {
@@ -198,6 +207,7 @@ export function registerWriteTools(
       description:
         "Rename an environment and/or change its baseUrl variable. Returns the updated group summary.",
       inputSchema: agentMethods.update_environment.params,
+      outputSchema: agentMethods.update_environment.result,
       annotations: WRITE_ANNOTATIONS,
     },
     async (args) => {
@@ -216,6 +226,7 @@ export function registerWriteTools(
       description:
         "Make an environment the active one for its group. Returns the updated group summary.",
       inputSchema: agentMethods.set_active_environment.params,
+      outputSchema: agentMethods.set_active_environment.result,
       annotations: WRITE_ANNOTATIONS,
     },
     async (args) => {
@@ -236,6 +247,7 @@ export function registerWriteTools(
         "Keys are unique per scope. Returns the stored variable and, for group and environment scopes, the updated group summary.",
       ].join("\n"),
       inputSchema: agentMethods.set_variable.params,
+      outputSchema: agentMethods.set_variable.result,
       annotations: WRITE_ANNOTATIONS,
     },
     async (args) => {

@@ -165,6 +165,311 @@ at a time and still takes the port for its extension bridge, so stop
 | delete | `delete_environment` | Remove an environment and its variables. |
 | delete | `delete_variable` | Remove a variable from its scope. |
 
+### Tool reference
+
+The arguments and results below mirror the schemas in
+`src/core/agent/methods.ts`, `src/core/agent/inputs.ts`,
+`src/core/agent/views.ts` and `mcp/src/tools/output.ts`; clients also receive
+them as JSON Schema from `tools/list`.
+
+#### Shared types
+
+```ts
+type EndpointMethod =
+  | "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD" | "OPTIONS" | "ANY";
+
+type SetEnabledTarget =
+  | { kind: "global" }
+  | { kind: "group"; groupId: string }
+  | { kind: "endpoint"; groupId: string; endpointId: string };
+
+type VariableScope =
+  | { kind: "global" }
+  | { kind: "group"; groupId: string }
+  | { kind: "environment"; groupId: string; environmentId: string };
+
+type Body =
+  | { type: "json" | "text" | "html" | "xml"; content: string }
+  | { type: "binary"; base64: string; mimeType: string; fileName: string }
+  | { type: "empty" };
+
+type Delay =
+  | { mode: "none" }
+  | { mode: "fixed"; ms: number }
+  | { mode: "range"; minMs: number; maxMs: number };
+
+type VariantResponseInput =
+  | {
+      kind: "mock";
+      status?: number;              // 200
+      statusText?: string;          // ""
+      headers?: { key: string; value: string; enabled?: boolean /* true */ }[]; // []
+      body?: Body;                  // { type: "json", content: "{}" }
+      delay?: Delay;                // { mode: "none" }
+    }
+  | { kind: "passthrough"; delay?: Delay /* { mode: "none" } */ }
+  | {
+      kind: "failure";
+      failure: "network-error" | "timeout" | "abort";
+      delay?: Delay;                // { mode: "none" }
+    };
+
+type ConditionInput = {
+  source:
+    | "method" | "path-param" | "query" | "header" | "cookie"
+    | "body-json" | "body-form" | "body-text" | "hit-count";
+  key: string;
+  operator:
+    | "equals" | "not-equals" | "contains" | "not-contains"
+    | "starts-with" | "ends-with" | "regex" | "exists" | "not-exists"
+    | "gt" | "gte" | "lt" | "lte" | "in" | "json-schema";
+  value: string;
+  caseSensitive?: boolean;          // false
+};
+
+type ConditionGroupInput = {
+  op: "and" | "or";
+  items: (ConditionInput | ConditionGroupInput)[];
+};
+
+type Variable = { id: string; key: string; value: string; enabled: boolean };
+
+type GroupSummary = {
+  id: string;
+  name: string;
+  enabled: boolean;
+  sites: string[];
+  activeEnvironment: { id: string; name: string } | null;
+  endpointCount: number;
+  enabledEndpointCount: number;
+};
+
+type GroupDetail = GroupSummary & {
+  variables: Variable[];
+  environments: { id: string; name: string; variables: Variable[] }[];
+  endpoints: EndpointSummary[];
+};
+
+type EndpointSummary = {
+  id: string;
+  name: string;
+  enabled: boolean;
+  method: EndpointMethod;
+  url: string;
+  urlMatch: "path" | "regex";
+  selection: "active" | "sequence" | "random";
+  tags: string[];
+  activeVariant: { id: string; name: string };
+  variantCount: number;
+};
+
+type FoundEndpointSummary = EndpointSummary & {
+  groupId: string;
+  groupName: string;
+};
+
+type Preview =
+  | { kind: "group"; id: string; name: string; endpointCount: number }
+  | {
+      kind: "endpoint";
+      groupId: string;
+      id: string;
+      name: string;
+      method: string;
+      url: string;
+      variantCount: number;
+    }
+  | { kind: "variant"; groupId: string; endpointId: string; id: string; name: string }
+  | { kind: "environment"; groupId: string; id: string; name: string }
+  | { kind: "variable"; scope: VariableScope; key: string };
+
+type DeleteToolResult = {
+  status: "confirmation_required" | "deleted";
+  action:
+    | "delete_group" | "delete_endpoint" | "delete_variant"
+    | "delete_environment" | "delete_variable";
+  preview: Preview;
+  confirmationToken?: string;       // present when status is confirmation_required
+  expiresAt?: string;               // ISO timestamp, present with the token
+};
+```
+
+`get_endpoint` returns the stored `Endpoint` shape, specified in
+[SPEC §3](docs/SPEC.md#3-data-model-srccoremodelts); its full definition is
+not repeated here.
+
+#### Read tools
+
+```ts
+get_status(args: {}): {
+  connected: boolean;
+  port: number;
+  hint?: string;                    // only when disconnected
+  extension?: {                     // only when connected
+    extensionVersion: string;
+    enabled: boolean;
+    groupCount: number;
+    endpointCount: number;
+    globalVariables: Variable[];
+    logLevel: "off" | "hits" | "verbose";
+  };
+}
+
+list_groups(args: {}): { groups: GroupSummary[] }
+
+get_group(args: { groupId: string }): { group: GroupDetail }
+
+get_endpoint(args: { groupId: string; endpointId: string }): {
+  endpoint: Endpoint;               // stored shape, SPEC §3
+}
+
+find_endpoints(args: {
+  query?: string;
+  method?: EndpointMethod;
+  groupId?: string;
+  enabled?: boolean;
+}): { endpoints: FoundEndpointSummary[] }
+```
+
+#### Write tools
+
+```ts
+set_enabled(args: { target: SetEnabledTarget; enabled: boolean }): {
+  enabled: boolean;
+  group?: GroupSummary;             // for target kind group
+  endpoint?: EndpointSummary;       // for target kind endpoint
+}
+
+create_group(args: { name: string; sites?: string[] }): {
+  groupId: string;
+  sitesNeedingPermission: string[];
+  group: GroupSummary;
+}
+
+update_group(args: {
+  groupId: string;
+  name?: string;
+  addSites?: string[];
+  removeSites?: string[];
+}): { sitesNeedingPermission: string[]; group: GroupSummary }
+
+create_endpoint(args: {
+  groupId: string;
+  name?: string;
+  method: EndpointMethod;
+  url: string;
+  urlMatch?: "path" | "regex";
+  response?: VariantResponseInput;
+}): { endpointId: string; variantId: string; endpoint: EndpointSummary }
+
+update_endpoint(args: {
+  groupId: string;
+  endpointId: string;
+  name?: string;
+  method?: EndpointMethod;
+  url?: string;
+  urlMatch?: "path" | "regex";
+  selection?: "active" | "sequence" | "random";
+  tags?: string[];
+}): { endpoint: EndpointSummary }
+
+create_variant(args: {
+  groupId: string;
+  endpointId: string;
+  name: string;
+  conditions?: ConditionGroupInput | null;
+  response?: VariantResponseInput;
+  activate?: boolean;
+}): { variantId: string; endpoint: EndpointSummary }
+
+update_variant(args: {
+  groupId: string;
+  endpointId: string;
+  variantId: string;
+  name?: string;
+  conditions?: ConditionGroupInput | null;
+  response?: VariantResponseInput;
+}): { variantId: string; endpoint: EndpointSummary }
+
+set_active_variant(args: {
+  groupId: string;
+  endpointId: string;
+  variantId: string;
+}): { endpoint: EndpointSummary }
+
+create_environment(args: {
+  groupId: string;
+  name: string;
+  baseUrl?: string;
+}): { environmentId: string; group: GroupSummary }
+
+update_environment(args: {
+  groupId: string;
+  environmentId: string;
+  name?: string;
+  baseUrl?: string;
+}): { environmentId: string; group: GroupSummary }
+
+set_active_environment(args: {
+  groupId: string;
+  environmentId: string;
+}): { group: GroupSummary }
+
+set_variable(args: {
+  scope: VariableScope;
+  key: string;
+  value: string;
+  enabled?: boolean;
+}): { variable: Variable; group?: GroupSummary }
+```
+
+#### Delete tools
+
+```ts
+delete_group(args: {
+  groupId: string;
+  confirmationToken?: string;
+}): DeleteToolResult
+
+delete_endpoint(args: {
+  groupId: string;
+  endpointId: string;
+  confirmationToken?: string;
+}): DeleteToolResult
+
+delete_variant(args: {
+  groupId: string;
+  endpointId: string;
+  variantId: string;
+  confirmationToken?: string;
+}): DeleteToolResult
+
+delete_environment(args: {
+  groupId: string;
+  environmentId: string;
+  confirmationToken?: string;
+}): DeleteToolResult
+
+delete_variable(args: {
+  scope: VariableScope;
+  key: string;
+  confirmationToken?: string;
+}): DeleteToolResult
+```
+
+#### Errors
+
+A failure comes back as an MCP error result (`isError: true`) whose text is
+the message; successful results carry `structuredContent` matching the
+declared `outputSchema`, error results carry none. The codes are:
+
+- `not_found`: the group, endpoint, variant, environment or variable does not exist (also an unknown `groupId` in `find_endpoints`).
+- `invalid`: the arguments fail their schema, or a stored value fails validation; the text carries the validation message.
+- `unknown_method`: the extension received a method it does not implement.
+- `internal`: an extension handler threw an unexpected error.
+- `not_connected`: no extension has connected; `get_status` reports this state instead of failing.
+- `timeout`: the extension did not answer within the call timeout.
+
 ### Confirmation before deletes
 
 A delete always takes two calls. The first one changes nothing: it returns a
