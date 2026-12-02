@@ -591,6 +591,10 @@ ones), `replace` or `skip`.
 | `har.ts` | HAR 1.2 JSON | XHR/fetch entries (`_resourceType` xhr/fetch, or JSON/text content type) -> endpoints grouped by method + path; each distinct status/body -> variant. |
 | `hammock.ts` | `{ format: "hammock", version: 1, exportedAt, groups: Group[] }` | Validated with zod; IDs regenerated on import to avoid clashes. Export writes the same shape for the selected groups. |
 
+The file picker accepts the format each importer declares: `.json` for
+Hammock and Postman, `.har`/`.json` for HAR, and `.yaml`/`.yml`/`.json` for
+OpenAPI / Swagger.
+
 ## 10. UI surfaces
 
 Visual rules live in `DESIGN.md`. Structure:
