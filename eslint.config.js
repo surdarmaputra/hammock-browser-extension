@@ -30,6 +30,7 @@ export default tseslint.config(
     files: [
       "e2e/**/*.ts",
       "mcp/**/*.{ts,mjs}",
+      "scripts/**/*.ts",
       "*.config.ts",
       "eslint.config.js",
     ],

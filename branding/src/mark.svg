@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96">
+  <title>Hammock</title>
+  <rect width="96" height="96" rx="22" fill="#2B59C3"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <!-- palm fronds -->
+    <path d="M22 28Q12 19 4 27M22 28Q20 15 30 12M22 28Q33 22 38 31" stroke="#E9EEF9" stroke-width="5"/>
+    <path d="M74 28Q84 19 92 27M74 28Q76 15 66 12M74 28Q63 22 58 31" stroke="#E9EEF9" stroke-width="5"/>
+    <!-- leaning trunks -->
+    <path d="M16 86Q17 52 22 28M80 86Q79 52 74 28" stroke="#FFFFFF" stroke-width="6"/>
+    <!-- fanned ropes -->
+    <path d="M19 47L33 53M19 47L33 63M77 47L63 53M77 47L63 63" stroke="#FFFFFF" stroke-width="2.5"/>
+    <!-- spreader bars -->
+    <path d="M33 52V64M63 52V64" stroke="#FFFFFF" stroke-width="3.5"/>
+  </g>
+  <!-- hammock bed -->
+  <path d="M33 53Q48 66 63 53V63Q48 80 33 63Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round"/>
+</svg>
