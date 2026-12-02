@@ -14,7 +14,8 @@ A browser extension for mocking REST API responses while you build a frontend.
   opencode), locally.
 
 Everything stays in your browser. No account, no server. Agent access is
-optional and local-only.
+optional and local-only. See [PRIVACY.md](PRIVACY.md) for what Hammock stores
+and what it never sends.
 
 Status: in development. See `docs/SPEC.md` for the full spec and
 `DESIGN.md` for the UI system.
