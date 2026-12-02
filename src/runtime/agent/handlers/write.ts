@@ -6,9 +6,11 @@ import { createEndpoint, createVariant } from "@/core/defaults";
 import { toMatchPattern } from "@/core/match/site-pattern";
 import {
   addEndpoint as addEndpointOp,
+  moveEndpoints as moveEndpointsOp,
   updateEndpoint as updateEndpointOp,
   type EndpointPatch,
 } from "@/core/ops/endpoints";
+import { checkMove } from "@/core/ops/move-check";
 import {
   addEnvironment,
   renameEnvironment,
@@ -32,7 +34,7 @@ import {
 } from "@/core/ops/variants";
 import { upsertVariable, type VariableScope } from "@/core/ops/variables";
 import type { HammockState, Variable } from "@/core/model";
-import { updateState } from "@/storage/state-repo";
+import { loadState, updateState } from "@/storage/state-repo";
 import type { AgentHandlerMap } from "../types";
 
 /** Sites that still need a user grant; the agent cannot request one itself. */
@@ -201,6 +203,23 @@ export const writeHandlers: AgentHandlerMap = {
       endpoint: toEndpointSummary(
         findEndpoint(state, groupId, endpointId).endpoint,
       ),
+    };
+  },
+
+  move_endpoints: async ({ sourceGroupId, endpointIds, targetGroupId }) => {
+    const before = await loadState();
+    const check = checkMove(before, sourceGroupId, endpointIds, targetGroupId);
+    const state = await updateState((draft) =>
+      moveEndpointsOp(draft, sourceGroupId, endpointIds, targetGroupId),
+    );
+    return {
+      moved: endpointIds.map((endpointId) =>
+        toEndpointSummary(
+          findEndpoint(state, targetGroupId, endpointId).endpoint,
+        ),
+      ),
+      duplicates: check.duplicates,
+      missingVariables: check.missingVariables,
     };
   },
 

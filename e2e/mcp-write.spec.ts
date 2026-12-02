@@ -318,3 +318,135 @@ test("write tools create mocks, toggle them and add conditional variants", async
     await server.stop();
   }
 });
+
+test("move_endpoints moves endpoints between groups in one call", async ({
+  context,
+}) => {
+  const server = await startMcpServer();
+  const client = await connectMcp(server.url);
+
+  try {
+    await enableAgentAccess(context, server.port);
+    await expect
+      .poll(
+        async () => {
+          const result = await client.callTool({
+            name: "get_status",
+            arguments: {},
+          });
+          return (
+            (result.structuredContent as { connected?: boolean }).connected ===
+            true
+          );
+        },
+        { timeout: 20_000 },
+      )
+      .toBe(true);
+
+    const source = await client.callTool({
+      name: "create_group",
+      arguments: { name: "Source" },
+    });
+    expect(source.isError).not.toBe(true);
+    const sourceGroupId = (source.structuredContent as { groupId: string })
+      .groupId;
+
+    const target = await client.callTool({
+      name: "create_group",
+      arguments: { name: "Target" },
+    });
+    expect(target.isError).not.toBe(true);
+    const targetGroupId = (target.structuredContent as { groupId: string })
+      .groupId;
+
+    const endpointIds: string[] = [];
+    for (const url of ["/api/move-one", "/api/move-two"]) {
+      const created = await client.callTool({
+        name: "create_endpoint",
+        arguments: { groupId: sourceGroupId, method: "GET", url },
+      });
+      expect(created.isError).not.toBe(true);
+      endpointIds.push(
+        (created.structuredContent as { endpointId: string }).endpointId,
+      );
+    }
+
+    const moved = await client.callTool({
+      name: "move_endpoints",
+      arguments: {
+        sourceGroupId,
+        endpointIds,
+        targetGroupId,
+      },
+    });
+    expect(moved.isError).not.toBe(true);
+    const moveResult = moved.structuredContent as {
+      moved: EndpointPayload[];
+      duplicates: { method: string; url: string }[];
+      missingVariables: string[];
+    };
+    expect(moveResult.moved.map((endpoint) => endpoint.id)).toEqual(
+      endpointIds,
+    );
+    expect(moveResult.duplicates).toEqual([]);
+    expect(moveResult.missingVariables).toEqual([]);
+
+    const sourceAfter = await client.callTool({
+      name: "get_group",
+      arguments: { groupId: sourceGroupId },
+    });
+    expect(sourceAfter.isError).not.toBe(true);
+    const sourceGroup = sourceAfter.structuredContent as {
+      group: GroupPayload & { endpoints: EndpointPayload[] };
+    };
+    expect(sourceGroup.group.endpointCount).toBe(0);
+    expect(sourceGroup.group.endpoints).toEqual([]);
+
+    const targetAfter = await client.callTool({
+      name: "get_group",
+      arguments: { groupId: targetGroupId },
+    });
+    expect(targetAfter.isError).not.toBe(true);
+    const targetGroup = targetAfter.structuredContent as {
+      group: GroupPayload & { endpoints: EndpointPayload[] };
+    };
+    expect(targetGroup.group.endpointCount).toBe(2);
+    expect(
+      targetGroup.group.endpoints.map((endpoint) => ({
+        id: endpoint.id,
+        url: endpoint.url,
+        variantCount: endpoint.variantCount,
+      })),
+    ).toEqual([
+      { id: endpointIds[0], url: "/api/move-one", variantCount: 1 },
+      { id: endpointIds[1], url: "/api/move-two", variantCount: 1 },
+    ]);
+
+    const unknown = await client.callTool({
+      name: "move_endpoints",
+      arguments: {
+        sourceGroupId,
+        endpointIds: ["missing-endpoint"],
+        targetGroupId,
+      },
+    });
+    expect(unknown.isError).toBe(true);
+    expect(unknown.content?.[0]).toMatchObject({
+      type: "text",
+      text: expect.stringContaining("missing-endpoint"),
+    });
+
+    const untouched = await client.callTool({
+      name: "get_group",
+      arguments: { groupId: targetGroupId },
+    });
+    expect(untouched.isError).not.toBe(true);
+    expect(
+      (untouched.structuredContent as { group: GroupPayload }).group
+        .endpointCount,
+    ).toBe(2);
+  } finally {
+    await client.close();
+    await server.stop();
+  }
+});
