@@ -267,6 +267,86 @@ To try it without your own app, run `pnpm fixture` and open
 port) without asking; other sites ask for permission when you add them to a
 group.
 
+## Architecture
+
+Hammock intercepts page requests in the tab, compiles mocks in the extension, and lets a local MCP server expose them to AI agents.
+
+```mermaid
+flowchart LR
+  subgraph page["Web page (tab)"]
+    app["App code<br/>fetch / XMLHttpRequest"]
+    interceptor["Interceptor<br/>MAIN world<br/>src/runtime/interceptor"]
+    bridge["Bridge<br/>ISOLATED world<br/>src/runtime/bridge"]
+  end
+
+  subgraph ext["Hammock extension"]
+    sw["Service worker<br/>src/entrypoints/background.ts<br/>script registration, hit counters, badge,<br/>request log, agent client src/runtime/agent"]
+    ui["Side panel / dashboard<br/>src/ui"]
+    core["Core<br/>src/core<br/>model, ops, compile, match/resolve,<br/>conditions, templating, importers"]
+    storage["Storage<br/>chrome.storage.local: hammock:state, hammock:hits, hammock:agent<br/>chrome.storage.session: tab hits, request log, agent status"]
+  end
+
+  subgraph local["Local machine"]
+    mcp["hammock-mcp<br/>127.0.0.1:17345<br/>/mcp HTTP or --stdio, /extension,<br/>confirmation store"]
+  end
+
+  agent["AI agent<br/>Claude Code, Codex, Cursor, ..."]
+  api["Real API server"]
+
+  app -->|"patched fetch / XHR"| interceptor
+  bridge -->|"ruleset via window.postMessage"| interceptor
+  interceptor -->|"hit / request events"| bridge
+  bridge -->|"hammock-tab port"| sw
+  bridge -->|"loadState + compileRuleset"| storage
+  storage -->|"onChanged: recompile and re-post"| bridge
+  ui -->|"core ops"| core
+  core -->|"state-repo"| storage
+  interceptor -->|"passthrough"| api
+  mcp <-->|"MCP tools over HTTP /mcp or stdio"| agent
+  sw <-->|"WebSocket /extension, extension dials out"| mcp
+  sw -->|"agent client: core ops"| core
+```
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant U as User
+  participant WA as Web app
+  participant I as Interceptor
+  participant B as Bridge
+  participant S as Storage
+  participant SW as Service worker
+  participant R as Real API
+
+  Note over B,S: page load at document_start
+  B->>S: loadState
+  B->>B: compileRuleset for location.href
+  B->>I: ruleset via window.postMessage
+  Note over I: Ready gate: requests before the first ruleset wait up to 1000 ms
+
+  U->>WA: user action
+  WA->>I: fetch or XMLHttpRequest
+  I->>I: resolveRequest: URL and method match, specificity, conditions to variant
+  alt mock variant
+    I->>I: wait delay, render templates, build response
+    I-->>WA: mocked Response
+  else passthrough variant or no match
+    I->>R: original fetch or XHR
+    R-->>I: real response
+    I-->>WA: response clone
+  else failure variant
+    I-->>WA: network error, timeout or abort
+  end
+  WA->>U: render result
+  I->>B: hit event
+  I->>B: request event
+  B->>SW: hammock-tab port
+  SW->>SW: counters, badge, request log
+  Note over B,S: UI or agent edits state, and chrome.storage.onChanged makes the bridge recompile and re-post the ruleset
+```
+
+Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+
 ## Limits
 
 Hammock intercepts the page's `fetch` and `XMLHttpRequest`. It does not see
