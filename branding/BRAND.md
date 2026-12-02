@@ -76,6 +76,8 @@ rounded square.
 | `promo-small.html` | Small promo tile, 440×280 |
 | `promo-marquee.html` | Marquee promo tile, 1400×560 |
 | `brand-preview.html` | Review sheet: icons on light/dark toolbars, both wordmarks |
+| `screenshot-frame.html` | 1280×800 frame: cobalt caption band over a UI capture |
+| `demo-state.ts` | Demo `HammockState` and hit counters seeded into the extension |
 
 `branding/store/` (rendered, upload to the Chrome Web Store):
 
@@ -84,7 +86,31 @@ rounded square.
 | `icon-128.png` | 128×128 | Same file as `public/icon/128.png`; transparency kept |
 | `promo-small-440x280.png` | 440×280 | RGB, no alpha |
 | `promo-marquee-1400x560.png` | 1400×560 | RGB, no alpha |
+| `screenshot-1-endpoints.png` | 1280×800 | Endpoints grouped per project, with variant chips |
+| `screenshot-2-response-editor.png` | 1280×800 | Endpoint variants and the JSON response editor |
+| `screenshot-3-conditions.png` | 1280×800 | Variant condition builder (body JSON, operators) |
+| `screenshot-4-request-log.png` | 1280×800 | Request log with "Mock this" on a real response |
+| `screenshot-5-import.png` | 1280×800 | Import dialog with OpenAPI selected |
 | `brand-preview.png` | 760×600 | Review sheet for PRs only, not a store asset |
+
+## Screenshots
+
+The five store screenshots are captured from the built extension, not drawn.
+`pnpm brand` builds `.output/chrome-mv3`, loads it with
+`--load-extension`, seeds `demo-state.ts` through the service worker, and
+drives `chrome-extension://<id>/dashboard.html` with the labels the E2E specs
+use. Screenshot 4 starts the fixture server on `http://localhost:4317` and
+sends requests to fill the log. Each capture is composed into
+`screenshot-frame.html`: a 72px cobalt caption band with the inverse wordmark
+on top and the full-bleed UI below, 1280×800 with no alpha channel.
+
+| File | Caption |
+| --- | --- |
+| `screenshot-1-endpoints.png` | Mock every endpoint of your API, grouped per project |
+| `screenshot-2-response-editor.png` | Several responses per endpoint. Switch in one click |
+| `screenshot-3-conditions.png` | Pick a response by body, query, headers and more |
+| `screenshot-4-request-log.png` | See every request. Turn any of them into a mock |
+| `screenshot-5-import.png` | Import OpenAPI, Postman, cURL or HAR, or let your AI agent manage mocks |
 
 `public/icon/{16,32,48,96,128}.png` are the icons WXT bundles into the
 extension; 16 and 32 come from `icon-small.svg`, the rest from `icon.svg`.
@@ -96,8 +122,10 @@ pnpm brand
 ```
 
 Renders every PNG from the sources with Playwright's bundled Chromium at
-`deviceScaleFactor: 1`. Sources are the single source of truth: edit the SVG
-or HTML and re-run, never retouch the outputs by hand.
+`deviceScaleFactor: 1`. Sources are the single source of truth: edit the SVG,
+HTML or demo state and re-run, never retouch the outputs by hand. The command
+builds the extension first, so the store screenshots always show the current
+UI.
 
 Playwright's Chromium must be installed once:
 

@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Hammock store screenshot</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        width: 1280px;
+        height: 800px;
+        background: #2b59c3;
+      }
+      body {
+        display: flex;
+        flex-direction: column;
+        color: #ffffff;
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto,
+          "Helvetica Neue", Arial, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      header {
+        flex: none;
+        display: flex;
+        align-items: center;
+        gap: 24px;
+        height: 72px;
+        padding: 0 40px;
+        background: #2b59c3;
+      }
+      h1 {
+        flex: 1;
+        min-width: 0;
+        margin: 0;
+        font-size: 22px;
+        line-height: 1.25;
+        font-weight: 500;
+        letter-spacing: -0.2px;
+      }
+      .wordmark {
+        display: block;
+        flex: none;
+        height: 28px;
+        width: auto;
+      }
+      .screen {
+        flex: 1;
+        min-height: 0;
+        background: #ffffff;
+      }
+      .screen img {
+        display: block;
+        width: 1280px;
+        height: 728px;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1 id="caption"></h1>
+      <img class="wordmark" src="wordmark-inverse.svg" alt="Hammock" />
+    </header>
+    <div class="screen"><img id="shot" alt="" /></div>
+    <script>
+      const params = new URLSearchParams(window.location.search);
+      document.getElementById("caption").textContent =
+        params.get("caption") ?? "";
+      document.getElementById("shot").src = params.get("src") ?? "";
+    </script>
+  </body>
+</html>
