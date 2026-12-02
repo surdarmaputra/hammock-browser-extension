@@ -1,5 +1,6 @@
 import fs from "node:fs/promises";
 import { createServer } from "node:http";
+import path from "node:path";
 
 import type { BrowserContext, Page, Worker } from "@playwright/test";
 
@@ -297,5 +298,54 @@ test("imports pasted JSON into an existing group with variant merge", async ({
   expect(target?.endpoints[1]).toMatchObject({
     method: "POST",
     url: "/orders",
+  });
+});
+
+test("imports a YAML OpenAPI file from the file picker", async ({
+  context,
+  extensionId,
+}) => {
+  await seed(context, seededState);
+
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${extensionId}/sidepanel.html`);
+
+  await page.getByRole("button", { name: "Group menu" }).click();
+  await page.getByRole("menuitem", { name: "Import" }).click();
+  const dialog = page.getByRole("dialog");
+
+  await dialog.getByRole("combobox", { name: "Import format" }).click();
+  await page.getByRole("option", { name: "OpenAPI / Swagger" }).click();
+
+  const fileInput = dialog.getByLabel("Import file");
+  await expect(fileInput).toHaveAttribute("accept", /\.yaml/);
+  await expect(fileInput).toHaveAttribute("accept", /\.yml/);
+
+  const yamlPath = test.info().outputPath("petstore.yml");
+  await fs.copyFile(
+    path.resolve("src/core/importers/__fixtures__/openapi/petstore-3.0.yaml"),
+    yamlPath,
+  );
+  await fileInput.setInputFiles(yamlPath);
+
+  await expect(
+    dialog.getByRole("checkbox", {
+      name: "Include GET {{baseUrl}}/pets/:petId",
+    }),
+  ).toBeChecked();
+  await expect(dialog.getByLabel("New group name")).toHaveValue("Pet Store");
+
+  await dialog.getByRole("button", { name: "Import", exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole("button", { name: "Group menu" })).toContainText(
+    "Pet Store",
+  );
+
+  const groups = await readGroups(page);
+  const imported = groups.find((entry) => entry.name === "Pet Store");
+  expect(imported?.endpoints).toHaveLength(1);
+  expect(imported?.endpoints[0]).toMatchObject({
+    method: "GET",
+    url: "{{baseUrl}}/pets/:petId",
   });
 });

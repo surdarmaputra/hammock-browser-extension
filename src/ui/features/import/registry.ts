@@ -13,6 +13,10 @@ export interface Importer {
   label: string;
   /** Where this importer accepts its text from. */
   sources: ImportSource[];
+  /** The `<input accept>` value for the file source. */
+  fileAccept: string;
+  /** Placeholder for the paste source. */
+  pastePlaceholder: string;
   parse(text: string): Promise<ImportResult>;
 }
 
@@ -25,30 +29,41 @@ export const importers: Partial<Record<ImporterId, Importer>> = {
     id: "hammock",
     label: "Hammock JSON",
     sources: ["file", "paste", "url"],
+    fileAccept: ".json,application/json",
+    pastePlaceholder: "Paste a Hammock JSON export",
     parse: parseHammock,
   },
   har: {
     id: "har",
     label: "HAR (DevTools)",
     sources: ["file", "paste", "url"],
+    fileAccept: ".har,.json,application/json",
+    pastePlaceholder: "Paste a HAR file",
     parse: parseHar,
   },
   curl: {
     id: "curl",
     label: "cURL",
     sources: ["paste"],
+    fileAccept: "",
+    pastePlaceholder: "Paste a cURL command",
     parse: parseCurl,
   },
   openapi: {
     id: "openapi",
     label: "OpenAPI / Swagger",
     sources: ["file", "paste", "url"],
+    fileAccept:
+      ".yaml,.yml,.json,application/yaml,application/x-yaml,text/yaml,application/json",
+    pastePlaceholder: "Paste an OpenAPI or Swagger definition (YAML or JSON)",
     parse: parseOpenApi,
   },
   postman: {
     id: "postman",
     label: "Postman Collection",
     sources: ["file", "paste", "url"],
+    fileAccept: ".json,application/json",
+    pastePlaceholder: "Paste a Postman collection",
     parse: parsePostman,
   },
 };

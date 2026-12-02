@@ -376,7 +376,7 @@ export function ImportDialog({ open, onOpenChange }: ImportDialogProps) {
           <div className="flex flex-col gap-1">
             <Input
               type="file"
-              accept=".json,application/json,text/plain"
+              accept={importer?.fileAccept}
               aria-label="Import file"
               disabled={busy}
               onChange={(event) => {
@@ -396,11 +396,7 @@ export function ImportDialog({ open, onOpenChange }: ImportDialogProps) {
           <div className="flex flex-col gap-2">
             <Textarea
               aria-label="Paste import text"
-              placeholder={
-                importer?.id === "curl"
-                  ? "Paste a cURL command"
-                  : "Paste a Hammock JSON export"
-              }
+              placeholder={importer?.pastePlaceholder}
               value={pasteText}
               disabled={busy}
               onChange={(event) => setPasteText(event.target.value)}
