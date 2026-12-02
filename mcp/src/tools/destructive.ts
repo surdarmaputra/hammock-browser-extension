@@ -5,6 +5,7 @@ import { agentMethods, type AgentParams } from "@/core/agent/methods";
 import type { VariableScope } from "@/core/ops/variables";
 import { BridgeError, type ExtensionBridge } from "../bridge";
 import { confirmationStore } from "../confirm";
+import { DestructiveToolResultSchema, type Preview } from "./output";
 import { toolError } from "./result";
 
 type DestructiveMethod =
@@ -13,27 +14,6 @@ type DestructiveMethod =
   | "delete_variant"
   | "delete_environment"
   | "delete_variable";
-
-type Preview =
-  | { kind: "group"; id: string; name: string; endpointCount: number }
-  | {
-      kind: "endpoint";
-      groupId: string;
-      id: string;
-      name: string;
-      method: string;
-      url: string;
-      variantCount: number;
-    }
-  | {
-      kind: "variant";
-      groupId: string;
-      endpointId: string;
-      id: string;
-      name: string;
-    }
-  | { kind: "environment"; groupId: string; id: string; name: string }
-  | { kind: "variable"; scope: VariableScope; key: string };
 
 const confirmationTokenField = z.string().optional();
 
@@ -217,6 +197,7 @@ export function registerDestructiveTools(
       inputSchema: agentMethods.delete_group.params.extend({
         confirmationToken: confirmationTokenField,
       }),
+      outputSchema: DestructiveToolResultSchema,
       annotations,
     },
     async (args) => {
@@ -245,6 +226,7 @@ export function registerDestructiveTools(
       inputSchema: agentMethods.delete_endpoint.params.extend({
         confirmationToken: confirmationTokenField,
       }),
+      outputSchema: DestructiveToolResultSchema,
       annotations,
     },
     async (args) => {
@@ -273,6 +255,7 @@ export function registerDestructiveTools(
       inputSchema: agentMethods.delete_variant.params.extend({
         confirmationToken: confirmationTokenField,
       }),
+      outputSchema: DestructiveToolResultSchema,
       annotations,
     },
     async (args) => {
@@ -301,6 +284,7 @@ export function registerDestructiveTools(
       inputSchema: agentMethods.delete_environment.params.extend({
         confirmationToken: confirmationTokenField,
       }),
+      outputSchema: DestructiveToolResultSchema,
       annotations,
     },
     async (args) => {
@@ -329,6 +313,7 @@ export function registerDestructiveTools(
       inputSchema: agentMethods.delete_variable.params.extend({
         confirmationToken: confirmationTokenField,
       }),
+      outputSchema: DestructiveToolResultSchema,
       annotations,
     },
     async (args) => {

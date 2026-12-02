@@ -769,8 +769,11 @@ answer `status` from `loadState()` and `chrome.runtime.getManifest().version`.
 Read tools never mutate state. Each tool name equals its extension method in
 `src/core/agent/methods.ts`; the tool `inputSchema` is the method's `params`
 schema, so one zod schema serves the MCP server and the bridge. All are
-annotated `readOnlyHint: true`. The pure projections live in
-`src/core/agent/views.ts`; handlers load `loadState()` and apply them.
+annotated `readOnlyHint: true`. Each tool also declares an `outputSchema` —
+the method's `result`, or `mcp/src/tools/output.ts` `StatusToolResultSchema`
+for `get_status` — so `tools/list` advertises the return type and the SDK
+validates successful `structuredContent` against it. The pure projections live
+in `src/core/agent/views.ts`; handlers load `loadState()` and apply them.
 
 - `list_groups` `{}` → `{ groups: GroupSummary[] }`.
 - `get_group` `{ groupId }` → `{ group: GroupSummary & { variables,
@@ -902,5 +905,8 @@ The MCP server enforces a two-step handshake before any delete method runs.
 Every delete tool takes the method's params plus
 `confirmationToken?: string`, has `inputSchema` derived from the same schema,
 and is annotated `destructiveHint: true, idempotentHint: false` (and
-`readOnlyHint: false`). Its description starts "Deletes … Requires the user's
-explicit confirmation." There is no bypass flag or environment variable.
+`readOnlyHint: false`). Each declares `DestructiveToolResultSchema` from
+`mcp/src/tools/output.ts` as its `outputSchema`, covering both the
+`confirmation_required` and `deleted` shapes. Its description starts "Deletes …
+Requires the user's explicit confirmation." There is no bypass flag or
+environment variable.
