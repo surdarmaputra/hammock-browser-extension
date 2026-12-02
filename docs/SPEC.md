@@ -56,20 +56,20 @@ visible to cookie conditions.
 
 ### 2.1 Stack
 
-| Concern             | Choice                                                                        |
-| ------------------- | ----------------------------------------------------------------------------- |
-| Package manager     | pnpm                                                                          |
-| Extension framework | WXT (Vite), `srcDir: "src"`                                                   |
-| UI                  | React 19, TypeScript strict, Tailwind CSS v4 with tokens from `DESIGN.md`     |
+| Concern | Choice |
+|---|---|
+| Package manager | pnpm |
+| Extension framework | WXT (Vite), `srcDir: "src"` |
+| UI | React 19, TypeScript strict, Tailwind CSS v4 with tokens from `DESIGN.md` |
 | Headless components | Radix UI primitives (`radix-ui`), styled in-repo. No shadcn/ui default theme. |
-| Icons               | `lucide-react`                                                                |
-| Code editor         | CodeMirror 6 (`@uiw/react-codemirror`, `@codemirror/lang-json`)               |
-| Validation          | `zod` v4                                                                      |
-| IDs                 | `nanoid`                                                                      |
-| UI state            | `zustand` store hydrated from storage (SPEC §2.5)                             |
-| Routing             | `wouter` with hash location                                                   |
-| Unit tests          | Vitest (+ `@testing-library/react` only for real UI behavior)                 |
-| E2E                 | Playwright with Chromium loading the built extension                          |
+| Icons | `lucide-react` |
+| Code editor | CodeMirror 6 (`@uiw/react-codemirror`, `@codemirror/lang-json`) |
+| Validation | `zod` v4 |
+| IDs | `nanoid` |
+| UI state | `zustand` store hydrated from storage (SPEC §2.5) |
+| Routing | `wouter` with hash location |
+| Unit tests | Vitest (+ `@testing-library/react` only for real UI behavior) |
+| E2E | Playwright with Chromium loading the built extension |
 
 ### 2.2 Runtime contexts
 
@@ -127,14 +127,15 @@ message has `source: "hammock"`. Receivers ignore events where
 
 ```ts
 type PageMessage =
-  | { source: "hammock"; type: "ruleset"; ruleset: CompiledRuleset } // bridge -> interceptor
-  | { source: "hammock"; type: "hit"; hit: HitEvent } // interceptor -> bridge
-  | { source: "hammock"; type: "request"; entry: RequestLogEntry } // interceptor -> bridge
-  | { source: "hammock"; type: "log-active"; active: boolean }; // bridge -> interceptor
+  | { source: "hammock"; type: "ruleset"; ruleset: CompiledRuleset }      // bridge -> interceptor
+  | { source: "hammock"; type: "hit"; hit: HitEvent }                      // interceptor -> bridge
+  | { source: "hammock"; type: "request"; entry: RequestLogEntry }         // interceptor -> bridge
+  | { source: "hammock"; type: "log-active"; active: boolean };            // bridge -> interceptor
 
 // bridge -> background over chrome.runtime.connect({ name: "hammock-tab" })
 type PortMessage =
-  { type: "hit"; hit: HitEvent } | { type: "request"; entry: RequestLogEntry };
+  | { type: "hit"; hit: HitEvent }
+  | { type: "request"; entry: RequestLogEntry };
 
 // background -> bridge over the same port
 type BackgroundPortMessage = { type: "log"; active: boolean };
@@ -145,14 +146,9 @@ type LogControlMessage =
   | { type: "hammock:log-clear"; tabId: number };
 
 interface HitEvent {
-  groupId: string;
-  endpointId: string;
-  variantId: string;
-  method: string;
-  url: string;
-  status: number | null; // null for failure variants
-  durationMs: number;
-  at: number; // epoch ms
+  groupId: string; endpointId: string; variantId: string;
+  method: string; url: string; status: number | null;   // null for failure variants
+  durationMs: number; at: number;                       // epoch ms
 }
 ```
 
@@ -160,15 +156,15 @@ interface HitEvent {
 
 ### 2.5 Storage layout
 
-| Area      | Key                         | Value                                          | Writer                  |
-| --------- | --------------------------- | ---------------------------------------------- | ----------------------- |
-| `local`   | `hammock:state`             | `HammockState` (SPEC §3)                       | UI via `updateState`    |
-| `local`   | `hammock:hits`              | `HitTotals` (SPEC §8.1)                        | background              |
-| `session` | `hammock:tab-hits:<tabId>`  | `HitTotals` for that tab since last navigation | background              |
-| `session` | `hammock:log:<tabId>`       | `RequestLogEntry[]`, newest last, max 200      | background              |
-| `session` | `hammock:ui:selected-group` | selected group id                              | UI                      |
-| `local`   | `hammock:agent`             | `AgentSettings` (SPEC §12.3)                   | UI                      |
-| `session` | `hammock:agent:status`      | `AgentStatus` (SPEC §12.3)                     | background agent client |
+| Area | Key | Value | Writer |
+|---|---|---|---|
+| `local` | `hammock:state` | `HammockState` (SPEC §3) | UI via `updateState` |
+| `local` | `hammock:hits` | `HitTotals` (SPEC §8.1) | background |
+| `session` | `hammock:tab-hits:<tabId>` | `HitTotals` for that tab since last navigation | background |
+| `session` | `hammock:log:<tabId>` | `RequestLogEntry[]`, newest last, max 200 | background |
+| `session` | `hammock:ui:selected-group` | selected group id | UI |
+| `local` | `hammock:agent` | `AgentSettings` (SPEC §12.3) | UI |
+| `session` | `hammock:agent:status` | `AgentStatus` (SPEC §12.3) | background agent client |
 
 `src/storage/state-repo.ts` exports:
 
@@ -185,8 +181,7 @@ Every type has a matching zod schema (`HammockStateSchema`, ...). Types are
 `z.infer` of the schemas. IDs are `nanoid()` strings.
 
 ```ts
-type HttpMethod =
-  "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD" | "OPTIONS";
+type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD" | "OPTIONS";
 
 interface HammockState {
   schemaVersion: 1;
@@ -195,77 +190,52 @@ interface HammockState {
   groups: Group[];
 }
 
-interface Variable {
-  id: string;
-  key: string;
-  value: string;
-  enabled: boolean;
-}
+interface Variable { id: string; key: string; value: string; enabled: boolean }
 
 interface Group {
   id: string;
   name: string;
   enabled: boolean;
-  sites: string[]; // Chrome match patterns, e.g. "http://localhost/*", "https://staging.acme.dev/*"
+  sites: string[];                  // Chrome match patterns, e.g. "http://localhost/*", "https://staging.acme.dev/*"
   variables: Variable[];
   environments: Environment[];
   activeEnvironmentId: string | null;
-  endpoints: Endpoint[]; // array order breaks specificity ties (SPEC §4.3)
+  endpoints: Endpoint[];            // array order breaks specificity ties (SPEC §4.3)
   createdAt: number;
   updatedAt: number;
 }
 
-interface Environment {
-  id: string;
-  name: string;
-  variables: Variable[];
-}
+interface Environment { id: string; name: string; variables: Variable[] }
 
 interface Endpoint {
   id: string;
-  name: string; // optional label, "" allowed
+  name: string;                     // optional label, "" allowed
   enabled: boolean;
   method: HttpMethod | "ANY";
-  url: string; // pattern, SPEC §4.1
+  url: string;                      // pattern, SPEC §4.1
   urlMatch: "path" | "regex";
-  tags: string[]; // Postman folders / OpenAPI tags
+  tags: string[];                   // Postman folders / OpenAPI tags
   selection: "active" | "sequence" | "random";
-  activeVariantId: string; // must reference a variant in `variants`
-  variants: Variant[]; // at least one
+  activeVariantId: string;          // must reference a variant in `variants`
+  variants: Variant[];              // at least one
 }
 
 interface Variant {
   id: string;
   name: string;
-  conditions: ConditionGroup | null; // SPEC §6
+  conditions: ConditionGroup | null;   // SPEC §6
   response: VariantResponse;
 }
 
 type VariantResponse =
-  | {
-      kind: "mock";
-      status: number;
-      statusText: string;
-      headers: Header[];
-      body: Body;
-      delay: Delay;
-    }
+  | { kind: "mock"; status: number; statusText: string; headers: Header[]; body: Body; delay: Delay }
   | { kind: "passthrough"; delay: Delay }
-  | {
-      kind: "failure";
-      failure: "network-error" | "timeout" | "abort";
-      delay: Delay;
-    };
+  | { kind: "failure"; failure: "network-error" | "timeout" | "abort"; delay: Delay };
 
-interface Header {
-  id: string;
-  key: string;
-  value: string;
-  enabled: boolean;
-}
+interface Header { id: string; key: string; value: string; enabled: boolean }
 
 type Body =
-  | { type: "json" | "text" | "html" | "xml"; content: string } // content may contain {{templates}}
+  | { type: "json" | "text" | "html" | "xml"; content: string }   // content may contain {{templates}}
   | { type: "binary"; base64: string; mimeType: string; fileName: string }
   | { type: "empty" };
 
@@ -451,43 +421,16 @@ templated per request.
 ### 6.1 Shape
 
 ```ts
-interface ConditionGroup {
-  id: string;
-  op: "and" | "or";
-  items: Array<Condition | ConditionGroup>;
-}
+interface ConditionGroup { id: string; op: "and" | "or"; items: Array<Condition | ConditionGroup> }
 
 interface Condition {
   id: string;
-  source:
-    | "method"
-    | "path-param"
-    | "query"
-    | "header"
-    | "cookie"
-    | "body-json"
-    | "body-form"
-    | "body-text"
-    | "hit-count";
-  key: string; // param/query/header/cookie/form name, JSON path for body-json; "" for method, body-text, hit-count
-  operator:
-    | "equals"
-    | "not-equals"
-    | "contains"
-    | "not-contains"
-    | "starts-with"
-    | "ends-with"
-    | "regex"
-    | "exists"
-    | "not-exists"
-    | "gt"
-    | "gte"
-    | "lt"
-    | "lte"
-    | "in"
-    | "json-schema";
-  value: string; // templated with variables before comparison; "in" = comma-separated list; json-schema = JSON text
-  caseSensitive: boolean; // string operators only
+  source: "method" | "path-param" | "query" | "header" | "cookie" | "body-json" | "body-form" | "body-text" | "hit-count";
+  key: string;                // param/query/header/cookie/form name, JSON path for body-json; "" for method, body-text, hit-count
+  operator: "equals" | "not-equals" | "contains" | "not-contains" | "starts-with" | "ends-with"
+          | "regex" | "exists" | "not-exists" | "gt" | "gte" | "lt" | "lte" | "in" | "json-schema";
+  value: string;              // templated with variables before comparison; "in" = comma-separated list; json-schema = JSON text
+  caseSensitive: boolean;     // string operators only
 }
 ```
 
@@ -558,10 +501,7 @@ After that they pass through and a single `console.warn` explains why.
 
 ```ts
 interface HitTotals {
-  endpoints: Record<
-    string,
-    { count: number; lastHitAt: number; variants: Record<string, number> }
-  >;
+  endpoints: Record<string, { count: number; lastHitAt: number; variants: Record<string, number> }>;
 }
 ```
 
@@ -595,19 +535,12 @@ Request log (`session:hammock:log:<tabId>`, newest last, max 200):
 
 ```ts
 interface RequestLogEntry {
-  id: string;
-  at: number;
-  method: string;
-  url: string;
-  requestHeaders: Record<string, string>;
-  requestBody: string | null; // text bodies only, truncated to 64 KB
+  id: string; at: number; method: string; url: string;
+  requestHeaders: Record<string, string>; requestBody: string | null;     // text bodies only, truncated to 64 KB
   outcome: "mocked" | "passthrough" | "unmatched";
-  groupId: string | null;
-  endpointId: string | null;
-  variantId: string | null;
-  status: number | null;
-  responseHeaders: Record<string, string>;
-  responseBody: string | null; // text bodies only, truncated to 1 MB
+  groupId: string | null; endpointId: string | null; variantId: string | null;
+  status: number | null; responseHeaders: Record<string, string>;
+  responseBody: string | null;                                             // text bodies only, truncated to 1 MB
   durationMs: number;
 }
 ```
@@ -636,11 +569,11 @@ Every importer is a pure function returning:
 
 ```ts
 interface ImportResult {
-  groupName: string; // suggested
+  groupName: string;                  // suggested
   endpoints: Endpoint[];
   environments: Environment[];
-  variables: Variable[]; // group scope
-  warnings: string[]; // human readable, shown in the preview
+  variables: Variable[];              // group scope
+  warnings: string[];                 // human readable, shown in the preview
 }
 ```
 
@@ -650,13 +583,13 @@ existing one. An endpoint conflicts when the target group has the same method
 and URL; per conflict the user picks `merge` (append variants, skip same-name
 ones), `replace` or `skip`.
 
-| Importer     | Input                                                                      | Mapping                                                                                                                                                                                                                                                                                                                                                                                          |
-| ------------ | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `curl.ts`    | pasted text (bash "Copy as cURL" from Chrome/Firefox, multi-line with `\`) | `-X`, `-H`, `-d`/`--data`/`--data-raw`/`--data-binary`/`--data-urlencode`, `-G`, `-u`, `-b`, `--url`, `--compressed` ignored. Origin becomes `{{baseUrl}}` with an environment holding it. Request body suggests a `body-json` condition (off by default). One variant `200 OK` with empty JSON body.                                                                                            |
-| `postman.ts` | Collection v2.1 JSON; Environment JSON                                     | Folders -> `tags`. Requests -> endpoints (`:var` path segments kept, `{{var}}` kept). Saved examples (`item.response[]`) -> variants (name, code, headers, body, body type from `_postman_previewlanguage` or content-type). Requests without examples get one `200` variant. Collection `variable[]` -> group variables. Environment file -> one environment.                                   |
-| `openapi.ts` | OpenAPI 3.0/3.1 or Swagger 2.0, JSON or YAML, file or URL                  | Parse with `yaml`, upgrade and dereference with `@scalar/openapi-parser`. Each operation -> endpoint (`{id}` -> `:id`, name = `summary` or `operationId`, tags kept). Each response code x named example -> variant; no example -> body from schema via `openapi-sampler`; `default` response -> `500`. `servers[]` -> environments with `baseUrl` (server variables substituted with defaults). |
-| `har.ts`     | HAR 1.2 JSON                                                               | XHR/fetch entries (`_resourceType` xhr/fetch, or JSON/text content type) -> endpoints grouped by method + path; each distinct status/body -> variant.                                                                                                                                                                                                                                            |
-| `hammock.ts` | `{ format: "hammock", version: 1, exportedAt, groups: Group[] }`           | Validated with zod; IDs regenerated on import to avoid clashes. Export writes the same shape for the selected groups.                                                                                                                                                                                                                                                                            |
+| Importer | Input | Mapping |
+|---|---|---|
+| `curl.ts` | pasted text (bash "Copy as cURL" from Chrome/Firefox, multi-line with `\`) | `-X`, `-H`, `-d`/`--data`/`--data-raw`/`--data-binary`/`--data-urlencode`, `-G`, `-u`, `-b`, `--url`, `--compressed` ignored. Origin becomes `{{baseUrl}}` with an environment holding it. Request body suggests a `body-json` condition (off by default). One variant `200 OK` with empty JSON body. |
+| `postman.ts` | Collection v2.1 JSON; Environment JSON | Folders -> `tags`. Requests -> endpoints (`:var` path segments kept, `{{var}}` kept). Saved examples (`item.response[]`) -> variants (name, code, headers, body, body type from `_postman_previewlanguage` or content-type). Requests without examples get one `200` variant. Collection `variable[]` -> group variables. Environment file -> one environment. |
+| `openapi.ts` | OpenAPI 3.0/3.1 or Swagger 2.0, JSON or YAML, file or URL | Parse with `yaml`, upgrade and dereference with `@scalar/openapi-parser`. Each operation -> endpoint (`{id}` -> `:id`, name = `summary` or `operationId`, tags kept). Each response code x named example -> variant; no example -> body from schema via `openapi-sampler`; `default` response -> `500`. `servers[]` -> environments with `baseUrl` (server variables substituted with defaults). |
+| `har.ts` | HAR 1.2 JSON | XHR/fetch entries (`_resourceType` xhr/fetch, or JSON/text content type) -> endpoints grouped by method + path; each distinct status/body -> variant. |
+| `hammock.ts` | `{ format: "hammock", version: 1, exportedAt, groups: Group[] }` | Validated with zod; IDs regenerated on import to avoid clashes. Export writes the same shape for the selected groups. |
 
 The file picker accepts the format each importer declares: `.json` for
 Hammock and Postman, `.har`/`.json` for HAR, and `.yaml`/`.yml`/`.json` for
@@ -805,6 +738,7 @@ Rules:
 - Error codes: `not_found`, `invalid`, `unknown_method`, `internal`,
   `not_connected`, `timeout`.
 
+
 ### 12.3 Extension client
 
 The service worker is the WebSocket client; it dials
@@ -818,7 +752,7 @@ as `{ enabled: boolean; port: number }`; agent access is off by default.
   (`chrome.storage.session`), then `connected` once the socket opens. `off`
   is written when the user disables access. Status is
   `{ state: "off" | "connecting" | "connected"; port: number;
-updatedAt: number; error?: string }` for the UI.
+  updatedAt: number; error?: string }` for the UI.
 - On open, send `hello` with `AGENT_PROTOCOL_VERSION` and the manifest
   version; then send `ping` every 20 s while the socket is open. WebSocket
   activity keeps the MV3 worker alive (Chrome 116+).
@@ -855,7 +789,7 @@ in `src/core/agent/views.ts`; handlers load `loadState()` and apply them.
 
 - `list_groups` `{}` → `{ groups: GroupSummary[] }`.
 - `get_group` `{ groupId }` → `{ group: GroupSummary & { variables,
-environments, endpoints: EndpointSummary[] } }`.
+  environments, endpoints: EndpointSummary[] } }`.
 - `get_endpoint` `{ groupId, endpointId }` → `{ endpoint: Endpoint }`, the
   stored shape: match fields plus every variant with its `conditions` and
   `response`.
@@ -865,25 +799,15 @@ environments, endpoints: EndpointSummary[] } }`.
 
 ```ts
 type GroupSummary = {
-  id: string;
-  name: string;
-  enabled: boolean;
-  sites: string[];
+  id: string; name: string; enabled: boolean; sites: string[];
   activeEnvironment: { id: string; name: string } | null;
-  endpointCount: number;
-  enabledEndpointCount: number;
+  endpointCount: number; enabledEndpointCount: number;
 };
 type EndpointSummary = {
-  id: string;
-  name: string;
-  enabled: boolean;
-  method: EndpointMethod;
-  url: string;
-  urlMatch: "path" | "regex";
-  selection: "active" | "sequence" | "random";
-  tags: string[];
-  activeVariant: { id: string; name: string };
-  variantCount: number;
+  id: string; name: string; enabled: boolean; method: EndpointMethod;
+  url: string; urlMatch: "path" | "regex";
+  selection: "active" | "sequence" | "random"; tags: string[];
+  activeVariant: { id: string; name: string }; variantCount: number;
 };
 ```
 
@@ -901,20 +825,20 @@ not need a second read. A zod failure from `updateState` maps to `invalid`;
 `OpError` keeps `not_found` or `invalid`. All are annotated
 `readOnlyHint: false, destructiveHint: false`. Delete tools are specified in §12.5.
 
-| Tool                     | Params                                                                        | Result                                       |
-| ------------------------ | ----------------------------------------------------------------------------- | -------------------------------------------- |
-| `set_enabled`            | `{ target, enabled }`                                                         | `{ enabled, group?, endpoint? }`             |
-| `create_group`           | `{ name, sites? }`                                                            | `{ groupId, sitesNeedingPermission, group }` |
-| `update_group`           | `{ groupId, name?, addSites?, removeSites? }`                                 | `{ sitesNeedingPermission, group }`          |
-| `create_endpoint`        | `{ groupId, name?, method, url, urlMatch?, response? }`                       | `{ endpointId, variantId, endpoint }`        |
-| `update_endpoint`        | `{ groupId, endpointId, name?, method?, url?, urlMatch?, selection?, tags? }` | `{ endpoint }`                               |
-| `create_variant`         | `{ groupId, endpointId, name, conditions?, response?, activate? }`            | `{ variantId, endpoint }`                    |
-| `update_variant`         | `{ groupId, endpointId, variantId, name?, conditions?, response? }`           | `{ variantId, endpoint }`                    |
-| `set_active_variant`     | `{ groupId, endpointId, variantId }`                                          | `{ endpoint }`                               |
-| `create_environment`     | `{ groupId, name, baseUrl? }`                                                 | `{ environmentId, group }`                   |
-| `update_environment`     | `{ groupId, environmentId, name?, baseUrl? }`                                 | `{ environmentId, group }`                   |
-| `set_active_environment` | `{ groupId, environmentId }`                                                  | `{ group }`                                  |
-| `set_variable`           | `{ scope, key, value, enabled? }`                                             | `{ variable, group? }`                       |
+| Tool | Params | Result |
+|---|---|---|
+| `set_enabled` | `{ target, enabled }` | `{ enabled, group?, endpoint? }` |
+| `create_group` | `{ name, sites? }` | `{ groupId, sitesNeedingPermission, group }` |
+| `update_group` | `{ groupId, name?, addSites?, removeSites? }` | `{ sitesNeedingPermission, group }` |
+| `create_endpoint` | `{ groupId, name?, method, url, urlMatch?, response? }` | `{ endpointId, variantId, endpoint }` |
+| `update_endpoint` | `{ groupId, endpointId, name?, method?, url?, urlMatch?, selection?, tags? }` | `{ endpoint }` |
+| `create_variant` | `{ groupId, endpointId, name, conditions?, response?, activate? }` | `{ variantId, endpoint }` |
+| `update_variant` | `{ groupId, endpointId, variantId, name?, conditions?, response? }` | `{ variantId, endpoint }` |
+| `set_active_variant` | `{ groupId, endpointId, variantId }` | `{ endpoint }` |
+| `create_environment` | `{ groupId, name, baseUrl? }` | `{ environmentId, group }` |
+| `update_environment` | `{ groupId, environmentId, name?, baseUrl? }` | `{ environmentId, group }` |
+| `set_active_environment` | `{ groupId, environmentId }` | `{ group }` |
+| `set_variable` | `{ scope, key, value, enabled? }` | `{ variable, group? }` |
 
 `target` is `{ kind: "global" }`, `{ kind: "group", groupId }` or
 `{ kind: "endpoint", groupId, endpointId }`. `scope` is the
@@ -944,20 +868,11 @@ type ConditionGroupInput = {
   items: (ConditionInput | ConditionGroupInput)[];
 };
 type VariantResponseInput =
-  | {
-      kind: "mock";
-      status?: number;
-      statusText?: string;
-      headers?: HeaderInput[];
-      body?: Body;
-      delay?: Delay;
-    }
+  | { kind: "mock"; status?: number; statusText?: string;
+      headers?: HeaderInput[]; body?: Body; delay?: Delay }
   | { kind: "passthrough"; delay?: Delay }
-  | {
-      kind: "failure";
-      failure: "network-error" | "timeout" | "abort";
-      delay?: Delay;
-    };
+  | { kind: "failure"; failure: "network-error" | "timeout" | "abort";
+      delay?: Delay };
 ```
 
 `update_variant` replaces only the parts it is given, via `patchVariant`;
@@ -989,7 +904,7 @@ The MCP server enforces a two-step handshake before any delete method runs.
   URL and variant count, and the group or endpoint read for a variant,
   environment or variable name. Then it returns
   `{ status: "confirmation_required", action, preview, confirmationToken,
-expiresAt }`. The text is: "Nothing was deleted. Show the user: <preview>.
+  expiresAt }`. The text is: "Nothing was deleted. Show the user: <preview>.
   Ask them to confirm. Only if they explicitly agree, call <tool> again with
   the same arguments and confirmationToken." A rejected token appends "The
   previous token was invalid or expired."

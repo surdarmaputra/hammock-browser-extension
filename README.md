@@ -144,30 +144,30 @@ at a time and still takes the port for its extension bridge, so stop
 
 ### Tools
 
-| Kind   | Tool                     | What it does                                                                            |
-| ------ | ------------------------ | --------------------------------------------------------------------------------------- |
-| read   | `get_status`             | Connection state, extension version, enabled flag, group and endpoint counts.           |
-| read   | `list_groups`            | Groups with id, name, sites, active environment and endpoint counts.                    |
-| read   | `get_group`              | One group's variables, environments and endpoint summaries.                             |
-| read   | `get_endpoint`           | One endpoint's URL match, selection and every variant with its conditions and response. |
-| read   | `find_endpoints`         | Search endpoints by name or URL substring, method, group or enabled state.              |
-| write  | `set_enabled`            | Turn Hammock, a group or an endpoint on or off.                                         |
-| write  | `create_group`           | Add a group scoped to sites.                                                            |
-| write  | `update_group`           | Rename a group, add or remove its sites.                                                |
-| write  | `create_endpoint`        | Add an endpoint with an optional first response.                                        |
-| write  | `update_endpoint`        | Change an endpoint's name, method, URL, URL matching, selection or tags.                |
-| write  | `create_variant`         | Add a variant with conditions and/or a response.                                        |
-| write  | `update_variant`         | Replace a variant's name, conditions or response.                                       |
-| write  | `set_active_variant`     | Choose the fallback variant that active selection uses.                                 |
-| write  | `create_environment`     | Add an environment and make it active.                                                  |
-| write  | `update_environment`     | Rename an environment or change its `baseUrl`.                                          |
-| write  | `set_active_environment` | Switch a group's active environment.                                                    |
-| write  | `set_variable`           | Create or update a global, group or environment variable.                               |
-| delete | `delete_group`           | Remove a group with its endpoints, variants, environments and variables.                |
-| delete | `delete_endpoint`        | Remove an endpoint and its variants.                                                    |
-| delete | `delete_variant`         | Remove one variant.                                                                     |
-| delete | `delete_environment`     | Remove an environment and its variables.                                                |
-| delete | `delete_variable`        | Remove a variable from its scope.                                                       |
+| Kind | Tool | What it does |
+|---|---|---|
+| read | `get_status` | Connection state, extension version, enabled flag, group and endpoint counts. |
+| read | `list_groups` | Groups with id, name, sites, active environment and endpoint counts. |
+| read | `get_group` | One group's variables, environments and endpoint summaries. |
+| read | `get_endpoint` | One endpoint's URL match, selection and every variant with its conditions and response. |
+| read | `find_endpoints` | Search endpoints by name or URL substring, method, group or enabled state. |
+| write | `set_enabled` | Turn Hammock, a group or an endpoint on or off. |
+| write | `create_group` | Add a group scoped to sites. |
+| write | `update_group` | Rename a group, add or remove its sites. |
+| write | `create_endpoint` | Add an endpoint with an optional first response. |
+| write | `update_endpoint` | Change an endpoint's name, method, URL, URL matching, selection or tags. |
+| write | `create_variant` | Add a variant with conditions and/or a response. |
+| write | `update_variant` | Replace a variant's name, conditions or response. |
+| write | `set_active_variant` | Choose the fallback variant that active selection uses. |
+| write | `create_environment` | Add an environment and make it active. |
+| write | `update_environment` | Rename an environment or change its `baseUrl`. |
+| write | `set_active_environment` | Switch a group's active environment. |
+| write | `set_variable` | Create or update a global, group or environment variable. |
+| delete | `delete_group` | Remove a group with its endpoints, variants, environments and variables. |
+| delete | `delete_endpoint` | Remove an endpoint and its variants. |
+| delete | `delete_variant` | Remove one variant. |
+| delete | `delete_environment` | Remove an environment and its variables. |
+| delete | `delete_variable` | Remove a variable from its scope. |
 
 ### Tool reference
 
@@ -180,7 +180,7 @@ them as JSON Schema from `tools/list`.
 
 ```ts
 type EndpointMethod =
-  "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD" | "OPTIONS" | "ANY";
+  | "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD" | "OPTIONS" | "ANY";
 
 type SetEnabledTarget =
   | { kind: "global" }
@@ -205,49 +205,30 @@ type Delay =
 type VariantResponseInput =
   | {
       kind: "mock";
-      status?: number; // 200
-      statusText?: string; // ""
+      status?: number;              // 200
+      statusText?: string;          // ""
       headers?: { key: string; value: string; enabled?: boolean /* true */ }[]; // []
-      body?: Body; // { type: "json", content: "{}" }
-      delay?: Delay; // { mode: "none" }
+      body?: Body;                  // { type: "json", content: "{}" }
+      delay?: Delay;                // { mode: "none" }
     }
   | { kind: "passthrough"; delay?: Delay /* { mode: "none" } */ }
   | {
       kind: "failure";
       failure: "network-error" | "timeout" | "abort";
-      delay?: Delay; // { mode: "none" }
+      delay?: Delay;                // { mode: "none" }
     };
 
 type ConditionInput = {
   source:
-    | "method"
-    | "path-param"
-    | "query"
-    | "header"
-    | "cookie"
-    | "body-json"
-    | "body-form"
-    | "body-text"
-    | "hit-count";
+    | "method" | "path-param" | "query" | "header" | "cookie"
+    | "body-json" | "body-form" | "body-text" | "hit-count";
   key: string;
   operator:
-    | "equals"
-    | "not-equals"
-    | "contains"
-    | "not-contains"
-    | "starts-with"
-    | "ends-with"
-    | "regex"
-    | "exists"
-    | "not-exists"
-    | "gt"
-    | "gte"
-    | "lt"
-    | "lte"
-    | "in"
-    | "json-schema";
+    | "equals" | "not-equals" | "contains" | "not-contains"
+    | "starts-with" | "ends-with" | "regex" | "exists" | "not-exists"
+    | "gt" | "gte" | "lt" | "lte" | "in" | "json-schema";
   value: string;
-  caseSensitive?: boolean; // false
+  caseSensitive?: boolean;          // false
 };
 
 type ConditionGroupInput = {
@@ -302,27 +283,18 @@ type Preview =
       url: string;
       variantCount: number;
     }
-  | {
-      kind: "variant";
-      groupId: string;
-      endpointId: string;
-      id: string;
-      name: string;
-    }
+  | { kind: "variant"; groupId: string; endpointId: string; id: string; name: string }
   | { kind: "environment"; groupId: string; id: string; name: string }
   | { kind: "variable"; scope: VariableScope; key: string };
 
 type DeleteToolResult = {
   status: "confirmation_required" | "deleted";
   action:
-    | "delete_group"
-    | "delete_endpoint"
-    | "delete_variant"
-    | "delete_environment"
-    | "delete_variable";
+    | "delete_group" | "delete_endpoint" | "delete_variant"
+    | "delete_environment" | "delete_variable";
   preview: Preview;
-  confirmationToken?: string; // present when status is confirmation_required
-  expiresAt?: string; // ISO timestamp, present with the token
+  confirmationToken?: string;       // present when status is confirmation_required
+  expiresAt?: string;               // ISO timestamp, present with the token
 };
 ```
 
