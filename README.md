@@ -2,6 +2,8 @@
 
 A browser extension for mocking REST API responses while you build a frontend.
 
+![Hammock mocks grouped per project, with variants and response counts](branding/store/screenshot-1-endpoints.png)
+
 - Group mocks per project, scoped to the sites they run on.
 - Switch environments (and their `baseUrl`) in one place.
 - Give each endpoint several response variants and switch between them, or
