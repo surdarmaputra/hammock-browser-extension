@@ -140,6 +140,20 @@ export const agentMethods = {
     }),
     result: z.object({ endpoint: EndpointSummarySchema }),
   },
+  move_endpoints: {
+    params: z.object({
+      sourceGroupId: z.string(),
+      endpointIds: z.array(z.string()).min(1),
+      targetGroupId: z.string(),
+    }),
+    result: z.object({
+      moved: z.array(EndpointSummarySchema),
+      duplicates: z.array(
+        z.object({ method: EndpointMethodSchema, url: z.string() }),
+      ),
+      missingVariables: z.array(z.string()),
+    }),
+  },
   create_variant: {
     params: z.object({
       groupId: z.string(),

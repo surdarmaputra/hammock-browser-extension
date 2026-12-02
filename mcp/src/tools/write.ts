@@ -118,6 +118,27 @@ export function registerWriteTools(
   );
 
   server.registerTool(
+    "move_endpoints",
+    {
+      title: "Move Hammock endpoints to another group",
+      description: [
+        "Move endpoints from one group to another in one action. Moved endpoints keep their ids, variants and hit counts, and are appended to the end of the target group.",
+        "duplicates lists moved endpoints whose method, url and urlMatch already exist in the target: the existing target endpoint keeps matching first. missingVariables lists variables the target scopes do not define; tell the user about both.",
+      ].join("\n"),
+      inputSchema: agentMethods.move_endpoints.params,
+      outputSchema: agentMethods.move_endpoints.result,
+      annotations: WRITE_ANNOTATIONS,
+    },
+    async (args) => {
+      try {
+        return toolResult(await bridge.call("move_endpoints", args));
+      } catch (error) {
+        return toolError(error);
+      }
+    },
+  );
+
+  server.registerTool(
     "create_variant",
     {
       title: "Create a Hammock variant",

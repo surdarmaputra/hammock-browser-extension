@@ -156,6 +156,7 @@ at a time and still takes the port for its extension bridge, so stop
 | write | `update_group` | Rename a group, add or remove its sites. |
 | write | `create_endpoint` | Add an endpoint with an optional first response. |
 | write | `update_endpoint` | Change an endpoint's name, method, URL, URL matching, selection or tags. |
+| write | `move_endpoints` | Move endpoints to another group in one call, reporting duplicates and undefined variables. |
 | write | `create_variant` | Add a variant with conditions and/or a response. |
 | write | `update_variant` | Replace a variant's name, conditions or response. |
 | write | `set_active_variant` | Choose the fallback variant that active selection uses. |
@@ -376,6 +377,16 @@ update_endpoint(args: {
   selection?: "active" | "sequence" | "random";
   tags?: string[];
 }): { endpoint: EndpointSummary }
+
+move_endpoints(args: {
+  sourceGroupId: string;
+  endpointIds: string[];
+  targetGroupId: string;
+}): {
+  moved: EndpointSummary[];
+  duplicates: { method: string; url: string }[];
+  missingVariables: string[];
+}
 
 create_variant(args: {
   groupId: string;

@@ -832,6 +832,7 @@ not need a second read. A zod failure from `updateState` maps to `invalid`;
 | `update_group` | `{ groupId, name?, addSites?, removeSites? }` | `{ sitesNeedingPermission, group }` |
 | `create_endpoint` | `{ groupId, name?, method, url, urlMatch?, response? }` | `{ endpointId, variantId, endpoint }` |
 | `update_endpoint` | `{ groupId, endpointId, name?, method?, url?, urlMatch?, selection?, tags? }` | `{ endpoint }` |
+| `move_endpoints` | `{ sourceGroupId, endpointIds, targetGroupId }` | `{ moved, duplicates, missingVariables }` |
 | `create_variant` | `{ groupId, endpointId, name, conditions?, response?, activate? }` | `{ variantId, endpoint }` |
 | `update_variant` | `{ groupId, endpointId, variantId, name?, conditions?, response? }` | `{ variantId, endpoint }` |
 | `set_active_variant` | `{ groupId, endpointId, variantId }` | `{ endpoint }` |
@@ -879,6 +880,14 @@ type VariantResponseInput =
 `conditions: null` makes the variant an unconditional fallback. Conditional
 variants still win when their conditions match (SPEC §4.5), so
 `set_active_variant` only changes the fallback used by `active` selection.
+
+`move_endpoints` moves endpoints between two different groups in one write.
+Ids, variants and hit counters are preserved, and the moved endpoints are
+appended to the end of the target group, where array order breaks specificity
+ties (§4.3); the check runs before any write. `duplicates` lists moved
+endpoints whose method, url and urlMatch already exist in the target — the
+existing target endpoint keeps matching first — and `missingVariables` lists
+the `{{key}}` placeholders the target scopes do not define, sorted.
 
 ### 12.5 Tools: delete and confirmation
 
