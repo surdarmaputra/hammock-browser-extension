@@ -16,6 +16,10 @@ export interface EndpointRowProps {
   hitCount: number;
   /** True once the first counter read landed; suppress the initial flash. */
   hitFlashEnabled: boolean;
+  /** Show a checkbox so the row can join a bulk move. */
+  selectable?: boolean;
+  selected?: boolean;
+  onSelectedChange?: (selected: boolean) => void;
 }
 
 /** One endpoint per DESIGN "Endpoint row". */
@@ -25,6 +29,9 @@ export function EndpointRow({
   variables,
   hitCount,
   hitFlashEnabled,
+  selectable = false,
+  selected = false,
+  onSelectedChange,
 }: EndpointRowProps) {
   const label = endpoint.name || endpoint.url || "endpoint";
   const resolved = resolveUrlText(endpoint.url, endpoint.urlMatch, variables);
@@ -41,10 +48,22 @@ export function EndpointRow({
         style={flashStyle}
         className={cn(
           "group flex h-8 items-center gap-1 pr-1 hover:bg-surface-hover",
+          selected && "bg-surface-selected",
           !endpoint.enabled && "text-subtle-foreground",
         )}
       >
-        <div className="pl-2">
+        {selectable ? (
+          <div className="pl-2">
+            <input
+              type="checkbox"
+              className="size-3.5 shrink-0 accent-accent"
+              aria-label={`Select ${label}`}
+              checked={selected}
+              onChange={(event) => onSelectedChange?.(event.target.checked)}
+            />
+          </div>
+        ) : null}
+        <div className={selectable ? undefined : "pl-2"}>
           <Switch
             aria-label={`Enable ${label}`}
             checked={endpoint.enabled}

@@ -1,6 +1,7 @@
 import { nanoid } from "nanoid";
 
 import type { Endpoint, HammockState } from "../model";
+import { OpError } from "./errors";
 import { findEndpoint, findGroup } from "./locate";
 import { cloneVariant } from "./variants";
 
@@ -71,6 +72,45 @@ export function deleteEndpoint(
   const { group, index } = findEndpoint(draft, groupId, endpointId);
   group.endpoints.splice(index, 1);
   group.updatedAt = Date.now();
+}
+
+/**
+ * Move several endpoints to another group in one action. Moved endpoints keep
+ * their ids, variants and order, and land at the end of the target group
+ * (array order breaks specificity ties, SPEC §4.3).
+ */
+export function moveEndpoints(
+  draft: HammockState,
+  sourceGroupId: string,
+  endpointIds: string[],
+  targetGroupId: string,
+): Endpoint[] {
+  const source = findGroup(draft, sourceGroupId);
+  const target = findGroup(draft, targetGroupId);
+  if (source.id === target.id) {
+    throw new OpError("invalid", "source and target group are the same");
+  }
+  if (endpointIds.length === 0) {
+    throw new OpError("invalid", "select at least one endpoint to move");
+  }
+
+  const wanted = new Set(endpointIds);
+  const moved = source.endpoints.filter((endpoint) => wanted.has(endpoint.id));
+  if (moved.length !== wanted.size) {
+    const missing = endpointIds.find(
+      (id) => !source.endpoints.some((endpoint) => endpoint.id === id),
+    );
+    throw new OpError("not_found", `endpoint ${missing} not found`);
+  }
+
+  source.endpoints = source.endpoints.filter(
+    (endpoint) => !wanted.has(endpoint.id),
+  );
+  target.endpoints.push(...moved);
+  const now = Date.now();
+  source.updatedAt = now;
+  target.updatedAt = now;
+  return moved;
 }
 
 export function moveEndpoint(

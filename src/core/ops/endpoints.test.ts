@@ -7,6 +7,7 @@ import {
   deleteEndpoint,
   duplicateEndpoint,
   moveEndpoint,
+  moveEndpoints,
   updateEndpoint,
 } from "./endpoints";
 import { OpError } from "./errors";
@@ -310,6 +311,113 @@ describe("moveEndpoint", () => {
     expectNotFound(
       () => moveEndpoint(state, group.id, "missing", "up"),
       "endpoint missing not found",
+    );
+  });
+});
+
+describe("moveEndpoints", () => {
+  function twoGroups(): {
+    state: HammockState;
+    source: Group;
+    target: Group;
+    endpoints: Endpoint[];
+  } {
+    const state = createDefaultState();
+    const source = createGroup(state, "Source");
+    const target = createGroup(state, "Target");
+    const endpoints = ["A", "B", "C"].map((name) =>
+      addEndpoint(
+        state,
+        source.id,
+        createEndpoint({
+          name,
+          method: "GET",
+          url: `/${name.toLowerCase()}`,
+          variants: [createVariant("Default")],
+        }),
+      ),
+    );
+    const kept = createEndpoint({ name: "Existing" });
+    target.endpoints.push(kept);
+    return { state, source, target, endpoints };
+  }
+
+  it("moves the selection in source order and keeps its ids", () => {
+    const { state, source, target, endpoints } = twoGroups();
+    source.updatedAt = 0;
+    target.updatedAt = 0;
+
+    const moved = moveEndpoints(
+      state,
+      source.id,
+      [endpoints[2]!.id, endpoints[0]!.id],
+      target.id,
+    );
+
+    expect(moved).toEqual([endpoints[0], endpoints[2]]);
+    expect(moved.map((endpoint) => endpoint.id)).toEqual([
+      endpoints[0]!.id,
+      endpoints[2]!.id,
+    ]);
+    expect(source.endpoints).toEqual([endpoints[1]]);
+    expect(source.updatedAt).toBeGreaterThan(0);
+
+    expect(target.endpoints).toHaveLength(3);
+    expect(target.endpoints.slice(0, 1)).toEqual([
+      expect.objectContaining({ name: "Existing" }),
+    ]);
+    expect(target.endpoints.slice(1)).toEqual([endpoints[0], endpoints[2]]);
+    expect(target.updatedAt).toBeGreaterThan(0);
+  });
+
+  it("rejects the same source and target group without moving", () => {
+    const { state, source } = twoGroups();
+
+    expect(() =>
+      moveEndpoints(state, source.id, [source.endpoints[0]!.id], source.id),
+    ).toThrowError(OpError);
+    expect(() =>
+      moveEndpoints(state, source.id, [source.endpoints[0]!.id], source.id),
+    ).toThrowError("source and target group are the same");
+    expect(source.endpoints).toHaveLength(3);
+  });
+
+  it("rejects an empty selection", () => {
+    const { state, source, target } = twoGroups();
+
+    expect(() => moveEndpoints(state, source.id, [], target.id)).toThrowError(
+      OpError,
+    );
+    expect(() => moveEndpoints(state, source.id, [], target.id)).toThrowError(
+      "select at least one endpoint to move",
+    );
+    expect(source.endpoints).toHaveLength(3);
+    expect(target.endpoints).toHaveLength(1);
+  });
+
+  it("rejects an unknown id and moves nothing", () => {
+    const { state, source, target, endpoints } = twoGroups();
+
+    expectNotFound(
+      () =>
+        moveEndpoints(
+          state,
+          source.id,
+          [endpoints[0]!.id, "missing"],
+          target.id,
+        ),
+      "endpoint missing not found",
+    );
+    expect(source.endpoints).toHaveLength(3);
+    expect(target.endpoints).toHaveLength(1);
+  });
+
+  it("throws not_found for an unknown group", () => {
+    const { state, source, endpoints } = twoGroups();
+
+    expectNotFound(
+      () => moveEndpoints(state, source.id, [endpoints[0]!.id], "missing"),
+      "group missing not found",
     );
   });
 });

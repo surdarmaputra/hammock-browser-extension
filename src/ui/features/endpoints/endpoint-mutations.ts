@@ -12,6 +12,7 @@ import {
   deleteEndpoint as deleteEndpointOp,
   duplicateEndpoint as duplicateEndpointOp,
   moveEndpoint as moveEndpointOp,
+  moveEndpoints as moveEndpointsOp,
   updateEndpoint as updateEndpointOp,
   type EndpointPatch,
 } from "@/core/ops/endpoints";
@@ -128,6 +129,16 @@ export async function moveEndpoint(
 ): Promise<boolean> {
   return mutate((draft) => {
     moveEndpointOp(draft, groupId, endpointId, direction);
+  });
+}
+
+export async function moveEndpoints(
+  sourceGroupId: string,
+  endpointIds: string[],
+  targetGroupId: string,
+): Promise<boolean> {
+  return mutate((draft) => {
+    moveEndpointsOp(draft, sourceGroupId, endpointIds, targetGroupId);
   });
 }
 
