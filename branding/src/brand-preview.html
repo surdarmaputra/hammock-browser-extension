@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Hammock brand preview sheet</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        width: 760px;
+        height: 600px;
+      }
+      body {
+        padding: 24px;
+        background: #ffffff;
+        color: #62615d;
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto,
+          "Helvetica Neue", Arial, sans-serif;
+        font-size: 12px;
+      }
+      .label {
+        margin: 0 0 8px;
+        font-weight: 500;
+      }
+      .row {
+        display: flex;
+        align-items: center;
+        gap: 24px;
+        padding: 16px 20px;
+        border-radius: 6px;
+        margin-bottom: 20px;
+      }
+      .row img {
+        display: block;
+      }
+      .light {
+        background: #f6f6f5;
+      }
+      .dark {
+        background: #1e1e1d;
+      }
+      .dark .label,
+      .cobalt .label {
+        color: #a3a29d;
+      }
+      .cobalt {
+        background: #2b59c3;
+      }
+      .split {
+        gap: 0;
+        padding: 0;
+        overflow: hidden;
+      }
+      .split .pane {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        padding: 16px 20px;
+      }
+      .split img {
+        height: 64px;
+        width: auto;
+      }
+    </style>
+  </head>
+  <body>
+    <p class="label">Light toolbar</p>
+    <div class="row light">
+      <img src="../../public/icon/16.png" width="16" height="16" alt="" />
+      <img src="../../public/icon/32.png" width="32" height="32" alt="" />
+      <img src="../../public/icon/48.png" width="48" height="48" alt="" />
+      <img src="../../public/icon/128.png" width="128" height="128" alt="" />
+    </div>
+    <p class="label">Dark toolbar</p>
+    <div class="row dark">
+      <img src="../../public/icon/16.png" width="16" height="16" alt="" />
+      <img src="../../public/icon/32.png" width="32" height="32" alt="" />
+      <img src="../../public/icon/48.png" width="48" height="48" alt="" />
+      <img src="../../public/icon/128.png" width="128" height="128" alt="" />
+    </div>
+    <p class="label">Wordmark on light and cobalt</p>
+    <div class="row split">
+      <div class="pane light">
+        <img src="wordmark.svg" alt="Hammock" />
+      </div>
+      <div class="pane cobalt">
+        <img src="wordmark-inverse.svg" alt="Hammock" />
+      </div>
+    </div>
+  </body>
+</html>
