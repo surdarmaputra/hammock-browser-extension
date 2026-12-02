@@ -38,6 +38,13 @@ Cheap checks while working: `pnpm typecheck` and `pnpm test -- <path>`.
 `pnpm verify` is green locally (all steps, no skipped tests), then push once
 and open the PR. CI runs the same command.
 
+`pnpm verify` takes several minutes. Your run ends when your turn ends, and
+anything still running in the background is killed with it: no result
+arrives later. If your tool moves `pnpm verify` (or `gh pr checks --watch`)
+to the background, block on it (your tool's wait) until it finishes. Never
+end a turn with "waiting for verify": that leaves the issue stalled with
+nothing pushed.
+
 Before opening the PR, rebase on the latest `origin/main` (another builder may
 have merged since you branched) and re-run `pnpm verify` if the rebase pulled
 anything in. Never force-push `main`, never merge your own PR: the lead
