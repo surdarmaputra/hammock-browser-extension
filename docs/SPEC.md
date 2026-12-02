@@ -95,6 +95,8 @@ Data flow:
    forwards them to the background over a `chrome.runtime` port.
 5. The background updates counters (SPEC §8), the badge and the request log.
 
+Diagrams: `docs/ARCHITECTURE.md`
+
 ### 2.3 Script registration and permissions
 
 - Manifest permissions: `storage`, `unlimitedStorage`, `scripting`,
@@ -677,6 +679,8 @@ agent ──MCP (HTTP /mcp or stdio)──▶ hammock-mcp ──WebSocket /exten
 `{ extensionVersion: string; enabled: boolean; groupCount: number;
 endpointCount: number; globalVariables: Variable[]; logLevel: "off" | "hits"
 | "verbose" }`.
+
+Diagrams: `docs/ARCHITECTURE.md`
 
 ### 12.2 Bridge protocol
 
