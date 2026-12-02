@@ -10,6 +10,7 @@ A browser extension for mocking REST API responses while you build a frontend.
   pick one automatically with conditions on the request body, query, headers
   and more.
 - Turn single endpoints off as the real API becomes ready.
+- Select several endpoints and move them to another group in one action.
 - See every hit: counters, a toolbar badge and logs in the page console.
 - Create mocks from OpenAPI, Postman, cURL or HAR.
 - Drive mocks from an AI agent over MCP (Claude Code, Codex, Cursor, VS Code,
