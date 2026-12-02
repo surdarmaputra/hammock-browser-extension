@@ -24,7 +24,7 @@ Tokens are copied from `DESIGN.md`; do not invent new values.
 | Border | `#E3E2DF` | `#2C2C2A` |
 
 The mark is white line art on the cobalt accent. The palm fronds use
-`#E9EEF9`; the trunks, ropes, spreader bars and hammock bed use `#FFFFFF`.
+`#E9EEF9`; the trunk, post, ropes and hammock bed use `#FFFFFF`.
 
 ## Typography
 
@@ -42,8 +42,9 @@ marketing artwork.
 ## Mark
 
 `src/mark.svg` is the master artwork (verbatim, owner-approved): a white
-hammock with fanned ropes slung between two leaning palm trees on a cobalt
-rounded square.
+hammock with fanned ropes tied between one leaning palm tree and a post on a
+cobalt rounded square. The scene is asymmetric on purpose; that breaks the
+symmetry that would otherwise read as a face.
 
 - **Clear space:** at least ¼ of the mark width on every side (24px at the
   96px master).
@@ -58,7 +59,8 @@ rounded square.
   `src/wordmark-inverse.svg` (white text) for dark and cobalt backgrounds.
 - **Don'ts:** do not recolour, invert, rotate or stretch the mark; do not add
   shadows, gradients, outlines or effects; do not redraw or replace the
-  hammock, palms or fronds; do not place the mark on a busy image without a
+  hammock, palm or post; do not mirror the scene into two trees (a symmetric
+  version reads as a face); do not place the mark on a busy image without a
   solid cobalt field behind it.
 
 ## Files
@@ -70,7 +72,7 @@ rounded square.
 | `mark.svg` | Master mark, 96×96 |
 | `icon.svg` | Store icon / 128px, 96×96 artwork with 16px transparent padding |
 | `icon-small.svg` | Toolbar icon at 16 and 32px, full 96px canvas, no padding |
-| `illustration.svg` | Mark scene without the tile, sun and ground; promo tiles |
+| `illustration.svg` | Mark scene without the tile, with sun and ground; promo tiles |
 | `wordmark.svg` | Mark + "Hammock", graphite text |
 | `wordmark-inverse.svg` | Mark + "Hammock", white text |
 | `promo-small.html` | Small promo tile, 440×280 |
