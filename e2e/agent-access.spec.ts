@@ -30,8 +30,7 @@ async function readAgentSettings(
 }
 
 async function openAgentAccess(page: Page) {
-  await page.getByRole("button", { name: "Group menu" }).click();
-  await page.getByRole("menuitem", { name: "Agent access" }).click();
+  await page.getByRole("button", { name: "Agent access: off" }).click();
   return page.getByRole("dialog", { name: "Agent access" });
 }
 
@@ -41,6 +40,9 @@ test("agent access toggle persists in storage", async ({
 }) => {
   const page = await context.newPage();
   await page.goto(`chrome-extension://${extensionId}/sidepanel.html`);
+  await expect(
+    page.getByRole("button", { name: "Agent access: off" }),
+  ).toBeVisible();
   const dialog = await openAgentAccess(page);
 
   const toggle = dialog.getByRole("switch", {
@@ -54,6 +56,11 @@ test("agent access toggle persists in storage", async ({
   await expect
     .poll(async () => (await readAgentSettings(context))?.enabled)
     .toBe(true);
+
+  await dialog.getByRole("button", { name: "Done" }).click();
+  await expect(
+    page.getByRole("button", { name: "Agent access: waiting" }),
+  ).toBeVisible();
 });
 
 test("invalid port shows an error and keeps the saved port", async ({
@@ -108,6 +115,10 @@ test("status reads Connected when hammock-mcp runs on the saved port", async ({
     await expect(dialog.getByText("Connected", { exact: true })).toBeVisible({
       timeout: 20_000,
     });
+    await dialog.getByRole("button", { name: "Done" }).click();
+    await expect(
+      page.getByRole("button", { name: "Agent access: connected" }),
+    ).toBeVisible();
   } finally {
     await server.stop();
   }

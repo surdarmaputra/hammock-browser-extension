@@ -43,7 +43,12 @@ export function GroupList({ onNewGroup }: { onNewGroup: () => void }) {
                         : "border-transparent text-foreground hover:bg-surface-hover",
                     )}
                   >
-                    <span className="min-w-0 flex-1 truncate">
+                    <span
+                      className={cn(
+                        "min-w-0 flex-1 truncate",
+                        !group.enabled && "text-subtle-foreground",
+                      )}
+                    >
                       {group.name}
                     </span>
                     {group.enabled ? null : (

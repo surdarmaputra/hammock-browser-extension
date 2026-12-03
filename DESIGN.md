@@ -122,9 +122,11 @@ sizes:
   toolbar: 40px
 ```
 
-- The side panel is a vertical stack: toolbar (40px) / view / optional footer.
-  Content padding is 12px horizontally; list rows run edge to edge with 12px
-  inner padding.
+- The side panel is a vertical stack: header / view / optional footer. In the
+  side panel the header is two 40px rows: the group selector and its on/off
+  switch, then environment, test, agent access and the master switch. The
+  dashboard puts those controls in one 40px row. Content padding is 12px
+  horizontally; list rows run edge to edge with 12px inner padding.
 - The dashboard uses two panes separated by a 1px rule: list (320px,
   resizable 260 to 480) and detail.
 - Group related fields with a section label and a 1px rule, not with boxes.

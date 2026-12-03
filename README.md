@@ -56,9 +56,9 @@ pnpm mcp              # keep this running while agents are connected
 ```
 
 Load the unpacked extension as in **Install locally**, or click reload on the
-Hammock card after a rebuild. Then open the side panel, open the group menu
-(the group name with the chevron), choose **Agent access**, and turn on
-**Allow agents to connect**. The dialog shows the MCP URL to give your agent:
+Hammock card after a rebuild. Then open the side panel and click **Agent** in
+the top bar (its dot shows the connection state), then turn on **Allow agents
+to connect**. The dialog shows the MCP URL to give your agent:
 
 ```
 http://127.0.0.1:17345/mcp

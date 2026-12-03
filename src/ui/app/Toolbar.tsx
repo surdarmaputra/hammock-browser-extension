@@ -1,4 +1,4 @@
-import { Braces, ChevronDown, FlaskConical, ScrollText } from "lucide-react";
+import { ChevronDown, FlaskConical } from "lucide-react";
 import { useState } from "react";
 import { useLocation } from "wouter";
 
@@ -11,18 +11,17 @@ import {
   IconButton,
   Menu,
   Switch,
-  type MenuItem,
+  cn,
+  type MenuEntry,
 } from "@/ui/components";
-import { AgentAccessDialog } from "@/ui/features/agent/AgentAccessDialog";
+import { AgentAccessButton } from "@/ui/features/agent/AgentAccessButton";
 import { EnvironmentSwitcher } from "@/ui/features/environments/EnvironmentSwitcher";
 import {
   DeleteGroupDialog,
   RenameGroupDialog,
 } from "@/ui/features/groups/GroupDialogs";
 import { ImportDialog } from "@/ui/features/import/ImportDialog";
-import { LOG_ROUTE } from "@/ui/features/log/routes";
 import { TEST_ROUTE } from "@/ui/features/test-request/routes";
-import { VARIABLES_ROUTE } from "@/ui/features/variables/routes";
 
 const EMPTY_GROUPS: Group[] = [];
 
@@ -48,25 +47,30 @@ export function Toolbar({ onNewGroup }: { onNewGroup: () => void }) {
   const selectGroup = useAppStore((store) => store.selectGroup);
   const duplicateGroup = useAppStore((store) => store.duplicateGroup);
   const moveGroup = useAppStore((store) => store.moveGroup);
+  const setGroupEnabled = useAppStore((store) => store.setGroupEnabled);
   const setSettingsEnabled = useAppStore((store) => store.setSettingsEnabled);
 
   const [renameOpen, setRenameOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
-  const [agentOpen, setAgentOpen] = useState(false);
 
   const selected = groups.find((group) => group.id === selectedGroupId) ?? null;
   const index = selected
     ? groups.findIndex((group) => group.id === selected.id)
     : -1;
 
-  const items: MenuItem[] = [
+  const items: MenuEntry[] = [
     ...groups.map((group) => ({
       label: group.name,
       onSelect: () => selectGroup(group.id),
+      hint: group.enabled ? "On" : "Off",
+      muted: !group.enabled,
+      selected: group.id === selectedGroupId,
     })),
+    { type: "separator" },
     { label: "New group", onSelect: onNewGroup },
     { label: "Import", onSelect: () => setImportOpen(true) },
+    { type: "separator" },
     {
       label: "Export group",
       disabled: !selected,
@@ -100,11 +104,11 @@ export function Toolbar({ onNewGroup }: { onNewGroup: () => void }) {
         if (selected) void moveGroup(selected.id, "down");
       },
     },
+    { type: "separator" },
     {
       label: "Reset counters",
       onSelect: () => void resetHitTotals(),
     },
-    { label: "Agent access", onSelect: () => setAgentOpen(true) },
     {
       label: "Delete group",
       destructive: true,
@@ -114,36 +118,59 @@ export function Toolbar({ onNewGroup }: { onNewGroup: () => void }) {
   ];
 
   return (
-    <header className="flex h-10 shrink-0 items-center gap-2 border-b border-border px-3">
-      <Menu
-        aria-label="Groups"
-        trigger={
-          <Button
-            variant="ghost"
-            aria-label="Group menu"
-            className="min-w-0 flex-1 justify-between gap-1 px-1.5"
-          >
-            <span className="truncate">{selected?.name ?? "No group"}</span>
-            <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
-          </Button>
-        }
-        items={items}
-      />
-      <EnvironmentSwitcher />
-      <IconButton label="Test a request" onClick={() => navigate(TEST_ROUTE)}>
-        <FlaskConical />
-      </IconButton>
-      <IconButton label="Log" onClick={() => navigate(LOG_ROUTE)}>
-        <ScrollText />
-      </IconButton>
-      <IconButton label="Variables" onClick={() => navigate(VARIABLES_ROUTE)}>
-        <Braces />
-      </IconButton>
-      <Switch
-        aria-label="Hammock enabled"
-        checked={settingsEnabled}
-        onCheckedChange={(enabled) => void setSettingsEnabled(enabled)}
-      />
+    <header className="flex shrink-0 flex-col border-b border-border md:flex-row md:items-center">
+      <div className="flex h-10 min-w-0 items-center gap-2 px-3 md:w-72 md:flex-none">
+        {selected ? (
+          <Switch
+            aria-label="Group enabled"
+            checked={selected.enabled}
+            onCheckedChange={(enabled) =>
+              void setGroupEnabled(selected.id, enabled)
+            }
+          />
+        ) : null}
+        <Menu
+          aria-label="Groups"
+          trigger={
+            <Button
+              variant="ghost"
+              aria-label="Group menu"
+              className="min-w-0 flex-1 justify-between! gap-1 px-1.5"
+            >
+              <span
+                className={cn(
+                  "truncate",
+                  selected && !selected.enabled && "text-subtle-foreground",
+                )}
+              >
+                {selected?.name ?? "No group"}
+              </span>
+              <span className="flex shrink-0 items-center gap-1">
+                {selected && !selected.enabled ? (
+                  <span className="text-xs text-subtle-foreground">Off</span>
+                ) : null}
+                <ChevronDown className="size-3.5 text-muted-foreground" />
+              </span>
+            </Button>
+          }
+          items={items}
+        />
+      </div>
+      <div className="flex h-10 items-center gap-2 border-t border-border px-3 md:flex-1 md:border-t-0">
+        <EnvironmentSwitcher />
+        <IconButton label="Test a request" onClick={() => navigate(TEST_ROUTE)}>
+          <FlaskConical />
+        </IconButton>
+        <AgentAccessButton />
+        <div className="ml-auto flex items-center gap-1.5">
+          <span className="text-xs text-muted-foreground">Hammock</span>
+          <Switch
+            aria-label="Hammock enabled"
+            checked={settingsEnabled}
+            onCheckedChange={(enabled) => void setSettingsEnabled(enabled)}
+          />
+        </div>
+      </div>
       <RenameGroupDialog
         open={renameOpen}
         onOpenChange={setRenameOpen}
@@ -155,7 +182,6 @@ export function Toolbar({ onNewGroup }: { onNewGroup: () => void }) {
         group={selected}
       />
       <ImportDialog open={importOpen} onOpenChange={setImportOpen} />
-      <AgentAccessDialog open={agentOpen} onOpenChange={setAgentOpen} />
     </header>
   );
 }

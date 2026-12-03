@@ -177,3 +177,39 @@ test("creates a group and an environment from the prefilled defaults", async ({
     "http://localhost:3000",
   );
 });
+
+test("group switch on the toolbar reports and persists the off state", async ({
+  context,
+  extensionId,
+}) => {
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${extensionId}/sidepanel.html`);
+
+  const groupMenu = page.getByRole("button", { name: "Group menu" });
+  await groupMenu.click();
+  await page.getByRole("menuitem", { name: "New group" }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Create" })
+    .click();
+  await expect(groupMenu).toContainText("Untitled group");
+
+  const groupSwitch = page.getByRole("switch", { name: "Group enabled" });
+  await expect(groupSwitch).toHaveAttribute("aria-checked", "true");
+  await groupSwitch.click();
+  await expect(groupSwitch).toHaveAttribute("aria-checked", "false");
+  await expect(groupMenu).toContainText("Off");
+
+  await groupMenu.click();
+  const groupItem = page.getByRole("menuitem", { name: /Untitled group/ });
+  await expect(groupItem).toContainText("Off");
+  await groupItem.click();
+
+  await page.reload();
+  await expect(
+    page.getByRole("switch", { name: "Group enabled" }),
+  ).toHaveAttribute("aria-checked", "false");
+  await expect(page.getByRole("button", { name: "Group menu" })).toContainText(
+    "Off",
+  );
+});

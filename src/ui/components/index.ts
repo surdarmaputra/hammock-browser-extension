@@ -16,7 +16,7 @@ export type {
 export { Tabs } from "./tabs";
 export type { TabItem, TabsProps } from "./tabs";
 export { Menu } from "./menu";
-export type { MenuItem, MenuProps } from "./menu";
+export type { MenuEntry, MenuItem, MenuProps, MenuSeparator } from "./menu";
 export { Dialog } from "./dialog";
 export type { DialogProps } from "./dialog";
 export { Tooltip } from "./tooltip";
