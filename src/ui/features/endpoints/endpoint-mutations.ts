@@ -10,9 +10,11 @@ import type {
 import {
   addEndpoint as addEndpointOp,
   deleteEndpoint as deleteEndpointOp,
+  deleteEndpoints as deleteEndpointsOp,
   duplicateEndpoint as duplicateEndpointOp,
   moveEndpoint as moveEndpointOp,
   moveEndpoints as moveEndpointsOp,
+  setEndpointsEnabled as setEndpointsEnabledOp,
   updateEndpoint as updateEndpointOp,
   type EndpointPatch,
 } from "@/core/ops/endpoints";
@@ -140,6 +142,35 @@ export async function moveEndpoints(
   return mutate((draft) => {
     moveEndpointsOp(draft, sourceGroupId, endpointIds, targetGroupId);
   });
+}
+
+export async function setEndpointsEnabled(
+  groupId: string,
+  endpointIds: string[],
+  enabled: boolean,
+): Promise<boolean> {
+  return mutate((draft) => {
+    setEndpointsEnabledOp(draft, groupId, endpointIds, enabled);
+  });
+}
+
+export async function deleteEndpoints(
+  groupId: string,
+  endpointIds: string[],
+): Promise<boolean> {
+  let deleted: string[] = [];
+  const saved = await mutate((draft) => {
+    deleted = deleteEndpointsOp(draft, groupId, endpointIds).map(
+      (endpoint) => endpoint.id,
+    );
+  });
+  if (!saved) return false;
+  try {
+    await Promise.all(deleted.map((id) => deleteEndpointTotals(id)));
+  } catch {
+    // Counters are auxiliary; a storage failure must not undo the delete.
+  }
+  return true;
 }
 
 export async function addVariant(

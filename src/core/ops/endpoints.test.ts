@@ -5,9 +5,11 @@ import type { ConditionGroup, Endpoint, Group, HammockState } from "../model";
 import {
   addEndpoint,
   deleteEndpoint,
+  deleteEndpoints,
   duplicateEndpoint,
   moveEndpoint,
   moveEndpoints,
+  setEndpointsEnabled,
   updateEndpoint,
 } from "./endpoints";
 import { OpError } from "./errors";
@@ -417,6 +419,148 @@ describe("moveEndpoints", () => {
 
     expectNotFound(
       () => moveEndpoints(state, source.id, [endpoints[0]!.id], "missing"),
+      "group missing not found",
+    );
+  });
+});
+
+describe("setEndpointsEnabled", () => {
+  function threeEndpoints(): {
+    state: HammockState;
+    group: Group;
+    endpoints: Endpoint[];
+  } {
+    const { state, group } = stateWithGroup();
+    const endpoints = ["A", "B", "C"].map((name) =>
+      addTestEndpoint(state, group, { name }),
+    );
+    group.updatedAt = 0;
+    return { state, group, endpoints };
+  }
+
+  it("changes only the selected endpoints and returns them in group order", () => {
+    const { state, group, endpoints } = threeEndpoints();
+
+    const changed = setEndpointsEnabled(
+      state,
+      group.id,
+      [endpoints[2]!.id, endpoints[0]!.id],
+      false,
+    );
+
+    expect(changed).toEqual([endpoints[0], endpoints[2]]);
+    expect(group.endpoints.map((endpoint) => endpoint.enabled)).toEqual([
+      false,
+      true,
+      false,
+    ]);
+    expect(group.updatedAt).toBeGreaterThan(0);
+  });
+
+  it("turns every selected endpoint back on", () => {
+    const { state, group, endpoints } = threeEndpoints();
+    for (const endpoint of endpoints) endpoint.enabled = false;
+
+    setEndpointsEnabled(
+      state,
+      group.id,
+      endpoints.map((endpoint) => endpoint.id),
+      true,
+    );
+
+    expect(group.endpoints.every((endpoint) => endpoint.enabled)).toBe(true);
+  });
+
+  it("rejects an empty selection", () => {
+    const { state, group } = threeEndpoints();
+
+    expect(() => setEndpointsEnabled(state, group.id, [], false)).toThrowError(
+      OpError,
+    );
+    expect(() => setEndpointsEnabled(state, group.id, [], false)).toThrowError(
+      "select at least one endpoint to disable",
+    );
+    expect(group.endpoints.every((endpoint) => endpoint.enabled)).toBe(true);
+  });
+
+  it("rejects an unknown id before changing anything", () => {
+    const { state, group, endpoints } = threeEndpoints();
+
+    expectNotFound(
+      () =>
+        setEndpointsEnabled(
+          state,
+          group.id,
+          [endpoints[0]!.id, "missing"],
+          false,
+        ),
+      "endpoint missing not found",
+    );
+    expect(group.endpoints.every((endpoint) => endpoint.enabled)).toBe(true);
+  });
+
+  it("throws not_found for an unknown group", () => {
+    const { state, endpoints } = threeEndpoints();
+
+    expectNotFound(
+      () => setEndpointsEnabled(state, "missing", [endpoints[0]!.id], false),
+      "group missing not found",
+    );
+  });
+});
+
+describe("deleteEndpoints", () => {
+  function threeEndpoints(): {
+    state: HammockState;
+    group: Group;
+    endpoints: Endpoint[];
+  } {
+    const { state, group } = stateWithGroup();
+    const endpoints = ["A", "B", "C"].map((name) =>
+      addTestEndpoint(state, group, { name }),
+    );
+    group.updatedAt = 0;
+    return { state, group, endpoints };
+  }
+
+  it("removes the selection and returns it in its previous group order", () => {
+    const { state, group, endpoints } = threeEndpoints();
+
+    const removed = deleteEndpoints(state, group.id, [
+      endpoints[2]!.id,
+      endpoints[0]!.id,
+    ]);
+
+    expect(removed).toEqual([endpoints[0], endpoints[2]]);
+    expect(group.endpoints).toEqual([endpoints[1]]);
+    expect(group.updatedAt).toBeGreaterThan(0);
+  });
+
+  it("rejects an empty selection", () => {
+    const { state, group } = threeEndpoints();
+
+    expect(() => deleteEndpoints(state, group.id, [])).toThrowError(OpError);
+    expect(() => deleteEndpoints(state, group.id, [])).toThrowError(
+      "select at least one endpoint to delete",
+    );
+    expect(group.endpoints).toHaveLength(3);
+  });
+
+  it("rejects an unknown id and deletes nothing", () => {
+    const { state, group, endpoints } = threeEndpoints();
+
+    expectNotFound(
+      () => deleteEndpoints(state, group.id, [endpoints[0]!.id, "missing"]),
+      "endpoint missing not found",
+    );
+    expect(group.endpoints).toHaveLength(3);
+  });
+
+  it("throws not_found for an unknown group", () => {
+    const { state, endpoints } = threeEndpoints();
+
+    expectNotFound(
+      () => deleteEndpoints(state, "missing", [endpoints[0]!.id]),
       "group missing not found",
     );
   });

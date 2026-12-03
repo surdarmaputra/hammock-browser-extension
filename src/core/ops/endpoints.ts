@@ -1,6 +1,6 @@
 import { nanoid } from "nanoid";
 
-import type { Endpoint, HammockState } from "../model";
+import type { Endpoint, Group, HammockState } from "../model";
 import { OpError } from "./errors";
 import { findEndpoint, findGroup } from "./locate";
 import { cloneVariant } from "./variants";
@@ -69,9 +69,69 @@ export function deleteEndpoint(
   groupId: string,
   endpointId: string,
 ): void {
-  const { group, index } = findEndpoint(draft, groupId, endpointId);
-  group.endpoints.splice(index, 1);
+  deleteEndpoints(draft, groupId, [endpointId]);
+}
+
+/** The stored endpoints for `endpointIds`, in group order; throws before any change. */
+function selectedEndpoints(
+  group: Group,
+  endpointIds: string[],
+  action: string,
+): Endpoint[] {
+  if (endpointIds.length === 0) {
+    throw new OpError("invalid", `select at least one endpoint to ${action}`);
+  }
+  const wanted = new Set(endpointIds);
+  const selected = group.endpoints.filter((endpoint) =>
+    wanted.has(endpoint.id),
+  );
+  if (selected.length !== wanted.size) {
+    const missing = endpointIds.find(
+      (id) => !group.endpoints.some((endpoint) => endpoint.id === id),
+    );
+    throw new OpError("not_found", `endpoint ${missing} not found`);
+  }
+  return selected;
+}
+
+/**
+ * Turn several endpoints on or off in one state write. Returns the changed
+ * endpoints in group order.
+ */
+export function setEndpointsEnabled(
+  draft: HammockState,
+  groupId: string,
+  endpointIds: string[],
+  enabled: boolean,
+): Endpoint[] {
+  const group = findGroup(draft, groupId);
+  const selected = selectedEndpoints(
+    group,
+    endpointIds,
+    enabled ? "enable" : "disable",
+  );
+  for (const endpoint of selected) endpoint.enabled = enabled;
   group.updatedAt = Date.now();
+  return selected;
+}
+
+/**
+ * Delete several endpoints in one state write. Returns the removed endpoints
+ * in their previous group order.
+ */
+export function deleteEndpoints(
+  draft: HammockState,
+  groupId: string,
+  endpointIds: string[],
+): Endpoint[] {
+  const group = findGroup(draft, groupId);
+  const selected = selectedEndpoints(group, endpointIds, "delete");
+  const wanted = new Set(endpointIds);
+  group.endpoints = group.endpoints.filter(
+    (endpoint) => !wanted.has(endpoint.id),
+  );
+  group.updatedAt = Date.now();
+  return selected;
 }
 
 /**
@@ -90,19 +150,9 @@ export function moveEndpoints(
   if (source.id === target.id) {
     throw new OpError("invalid", "source and target group are the same");
   }
-  if (endpointIds.length === 0) {
-    throw new OpError("invalid", "select at least one endpoint to move");
-  }
 
+  const moved = selectedEndpoints(source, endpointIds, "move");
   const wanted = new Set(endpointIds);
-  const moved = source.endpoints.filter((endpoint) => wanted.has(endpoint.id));
-  if (moved.length !== wanted.size) {
-    const missing = endpointIds.find(
-      (id) => !source.endpoints.some((endpoint) => endpoint.id === id),
-    );
-    throw new OpError("not_found", `endpoint ${missing} not found`);
-  }
-
   source.endpoints = source.endpoints.filter(
     (endpoint) => !wanted.has(endpoint.id),
   );

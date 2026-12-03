@@ -605,12 +605,16 @@ Visual rules live in `DESIGN.md`. Structure:
   Group settings. Endpoint detail reads top-down: name, method + URL row with
   enabled/regex options, variant tabs with the selection hint, then per
   variant: delay, match when, response.
-- **Move endpoints**: the Mocks list's "Select" button turns rows into a
-  checkbox selection; "Move to group…" appends the selected endpoints, in
-  their current order, to the end of another group. Ids, variants and
+- **Bulk endpoint actions**: the Mocks list's "Select" button turns rows into
+  a checkbox selection. "Move to group…" appends the selected endpoints, in
+  their current order, to the end of another group; ids, variants and
   conditions are kept. The dialog warns when the target already has the same
   method and URL pattern, or when a moved endpoint uses variables the target
-  scopes do not define.
+  scopes do not define. "Enable"/"Disable" writes the same state to every
+  selected endpoint in one save; the button names the action that changes the
+  current selection, so a mixed selection enables. "Delete" asks for
+  confirmation, then removes the selected endpoints and their variants in one
+  save. Enable/disable keeps the selection; moving or deleting ends it.
 - **Agent access** (dialog from the side panel menu): turns the
   `hammock-mcp` connection on or off, sets its port (1024-65535, validated
   inline), shows the live connection state and the MCP URL
