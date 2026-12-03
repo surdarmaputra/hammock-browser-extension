@@ -5,13 +5,18 @@ import type { Endpoint, Group, Variable } from "@/core/model";
 import { useAppStore } from "@/ui/app/store";
 import {
   Button,
+  Dialog,
   EmptyState,
   Input,
   Notice,
   SectionLabel,
 } from "@/ui/components";
 import { AddEndpointDialog } from "./AddEndpointDialog";
-import { useEndpointMutationStore } from "./endpoint-mutations";
+import {
+  deleteEndpoints,
+  setEndpointsEnabled,
+  useEndpointMutationStore,
+} from "./endpoint-mutations";
 import { EndpointRow } from "./EndpointRow";
 import { MoveEndpointsDialog } from "./MoveEndpointsDialog";
 import { useLifetimeHits } from "./use-lifetime-hits";
@@ -53,6 +58,8 @@ export function MocksList() {
   const [selecting, setSelecting] = useState(false);
   const [selection, setSelection] = useState<string[]>([]);
   const [moveOpen, setMoveOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   const endpoints = group?.endpoints ?? EMPTY_ENDPOINTS;
   const visible = useMemo(
@@ -70,6 +77,8 @@ export function MocksList() {
     setSelecting(false);
     setSelection([]);
     setMoveOpen(false);
+    setDeleteOpen(false);
+    setDeleting(false);
   }, [groupId]);
 
   if (!group) return null;
@@ -81,6 +90,12 @@ export function MocksList() {
   const allVisibleSelected =
     visible.length > 0 &&
     visible.every((endpoint) => selected.has(endpoint.id));
+  const selectedEndpoints = endpoints.filter((endpoint) =>
+    selected.has(endpoint.id),
+  );
+  const allSelectedEnabled =
+    selectedEndpoints.length > 0 &&
+    selectedEndpoints.every((endpoint) => endpoint.enabled);
 
   const toggleSelected = (endpointId: string, next: boolean) => {
     setSelection((current) =>
@@ -103,6 +118,15 @@ export function MocksList() {
     setSelecting(false);
     setSelection([]);
   };
+  const deleteSelected = async () => {
+    if (deleting) return;
+    setDeleting(true);
+    const deleted = await deleteEndpoints(group.id, selectedIds);
+    setDeleting(false);
+    if (!deleted) return;
+    setDeleteOpen(false);
+    cancelSelection();
+  };
 
   return (
     <div className="flex flex-col gap-3 p-3">
@@ -111,41 +135,61 @@ export function MocksList() {
       {endpoints.length > 0 ? (
         <>
           {selecting ? (
-            <div className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                className="ml-2 size-3.5 shrink-0 accent-accent"
-                aria-label="Select all endpoints"
-                checked={allVisibleSelected}
-                disabled={visible.length === 0}
-                onChange={(event) => toggleAllVisible(event.target.checked)}
-              />
-              <span className="flex-1 text-sm text-muted-foreground">
-                {selectedIds.length} selected
-              </span>
-              <Button
-                variant="primary"
-                disabled={selectedIds.length === 0}
-                onClick={() => setMoveOpen(true)}
-              >
-                Move to group…
-              </Button>
-              <Button variant="secondary" onClick={cancelSelection}>
-                Cancel
-              </Button>
+            <div className="flex flex-col gap-2">
+              <div className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  className="ml-2 size-3.5 shrink-0 accent-accent"
+                  aria-label="Select all endpoints"
+                  checked={allVisibleSelected}
+                  disabled={visible.length === 0}
+                  onChange={(event) => toggleAllVisible(event.target.checked)}
+                />
+                <span className="flex-1 text-sm text-muted-foreground">
+                  {selectedIds.length} selected
+                </span>
+                <Button variant="secondary" onClick={cancelSelection}>
+                  Cancel
+                </Button>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  variant="primary"
+                  disabled={selectedIds.length === 0 || !hasOtherGroups}
+                  onClick={() => setMoveOpen(true)}
+                >
+                  Move to group…
+                </Button>
+                <Button
+                  variant="secondary"
+                  disabled={selectedIds.length === 0}
+                  onClick={() => {
+                    void setEndpointsEnabled(
+                      group.id,
+                      selectedIds,
+                      !allSelectedEnabled,
+                    );
+                  }}
+                >
+                  {allSelectedEnabled ? "Disable" : "Enable"}
+                </Button>
+                <Button
+                  variant="secondary"
+                  danger
+                  disabled={selectedIds.length === 0}
+                  onClick={() => setDeleteOpen(true)}
+                >
+                  Delete
+                </Button>
+              </div>
             </div>
           ) : (
             <div className="flex items-center justify-between gap-2">
               <SectionLabel>Endpoints</SectionLabel>
               <div className="flex items-center gap-1">
-                {hasOtherGroups ? (
-                  <Button
-                    variant="secondary"
-                    onClick={() => setSelecting(true)}
-                  >
-                    Select
-                  </Button>
-                ) : null}
+                <Button variant="secondary" onClick={() => setSelecting(true)}>
+                  Select
+                </Button>
                 <Button variant="primary" onClick={() => setAddOpen(true)}>
                   Add endpoint
                 </Button>
@@ -207,6 +251,32 @@ export function MocksList() {
         sourceGroup={group}
         endpointIds={selectedIds}
         onMoved={cancelSelection}
+      />
+      <Dialog
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+        title={`Delete ${selectedIds.length} ${
+          selectedIds.length === 1 ? "endpoint" : "endpoints"
+        }?`}
+        description={`${
+          selectedIds.length === 1
+            ? "The endpoint and its variants are"
+            : "The endpoints and their variants are"
+        } removed. This cannot be undone.`}
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setDeleteOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              danger
+              disabled={deleting}
+              onClick={() => void deleteSelected()}
+            >
+              Delete
+            </Button>
+          </>
+        }
       />
     </div>
   );

@@ -77,6 +77,7 @@ const StoredStateSchema = z.object({
         z.object({
           id: z.string(),
           name: z.string(),
+          enabled: z.boolean(),
           method: z.string(),
           url: z.string(),
         }),
@@ -237,4 +238,101 @@ test("select all only selects the endpoints visible after search", async ({
   await expect(
     page.getByRole("checkbox", { name: "Select Health" }),
   ).not.toBeChecked();
+});
+
+test("turns the selected endpoints off and on again", async ({
+  context,
+  extensionId,
+}) => {
+  await seed(
+    context,
+    seededState([
+      group("source", "Source", [
+        endpoint("users", "Users", "GET", "/users"),
+        endpoint("orders", "Orders", "GET", "/orders"),
+        endpoint("health", "Health", "GET", "/health"),
+      ]),
+    ]),
+  );
+  const page = await context.newPage();
+  await openSourceGroup(page, extensionId);
+
+  // Bulk actions work with a single group, where a move has no target.
+  await page.getByRole("button", { name: "Select", exact: true }).click();
+  await page.getByRole("checkbox", { name: "Select Users" }).check();
+  await page.getByRole("checkbox", { name: "Select Orders" }).check();
+  await page.getByRole("button", { name: "Disable", exact: true }).click();
+
+  await expect(
+    page.getByRole("switch", { name: "Enable Users" }),
+  ).not.toBeChecked();
+  await expect(
+    page.getByRole("switch", { name: "Enable Orders" }),
+  ).not.toBeChecked();
+  await expect(
+    page.getByRole("switch", { name: "Enable Health" }),
+  ).toBeChecked();
+  await expect(page.getByText("2 selected")).toBeVisible();
+  expect(
+    (await readState(page)).groups[0]?.endpoints.map((item) => item.enabled),
+  ).toEqual([false, false, true]);
+
+  await page.getByRole("button", { name: "Enable", exact: true }).click();
+
+  await expect(
+    page.getByRole("switch", { name: "Enable Users" }),
+  ).toBeChecked();
+  await expect(
+    page.getByRole("switch", { name: "Enable Orders" }),
+  ).toBeChecked();
+  expect(
+    (await readState(page)).groups[0]?.endpoints.map((item) => item.enabled),
+  ).toEqual([true, true, true]);
+});
+
+test("deletes the selected endpoints after confirmation", async ({
+  context,
+  extensionId,
+}) => {
+  await seed(
+    context,
+    seededState([
+      group("source", "Source", [
+        endpoint("users", "Users", "GET", "/users"),
+        endpoint("orders", "Orders", "GET", "/orders"),
+        endpoint("health", "Health", "GET", "/health"),
+      ]),
+    ]),
+  );
+  const page = await context.newPage();
+  await openSourceGroup(page, extensionId);
+
+  await page.getByRole("button", { name: "Select", exact: true }).click();
+  await page.getByRole("checkbox", { name: "Select Users" }).check();
+  await page.getByRole("checkbox", { name: "Select Orders" }).check();
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+
+  const dialog = page.getByRole("dialog");
+  await expect(
+    dialog.getByRole("heading", { name: "Delete 2 endpoints?" }),
+  ).toBeVisible();
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(dialog).toBeHidden();
+  expect(
+    (await readState(page)).groups[0]?.endpoints.map((item) => item.id),
+  ).toEqual(["users", "orders", "health"]);
+
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await dialog.getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(dialog).toBeHidden();
+
+  expect(
+    (await readState(page)).groups[0]?.endpoints.map((item) => item.id),
+  ).toEqual(["health"]);
+  await expect(
+    page.getByRole("checkbox", { name: "Select Users" }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Select", exact: true }),
+  ).toBeVisible();
 });
