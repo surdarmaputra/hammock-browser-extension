@@ -102,7 +102,7 @@ Diagrams: `docs/ARCHITECTURE.md`
 ### 2.3 Script registration and permissions
 
 - Manifest permissions: `storage`, `unlimitedStorage`, `scripting`,
-  `sidePanel`, `activeTab`, `alarms` (agent reconnect, SPEC §12.3).
+  `sidePanel`, `alarms` (agent reconnect, SPEC §12.3).
 - `host_permissions`: `http://localhost/*`, `http://127.0.0.1/*`,
   `https://localhost/*`, `https://127.0.0.1/*` (match patterns ignore ports,
   so every local dev server works with no prompt).

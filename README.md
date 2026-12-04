@@ -20,8 +20,8 @@ Everything stays in your browser. No account, no server. Agent access is
 optional and local-only. See [PRIVACY.md](PRIVACY.md) for what Hammock stores
 and what it never sends.
 
-Status: in development. See `docs/SPEC.md` for the full spec and
-`DESIGN.md` for the UI system.
+Status: v1.0.0, packaged for the Chrome Web Store. See `docs/SPEC.md` for
+the full spec and `DESIGN.md` for the UI system.
 
 ## Install locally
 
@@ -40,6 +40,35 @@ pnpm build            # writes the unpacked extension to .output/chrome-mv3
 
 The extension runs from that folder, so keep the checkout where it is.
 `pnpm build` replaces the files in place; Chrome picks them up on reload.
+
+## Publish to the Chrome Web Store
+
+Store assets are in `branding/store/`: `LISTING.md` (paste-ready listing
+copy, permission justifications, privacy answers), five 1280×800 screenshots,
+the 128px store icon and both promo tiles.
+
+```sh
+pnpm verify   # lint, typecheck, tests, build, e2e
+pnpm zip      # writes .output/hammock-1.0.0-chrome.zip
+```
+
+1. Register a [Chrome Web Store developer account](https://chrome.google.com/webstore/devconsole)
+   (one-time fee) and click **New item**.
+2. Upload `.output/hammock-1.0.0-chrome.zip`. The version comes from
+   `package.json`, so bump it and re-zip for every upload.
+3. Listing tab: name, summary and detailed description from `LISTING.md`;
+   category **Developer Tools**; language **English**; screenshots 1–5 in
+   order; icon `branding/store/icon-128.png`; promo tiles
+   `promo-small-440x280.png` and `promo-marquee-1400x560.png`.
+4. Privacy tab: the single purpose and one justification per declared
+   permission (`storage`, `unlimitedStorage`, `scripting`, `sidePanel`,
+   `alarms`), plus the localhost/127.0.0.1 host permissions. Answer **No** to
+   remote code, tick the data-use categories and certifications, and use
+   `https://github.com/surdarmaputra/hammock-browser-extension/blob/main/PRIVACY.md`
+   as the privacy policy URL.
+5. **Save draft**, then **Submit for review**. Expect reviewer questions
+   about the optional `<all_urls>` grant (requested one site at a time) and
+   the bundled local MCP server (ships in the package, no remote code).
 
 ## Use with AI agents (MCP)
 
