@@ -600,11 +600,12 @@ OpenAPI / Swagger.
 Visual rules live in `DESIGN.md`. Structure:
 
 - **Side panel** (`sidepanel/`, primary, ~360-500 px wide): opened by the
-  toolbar icon. Header with the group switcher and its on/off switch,
-  environment switcher, test-request button, agent access button with a live
-  connection dot, and master switch. The group switcher lists each group with
-  its on/off state (off groups are muted; every row ends with On or Off), and
-  separates creating a group from actions on the selected group. Views: Mocks
+  toolbar icon. Header with the master switch first, then the group switcher
+  and its on/off switch, environment switcher, test-request button, and agent
+  access button with a live connection dot. The group switcher lists each
+  group with its on/off state (off groups are muted; every row ends with On or
+  Off), and separates creating a group from actions on the selected group.
+  Views: Mocks
   (endpoint list -> endpoint detail), Log, Variables, Group settings. Endpoint
   detail reads top-down: name, method + URL row with enabled/regex options,
   variant tabs with the selection hint, then per variant: delay, match when,

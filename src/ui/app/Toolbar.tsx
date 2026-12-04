@@ -122,6 +122,15 @@ export function Toolbar({ onNewGroup }: { onNewGroup: () => void }) {
   return (
     <header className="flex shrink-0 flex-col border-b border-border md:flex-row md:items-center">
       <div className="flex h-10 min-w-0 items-center gap-2 px-3 md:w-72 md:flex-none">
+        <div className="flex shrink-0 items-center gap-1.5">
+          <span className="text-sm font-semibold text-foreground">Hammock</span>
+          <Switch
+            aria-label="Hammock enabled"
+            checked={settingsEnabled}
+            onCheckedChange={(enabled) => void setSettingsEnabled(enabled)}
+          />
+        </div>
+        <span aria-hidden className="h-4 w-px shrink-0 bg-border" />
         {selected ? (
           <Switch
             aria-label="Group enabled"
@@ -166,14 +175,6 @@ export function Toolbar({ onNewGroup }: { onNewGroup: () => void }) {
           <FlaskConical />
         </IconButton>
         <AgentAccessButton />
-        <div className="ml-auto flex items-center gap-1.5">
-          <span className="text-xs text-muted-foreground">Hammock</span>
-          <Switch
-            aria-label="Hammock enabled"
-            checked={settingsEnabled}
-            onCheckedChange={(enabled) => void setSettingsEnabled(enabled)}
-          />
-        </div>
       </div>
       <RenameGroupDialog
         open={renameOpen}
