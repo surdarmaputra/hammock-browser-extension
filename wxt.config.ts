@@ -15,7 +15,6 @@ export default defineConfig({
       "unlimitedStorage",
       "scripting",
       "sidePanel",
-      "activeTab",
       "alarms",
     ],
     host_permissions: [

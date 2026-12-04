@@ -69,8 +69,6 @@ are not using it.
   prompt.
 - **All-sites access (optional)**: requested one site at a time, never at
   install.
-- **ActiveTab**: declared in the manifest but not required by any flow; it
-  will be removed before release.
 
 ## Contact
 

@@ -104,17 +104,6 @@ The background service worker calls chrome.scripting.registerContentScripts to r
 The side panel is Hammock's primary interface. The manifest declares sidepanel.html, and the service worker calls chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }) so clicking the toolbar icon opens it.
 ```
 
-### `activeTab`
-
-**Do not paste a justification: this permission is unused.** `activeTab` is
-declared in `wxt.config.ts`, but no code calls an activeTab-gated API:
-content scripts are registered explicitly with `scripting`, and the side panel
-opens through `sidePanel`. The only tab-URL read (`use-request-log.ts`) is a
-best-effort Log-view guard that already tolerates a missing URL. Remove
-`"activeTab"` from the `permissions` array before submitting the listing; the
-store requires a real use for every declared permission. The PR body records
-this finding.
-
 ### `alarms`
 
 ```
