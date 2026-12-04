@@ -191,8 +191,7 @@ test("variables scopes, overrides and resolved previews follow the environment",
   await page.goto(`chrome-extension://${extensionId}/sidepanel.html`);
   await expect(page.getByRole("tab", { name: "Mocks" })).toBeVisible();
 
-  // The toolbar entry opens the view.
-  await page.getByRole("button", { name: "Variables" }).click();
+  await page.getByRole("tab", { name: "Variables" }).click();
   await expect(
     page.getByRole("group", { name: "Global variables" }),
   ).toBeVisible();

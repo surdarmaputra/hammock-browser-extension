@@ -13,7 +13,6 @@ import {
   Input,
   Notice,
   SectionLabel,
-  Switch,
   cn,
   type NoticeTone,
 } from "@/ui/components";
@@ -54,7 +53,6 @@ export function GroupSettings({ layout }: { layout: UiLayout }) {
         (candidate) => candidate.id === store.selectedGroupId,
       ) ?? null,
   );
-  const setGroupEnabled = useAppStore((store) => store.setGroupEnabled);
   const addSite = useAppStore((store) => store.addSite);
   const removeSite = useAppStore((store) => store.removeSite);
   const setActiveEnvironment = useAppStore(
@@ -119,17 +117,6 @@ export function GroupSettings({ layout }: { layout: UiLayout }) {
         <SectionLabel>Group</SectionLabel>
         <Field label="Name" layout={layout}>
           <GroupNameInput key={group.id} group={group} />
-        </Field>
-        <Field label="Enabled" layout={layout}>
-          <div>
-            <Switch
-              aria-label="Group enabled"
-              checked={group.enabled}
-              onCheckedChange={(enabled) =>
-                void setGroupEnabled(group.id, enabled)
-              }
-            />
-          </div>
         </Field>
       </section>
 

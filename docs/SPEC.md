@@ -600,11 +600,16 @@ OpenAPI / Swagger.
 Visual rules live in `DESIGN.md`. Structure:
 
 - **Side panel** (`sidepanel/`, primary, ~360-500 px wide): opened by the
-  toolbar icon. Top bar with group switcher, environment switcher and master
-  switch. Views: Mocks (endpoint list -> endpoint detail), Log, Variables,
-  Group settings. Endpoint detail reads top-down: name, method + URL row with
-  enabled/regex options, variant tabs with the selection hint, then per
-  variant: delay, match when, response.
+  toolbar icon. Header with the master switch first, then the group switcher
+  and its on/off switch, environment switcher, test-request button, and agent
+  access button with a live connection dot. The group switcher lists each
+  group with its on/off state (off groups are muted; every row ends with On or
+  Off), and separates creating a group from actions on the selected group.
+  Views: Mocks
+  (endpoint list -> endpoint detail), Log, Variables, Group settings. Endpoint
+  detail reads top-down: name, method + URL row with enabled/regex options,
+  variant tabs with the selection hint, then per variant: delay, match when,
+  response.
 - **Bulk endpoint actions**: the Mocks list's "Select" button turns rows into
   a checkbox selection. "Move to group…" appends the selected endpoints, in
   their current order, to the end of another group; ids, variants and
@@ -615,10 +620,11 @@ Visual rules live in `DESIGN.md`. Structure:
   current selection, so a mixed selection enables. "Delete" asks for
   confirmation, then removes the selected endpoints and their variants in one
   save. Enable/disable keeps the selection; moving or deleting ends it.
-- **Agent access** (dialog from the side panel menu): turns the
-  `hammock-mcp` connection on or off, sets its port (1024-65535, validated
-  inline), shows the live connection state and the MCP URL
-  (`http://127.0.0.1:<port>/mcp`) with a copy button.
+- **Agent access** (dialog from the agent button in the side panel header):
+  turns the `hammock-mcp` connection on or off, sets its port (1024-65535,
+  validated inline), shows the live connection state and the MCP URL
+  (`http://127.0.0.1:<port>/mcp`) with a copy button. The button's dot shows
+  connected, waiting, or off without opening the dialog.
 - **Dashboard** (`dashboard/`, full tab): the same views in a two-pane layout
   (list left, detail right) for bulk editing and imports. Opened from the side
   panel menu.
