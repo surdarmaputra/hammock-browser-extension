@@ -2,14 +2,17 @@ import { DropdownMenu as DropdownMenuPrimitive } from "radix-ui";
 import type { ReactElement } from "react";
 
 import { cn } from "./cn";
+import { StatusPill, type StatusPillTone } from "./status-pill";
 
 export interface MenuItem {
   label: string;
   onSelect?: () => void;
   destructive?: boolean;
   disabled?: boolean;
-  /** Right-aligned status text, for example "Off" on a disabled group. */
+  /** Right-aligned status text shown in a pill, for example "Off". */
   hint?: string;
+  /** Pill tone for the hint; muted by default. */
+  hintTone?: StatusPillTone;
   /** Render the label in the muted tone while keeping the item selectable. */
   muted?: boolean;
   /** Mark the current choice: accent label on the selected surface. */
@@ -78,9 +81,7 @@ export function Menu({
                   {entry.label}
                 </span>
                 {entry.hint ? (
-                  <span className="shrink-0 text-xs text-subtle-foreground">
-                    {entry.hint}
-                  </span>
+                  <StatusPill tone={entry.hintTone}>{entry.hint}</StatusPill>
                 ) : null}
               </DropdownMenuPrimitive.Item>
             ),

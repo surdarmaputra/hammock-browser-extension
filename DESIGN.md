@@ -30,7 +30,9 @@ These are the tells of generic AI-generated UI. None of them ship:
   on anything that is not a floating layer.
 - Emojis in the UI, sparkle/magic/wand icons, illustrations, mascots,
   decorative empty-state art.
-- Pill-shaped filled badges for methods or statuses (use coloured mono text).
+- Pill-shaped filled badges for methods or status codes (use coloured mono
+  text). Group on/off is the one exception: a small pill, accent for On and a
+  surface tone for Off.
 - Hero-style headings, marketing copy, exclamation marks, "Let's get started",
   "Oops!", "Awesome".
 - Centred layouts with big padding in the side panel.
@@ -153,6 +155,8 @@ Nothing else has a shadow. Lists, panels, editors and sections are flat.
   `aria-label` required.
 - **Switch**: 28x16 track, accent when on. Used for every on/off (group,
   endpoint, master). Never a checkbox for on/off.
+- **Status pill**: 16px high, `xs` text, fully rounded. Accent fill for On and
+  `surface-hover` with muted text for Off. Only the group status uses it.
 - **Input / Select / Textarea**: 28px, 1px `border-strong`, radius 4px, focus
   = 2px accent ring offset 0. Mono when the value is data (URL, header, JSON
   path, variable).

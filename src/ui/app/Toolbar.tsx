@@ -10,6 +10,7 @@ import {
   Button,
   IconButton,
   Menu,
+  StatusPill,
   Switch,
   cn,
   type MenuEntry,
@@ -64,6 +65,7 @@ export function Toolbar({ onNewGroup }: { onNewGroup: () => void }) {
       label: group.name,
       onSelect: () => selectGroup(group.id),
       hint: group.enabled ? "On" : "Off",
+      hintTone: group.enabled ? ("accent" as const) : ("muted" as const),
       muted: !group.enabled,
       selected: group.id === selectedGroupId,
     })),
@@ -146,8 +148,10 @@ export function Toolbar({ onNewGroup }: { onNewGroup: () => void }) {
                 {selected?.name ?? "No group"}
               </span>
               <span className="flex shrink-0 items-center gap-1">
-                {selected && !selected.enabled ? (
-                  <span className="text-xs text-subtle-foreground">Off</span>
+                {selected ? (
+                  <StatusPill tone={selected.enabled ? "accent" : "muted"}>
+                    {selected.enabled ? "On" : "Off"}
+                  </StatusPill>
                 ) : null}
                 <ChevronDown className="size-3.5 text-muted-foreground" />
               </span>

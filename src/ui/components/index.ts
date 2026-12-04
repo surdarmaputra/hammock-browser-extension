@@ -15,6 +15,8 @@ export type {
 } from "./segmented-control";
 export { Tabs } from "./tabs";
 export type { TabItem, TabsProps } from "./tabs";
+export { StatusPill } from "./status-pill";
+export type { StatusPillTone } from "./status-pill";
 export { Menu } from "./menu";
 export type { MenuEntry, MenuItem, MenuProps, MenuSeparator } from "./menu";
 export { Dialog } from "./dialog";
