@@ -14,6 +14,9 @@ Browser extension (Chrome/Edge, Manifest V3) that mocks REST API responses.
   The feature screenshots and the usage video on the landing page are
   generated from the built extension: when the UI changes, run
   `pnpm guides` and `pnpm video` and commit `branding/guides/`.
+  `site/robots.txt` and `site/sitemap.xml` list the public pages: add a new
+  page to the sitemap. Check phones (320 to 640 px wide) for horizontal scroll
+  when you change the site CSS.
 
 ## Toolchain
 

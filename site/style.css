@@ -315,17 +315,6 @@ ul.plain strong {
   font-weight: 650;
 }
 
-@media (max-width: 640px) {
-  h1 {
-    font-size: 30px;
-    letter-spacing: -0.8px;
-  }
-
-  nav a {
-    margin-left: 14px;
-  }
-}
-
 ol {
   padding-left: 20px;
 }
@@ -571,9 +560,254 @@ table.say td code {
   background: #000;
 }
 
+/* Selling points: a grid of short cards right under the hero. */
+.points {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 14px;
+  margin: 22px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.points li {
+  padding: 16px 18px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.points h3 {
+  margin-bottom: 4px;
+}
+
+.points p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+/* Menu button: only shown on phones, and only when nav.js runs. Without
+   JavaScript the menu stays a wrapped row of links under the brand. */
+.nav-toggle {
+  display: none;
+}
+
+/* Phones. */
 @media (max-width: 640px) {
+  h1 {
+    font-size: 30px;
+    letter-spacing: -0.8px;
+  }
+
+  section {
+    margin-top: 44px;
+  }
+
+  header.site .wrap {
+    flex-wrap: wrap;
+    height: auto;
+    min-height: 60px;
+  }
+
+  header.site nav {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    width: 100%;
+  }
+
+  nav a {
+    margin-left: 0;
+    padding: 10px 6px;
+  }
+
+  .js .nav-toggle {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin-right: -10px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--fg);
+    cursor: pointer;
+  }
+
+  .nav-toggle:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 0;
+  }
+
+  .nav-toggle span,
+  .nav-toggle span::before,
+  .nav-toggle span::after {
+    display: block;
+    width: 20px;
+    height: 2px;
+    border-radius: 1px;
+    background: currentcolor;
+    transition:
+      transform 0.2s var(--ease),
+      background-color 0.2s var(--ease);
+  }
+
+  .nav-toggle span {
+    position: relative;
+  }
+
+  .nav-toggle span::before,
+  .nav-toggle span::after {
+    content: "";
+    position: absolute;
+    left: 0;
+  }
+
+  .nav-toggle span::before {
+    top: -6px;
+  }
+
+  .nav-toggle span::after {
+    top: 6px;
+  }
+
+  .nav-toggle[aria-expanded="true"] span {
+    background: transparent;
+  }
+
+  .nav-toggle[aria-expanded="true"] span::before {
+    transform: translateY(6px) rotate(45deg);
+  }
+
+  .nav-toggle[aria-expanded="true"] span::after {
+    transform: translateY(-6px) rotate(-45deg);
+  }
+
+  /* With JavaScript the links drop down under the header bar. */
+  .js header.site .wrap {
+    height: 60px;
+  }
+
+  .js header.site nav {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    left: 0;
+    display: none;
+    flex-direction: column;
+    width: auto;
+    padding: 6px 20px 12px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg);
+    box-shadow: var(--shadow-md);
+  }
+
+  .js header.site nav.open {
+    display: flex;
+  }
+
+  .js header.site nav a {
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 16px;
+  }
+
+  .js header.site nav a:last-child {
+    border-bottom: 0;
+  }
+
+  .js header.site nav a::after {
+    display: none;
+  }
+
+  .intro {
+    padding-top: 32px;
+  }
+
+  .lead {
+    font-size: 17px;
+  }
+
+  .hero-shot {
+    margin-top: 32px;
+  }
+
+  .actions .button {
+    flex: 1 1 100%;
+    padding: 12px 18px;
+    text-align: center;
+  }
+
+  .feature {
+    margin-top: 36px;
+  }
+
+  .doc {
+    padding-top: 32px;
+  }
+
+  .doc .callout {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+
   .bubble {
     max-width: 94%;
+  }
+
+  /* The two-column table becomes one block per row. */
+  table.say,
+  table.say tbody,
+  table.say tr,
+  table.say td {
+    display: block;
+  }
+
+  table.say caption {
+    display: block;
+  }
+
+  table.say thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  table.say tr {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  table.say td {
+    padding: 0;
+    border-bottom: 0;
+    overflow-wrap: anywhere;
+  }
+
+  table.say td:last-child {
+    margin-top: 4px;
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  footer.site {
+    margin-top: 48px;
+  }
+
+  footer.site .wrap {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 18px;
+  }
+
+  footer.site a {
+    margin-right: 0;
+    padding: 6px 0;
   }
 }
 
@@ -906,4 +1140,12 @@ html.lb-open {
   top: 24px;
   left: 18px;
   font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 360px) {
+  nav a {
+    padding-right: 2px;
+    padding-left: 2px;
+    font-size: 13px;
+  }
 }
