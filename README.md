@@ -37,15 +37,21 @@ python3 -m http.server -d site 4399
 
 ### Release on the website
 
-The site is also the distribution channel for people who do not use the Chrome
-Web Store. On every deploy, `netlify.toml` runs `pnpm build:site`, which builds
-`hammock-<version>-chrome.zip` and `hammock-mcp.mjs` from the deployed commit
-and publishes them under `/download/` with a `SHA256SUMS` file. The download
-page (`scripts/download.template.html`) shows the version, commit, checksums,
-install and verify steps, and why Hammock is not on the store.
+The zip is not committed or uploaded by hand. Netlify builds it on every deploy
+of `main`, so the website always serves what is on `main`:
 
-To release: bump `version` in `package.json` and merge to `main`. Only the
-current version is published; users replace the unpacked folder to update.
+1. Merge to `main`. Netlify starts a deploy (`netlify.toml`).
+2. Netlify runs `pnpm build:site` (`scripts/build-site.ts`). It builds
+   `hammock-<version>-chrome.zip` and `hammock-mcp.mjs` from that commit and
+   copies them to `site/download/` with a `SHA256SUMS` file.
+3. The script fills `scripts/download.template.html` with the version, commit
+   and checksums, and writes it to `site/download/index.html`.
+4. Netlify publishes `site/`, so the files and the page go live together at
+   `https://usehammock.netlify.app/download/`.
+
+`site/download/` is generated and git-ignored. To release a new version, bump
+`version` in `package.json` and merge. Only the current version is published,
+and users update by unzipping over their unpacked folder.
 
 ## Install locally
 
