@@ -1,0 +1,11 @@
+# Landing page and privacy policy for https://usehammock.netlify.app
+# Brand assets are copied from branding/ so there is one source of truth.
+[build]
+  publish = "site"
+  command = "mkdir -p site/assets && cp branding/src/mark.svg branding/store/screenshot-*.png branding/store/promo-marquee-1400x560.png site/assets/"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"

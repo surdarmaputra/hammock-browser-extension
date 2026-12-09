@@ -5,6 +5,9 @@ Browser extension (Chrome/Edge, Manifest V3) that mocks REST API responses.
 - Product and technical contracts: `docs/SPEC.md`. Cite sections by number.
   When your change deviates from it, update it in the same PR.
 - Visual rules: `DESIGN.md`. Every UI PR follows its review checklist.
+- `site/` is the static landing page and privacy page published at
+  <https://usehammock.netlify.app> (`netlify.toml`). `site/privacy.html` mirrors
+  `PRIVACY.md`: change both together.
 
 ## Toolchain
 
