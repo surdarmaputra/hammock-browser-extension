@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hammock: mock REST APIs right in your browser</title>
+    <meta
+      name="description"
+      content="Hammock is a browser extension that mocks REST API responses while you build a frontend. No backend, no proxy, no account."
+    />
+    <meta property="og:title" content="Hammock: mock REST APIs right in your browser" />
+    <meta
+      property="og:description"
+      content="Mock REST API responses while you build a frontend. Everything stays in your browser."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://usehammock.netlify.app/" />
+    <meta property="og:image" content="https://usehammock.netlify.app/assets/promo-marquee-1400x560.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="canonical" href="https://usehammock.netlify.app/" />
+    <link rel="icon" type="image/svg+xml" href="/assets/mark.svg" />
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <header class="site">
+      <div class="wrap">
+        <a class="brand" href="/">
+          <img src="/assets/mark.svg" alt="" width="28" height="28" />
+          Hammock
+        </a>
+        <nav aria-label="Primary">
+          <a href="#features">Features</a>
+          <a href="#agents">AI agents</a>
+          <a href="/privacy">Privacy</a>
+          <a href="https://github.com/surdarmaputra/hammock-browser-extension"
+            >GitHub</a
+          >
+        </nav>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <div class="intro">
+        <h1>Mock REST APIs right in your browser</h1>
+        <p class="lead">
+          Hammock is a quiet workbench for mocking REST API responses while you
+          build a frontend. It answers the requests you have mocked, so you can
+          build and test UI states without a backend, without changing your code
+          and without a proxy.
+        </p>
+        <div class="actions">
+          <a
+            class="button primary"
+            href="https://github.com/surdarmaputra/hammock-browser-extension#install-locally"
+            >Install from source</a
+          >
+          <a
+            class="button"
+            href="https://github.com/surdarmaputra/hammock-browser-extension"
+            >View on GitHub</a
+          >
+        </div>
+        <p class="note">
+          For Chrome and Edge 114+. The Chrome Web Store listing is in
+          preparation.
+        </p>
+        <figure class="hero-shot">
+          <img
+            class="shot"
+            src="/assets/screenshot-1-endpoints.png"
+            width="1280"
+            height="800"
+            alt="Hammock side panel listing mocks grouped per project, with response variants and hit counts"
+          />
+        </figure>
+      </div>
+
+      <section id="features">
+        <h2>What it does</h2>
+        <ul class="plain">
+          <li>
+            <strong>Groups per site.</strong> Keep each project's mocks separate
+            and scope them to the sites they run on.
+          </li>
+          <li>
+            <strong>Environments and variables.</strong> Switch a group's
+            <code>baseUrl</code> in one place, with global, group and
+            environment variables.
+          </li>
+          <li>
+            <strong>Variants with conditions.</strong> Give an endpoint several
+            responses and pick one automatically with nested AND/OR rules on
+            method, path, query, headers, cookies, request body or hit count.
+          </li>
+          <li>
+            <strong>Delays and failures.</strong> Add fixed or ranged latency,
+            or simulate a network error, timeout or abort.
+          </li>
+          <li>
+            <strong>Hits and request log.</strong> Per-endpoint counters, a
+            toolbar badge, and a log of the current tab's requests with a
+            one-click "Mock this".
+          </li>
+          <li>
+            <strong>Import.</strong> OpenAPI 3.x / Swagger 2.0, Postman, cURL,
+            HAR and Hammock's own JSON. Export a group to Hammock JSON.
+          </li>
+        </ul>
+      </section>
+
+      <section>
+        <div class="grid">
+          <figure>
+            <img
+              class="shot"
+              src="/assets/screenshot-2-response-editor.png"
+              width="1280"
+              height="800"
+              loading="lazy"
+              alt="Response editor with status, headers and a JSON body"
+            />
+            <figcaption>Edit status, headers and body of a response.</figcaption>
+          </figure>
+          <figure>
+            <img
+              class="shot"
+              src="/assets/screenshot-3-conditions.png"
+              width="1280"
+              height="800"
+              loading="lazy"
+              alt="Variant conditions built from nested AND/OR rules"
+            />
+            <figcaption>Pick a variant automatically with conditions.</figcaption>
+          </figure>
+          <figure>
+            <img
+              class="shot"
+              src="/assets/screenshot-4-request-log.png"
+              width="1280"
+              height="800"
+              loading="lazy"
+              alt="Request log of the current tab with a Mock this action"
+            />
+            <figcaption>Turn a logged request into a mock in a click.</figcaption>
+          </figure>
+          <figure>
+            <img
+              class="shot"
+              src="/assets/screenshot-5-import.png"
+              width="1280"
+              height="800"
+              loading="lazy"
+              alt="Import dialog for OpenAPI, Postman, cURL and HAR"
+            />
+            <figcaption>Import an existing API definition.</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section id="agents">
+        <h2>Use it with AI agents</h2>
+        <p>
+          Hammock ships a local MCP server, so an agent such as Claude Code,
+          Codex, Cursor, VS Code or opencode can list groups and endpoints, add
+          responses, switch variants and toggle mocks in plain language. It is
+          off by default, listens on <code>127.0.0.1</code> only, and works
+          while the browser with Hammock is open.
+        </p>
+        <pre><code>claude mcp add --transport http hammock http://127.0.0.1:17345/mcp</code></pre>
+        <p>
+          Setup for every client is in the
+          <a
+            href="https://github.com/surdarmaputra/hammock-browser-extension#use-with-ai-agents-mcp"
+            >README</a
+          >.
+        </p>
+      </section>
+
+      <section>
+        <h2>Private by design</h2>
+        <p>
+          Mocks, preferences and logs stay on your device. No account, no
+          backend, no analytics, no telemetry. Hammock never sends your data to
+          the developer or to any third party. Read the full
+          <a href="/privacy">privacy policy</a>.
+        </p>
+      </section>
+
+      <section>
+        <h2>Limits</h2>
+        <p>
+          Hammock intercepts the page's <code>fetch</code> and
+          <code>XMLHttpRequest</code>. It does not see requests made by service
+          workers, page navigations, images, scripts, <code>sendBeacon</code>,
+          WebSocket or EventSource, and cookie conditions cannot read HttpOnly
+          cookies.
+        </p>
+      </section>
+    </main>
+
+    <footer class="site">
+      <div class="wrap">
+        <a href="/privacy">Privacy policy</a>
+        <a href="https://github.com/surdarmaputra/hammock-browser-extension"
+          >Source</a
+        >
+        <a
+          href="https://github.com/surdarmaputra/hammock-browser-extension/issues"
+          >Support</a
+        >
+      </div>
+    </footer>
+  </body>
+</html>

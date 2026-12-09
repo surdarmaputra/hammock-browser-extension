@@ -23,6 +23,17 @@ and what it never sends.
 Status: v1.0.0, packaged for the Chrome Web Store. See `docs/SPEC.md` for
 the full spec and `DESIGN.md` for the UI system.
 
+## Website
+
+`site/` holds the landing page and privacy policy for
+<https://usehammock.netlify.app>, plain HTML and CSS with no build step beyond
+`netlify.toml` copying brand assets from `branding/`. Preview locally:
+
+```sh
+mkdir -p site/assets && cp branding/src/mark.svg branding/store/screenshot-*.png branding/store/promo-marquee-1400x560.png site/assets/
+python3 -m http.server -d site 4399
+```
+
 ## Install locally
 
 Requires Chrome or Edge 114+ (for the side panel), Node 22 and pnpm
