@@ -40,10 +40,8 @@ implementation has to deviate, update this file in the same PR.
 
 Firefox, GraphQL operation matching, modifying real responses, JavaScript
 response functions, team sync, the `chrome.debugger` high-fidelity mode,
-WebSocket and server-sent events, a DevTools panel, Chrome Web Store
-publishing (v1 ships as a local unpacked build, see README "Install locally").
-Listing assets are prepared in `branding/`; store publishing itself stays
-manual and out of v1.
+WebSocket and server-sent events, a DevTools panel (v1 ships as a local
+unpacked build, see README "Install locally").
 
 ### 1.3 Known limits (document in README)
 

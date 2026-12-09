@@ -59,8 +59,8 @@ symmetry that would otherwise read as a face.
 - **Light and dark backgrounds:** the cobalt tile carries the contrast, so the
   mark works unchanged on white, graphite and cobalt surfaces.
 - **Store icon:** `src/icon.svg` adds 16px of transparent padding per side
-  (96px artwork in a 128px canvas), per the Chrome Web Store rule. Never crop
-  that padding from the store icon.
+  (96px artwork in a 128px canvas). Never crop that padding from the store
+  icon.
 - **Wordmark:** `src/wordmark.svg` for light backgrounds;
   `src/wordmark-inverse.svg` (white text) for dark and cobalt backgrounds.
 - **Don'ts:** do not recolour, invert, rotate or stretch the mark; do not add
@@ -87,7 +87,7 @@ symmetry that would otherwise read as a face.
 | `screenshot-frame.html` | 1280×800 frame: cobalt caption band over a UI capture |
 | `demo-state.ts` | Demo `HammockState` and hit counters seeded into the extension |
 
-`branding/store/` (rendered, upload to the Chrome Web Store):
+`branding/store/` (rendered, also used on the website):
 
 | File | Size | Notes |
 | --- | --- | --- |

@@ -72,8 +72,8 @@ are not using it.
 
 ## Contact
 
-Questions about this policy: contact the developer through the Hammock listing
-on the Chrome Web Store.
+Questions about this policy: contact the developer through his GitHub profile,
+<https://github.com/surdarmaputra>.
 
 This policy may be updated when Hammock changes; the effective date above
 changes with it.

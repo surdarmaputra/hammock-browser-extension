@@ -315,17 +315,7 @@ ul.plain strong {
   font-weight: 650;
 }
 
-.grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 28px;
-}
-
 @media (max-width: 640px) {
-  .grid {
-    grid-template-columns: 1fr;
-  }
-
   h1 {
     font-size: 30px;
     letter-spacing: -0.8px;
@@ -431,6 +421,160 @@ footer.site a:hover {
 .doc pre {
   overflow-wrap: anywhere;
   white-space: pre-wrap;
+}
+
+/* Feature tour: heading, one line of text, then the annotated screenshot. */
+h3 {
+  margin: 0 0 8px;
+  font-size: 17px;
+  line-height: 1.35;
+  letter-spacing: -0.2px;
+}
+
+.feature {
+  margin-top: 44px;
+}
+
+.feature p {
+  max-width: 660px;
+  margin: 0 0 16px;
+}
+
+.steps {
+  padding-left: 22px;
+}
+
+.steps li {
+  margin: 8px 0;
+}
+
+details {
+  margin: 18px 0 0;
+  padding: 2px 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+details[open] {
+  padding-bottom: 8px;
+}
+
+summary {
+  padding: 10px 0;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+details p {
+  margin: 12px 0 6px;
+}
+
+details pre {
+  margin: 0;
+}
+
+#agents h3 {
+  margin-top: 36px;
+}
+
+/* Example conversations: what you say, which tools the agent calls. */
+.chat {
+  display: grid;
+  gap: 22px;
+  margin: 18px 0 0;
+}
+
+.exchange {
+  display: grid;
+  gap: 8px;
+}
+
+.bubble {
+  max-width: 82%;
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.bubble p {
+  margin: 0;
+}
+
+.bubble.you {
+  justify-self: end;
+  border-color: var(--accent);
+  border-bottom-right-radius: 4px;
+  background: var(--accent);
+  color: var(--accent-fg);
+}
+
+.bubble.agent {
+  justify-self: start;
+  border-bottom-left-radius: 4px;
+  background: var(--surface);
+}
+
+.bubble .calls {
+  margin-bottom: 6px;
+}
+
+.bubble .calls code {
+  margin-right: 4px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg);
+  font-size: 12.5px;
+}
+
+table.say {
+  width: 100%;
+  margin: 32px 0 0;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+
+table.say caption {
+  margin-bottom: 8px;
+  font-weight: 650;
+  text-align: left;
+}
+
+table.say th,
+table.say td {
+  padding: 10px 12px 10px 0;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+table.say th {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+table.say td code {
+  margin-right: 4px;
+}
+
+/* Usage video */
+.video {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: var(--shadow-sm);
+  background: #000;
+}
+
+@media (max-width: 640px) {
+  .bubble {
+    max-width: 94%;
+  }
 }
 
 /* Entrance: the hero settles in once on load. */

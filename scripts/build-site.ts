@@ -41,16 +41,23 @@ const assets = at("site/assets");
 await rm(assets, { recursive: true, force: true });
 await mkdir(assets, { recursive: true });
 const storeFiles = await readdir(at("branding/store"));
+const guideFiles = await readdir(at("branding/guides"));
 const brandAssets = [
   { from: at("branding/src/mark.svg"), name: "mark.svg" },
   ...storeFiles
     .filter(
       (name) =>
-        /^screenshot-.*\.png$/.test(name) ||
+        name === "screenshot-1-endpoints.png" ||
         name === "promo-marquee-1400x560.png",
     )
     .map((name) => ({ from: at("branding/store", name), name })),
+  // Annotated feature screenshots and the usage video.
+  ...guideFiles.map((name) => ({
+    from: at("branding/guides", name),
+    name: path.join("guides", name),
+  })),
 ];
+await mkdir(path.join(assets, "guides"), { recursive: true });
 for (const { from, name } of brandAssets) {
   await cp(from, path.join(assets, name));
 }

@@ -21,8 +21,8 @@ optional and local-only. See [PRIVACY.md](PRIVACY.md) for what Hammock stores
 and what it never sends.
 
 Status: v1.0.0. Download it from <https://usehammock.netlify.app/download/>
-(it is not on the Chrome Web Store, see [Release on the website](#release-on-the-website)),
-or build it yourself below. See `docs/SPEC.md` for the full spec and
+(see [Release on the website](#release-on-the-website)), or build it yourself
+below. See `docs/SPEC.md` for the full spec and
 `DESIGN.md` for the UI system.
 
 ## Website
@@ -70,35 +70,6 @@ pnpm build            # writes the unpacked extension to .output/chrome-mv3
 
 The extension runs from that folder, so keep the checkout where it is.
 `pnpm build` replaces the files in place; Chrome picks them up on reload.
-
-## Publish to the Chrome Web Store
-
-Store assets are in `branding/store/`: `LISTING.md` (paste-ready listing
-copy, permission justifications, privacy answers), five 1280×800 screenshots,
-the 128px store icon and both promo tiles.
-
-```sh
-pnpm verify   # lint, typecheck, tests, build, e2e
-pnpm zip      # writes .output/hammock-1.0.0-chrome.zip
-```
-
-1. Register a [Chrome Web Store developer account](https://chrome.google.com/webstore/devconsole)
-   (one-time fee) and click **New item**.
-2. Upload `.output/hammock-1.0.0-chrome.zip`. The version comes from
-   `package.json`, so bump it and re-zip for every upload.
-3. Listing tab: name, summary and detailed description from `LISTING.md`;
-   category **Developer Tools**; language **English**; screenshots 1–5 in
-   order; icon `branding/store/icon-128.png`; promo tiles
-   `promo-small-440x280.png` and `promo-marquee-1400x560.png`.
-4. Privacy tab: the single purpose and one justification per declared
-   permission (`storage`, `unlimitedStorage`, `scripting`, `sidePanel`,
-   `alarms`), plus the localhost/127.0.0.1 host permissions. Answer **No** to
-   remote code, tick the data-use categories and certifications, and use
-   `https://usehammock.netlify.app/privacy`
-   as the privacy policy URL.
-5. **Save draft**, then **Submit for review**. Expect reviewer questions
-   about the optional `<all_urls>` grant (requested one site at a time) and
-   the bundled local MCP server (ships in the package, no remote code).
 
 ## Use with AI agents (MCP)
 
@@ -200,6 +171,27 @@ Put that command in the client's stdio fields (`command`: `node`, `args`:
 the script path and `--stdio`) instead of the URL. Stdio mode serves one agent
 at a time and still takes the port for its extension bridge, so stop
 `pnpm mcp` first; when the port is taken it exits with "Port ... is in use".
+
+### What to ask
+
+Ask in plain language; the agent picks the tools.
+
+| You can say | Tools |
+|---|---|
+| "What mocks does the Shop API group have?" | `list_groups`, `get_group`, `find_endpoints`, `get_endpoint` |
+| "Mock GET /api/products and return three products." | `create_endpoint` |
+| "Create a group for localhost:5173 called Storefront." | `create_group`, `update_group` |
+| "Add a 404 variant to GET /api/products/:id and make it the active one." | `create_variant`, `set_active_variant` |
+| "When an order has a quantity of 5 or more, answer 409 out of stock." | `create_variant` with a body condition |
+| "Make the cart endpoint take 3 seconds, then time out." | `update_variant` |
+| "Add a staging environment pointing to https://staging.example.com and switch to it." | `create_environment`, `set_active_environment` |
+| "Set the global variable token to abc123." | `set_variable` |
+| "Turn off the Auth group while I try the real API." | `set_enabled` |
+| "Move the checkout endpoints to the Payments group." | `move_endpoints` |
+| "Delete the Slow 3 s variant." | `delete_variant`: the agent shows what it will delete and asks you to confirm first |
+
+An agent cannot grant Hammock access to a new site: add it in the group's
+settings, because Chrome needs your click.
 
 ### Tools
 
