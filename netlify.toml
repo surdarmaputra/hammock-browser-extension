@@ -1,11 +1,21 @@
-# Landing page and privacy policy for https://usehammock.netlify.app
-# Brand assets are copied from branding/ so there is one source of truth.
+# Landing page, privacy policy and downloads for https://usehammock.netlify.app
+# `pnpm build:site` builds the extension zip and the MCP bundle from this commit,
+# then copies them with their SHA-256 checksums and the brand assets into site/.
 [build]
   publish = "site"
-  command = "mkdir -p site/assets && cp branding/src/mark.svg branding/store/screenshot-*.png branding/store/promo-marquee-1400x560.png site/assets/"
+  command = "pnpm build:site"
+
+[build.environment]
+  NODE_VERSION = "22"
 
 [[headers]]
   for = "/*"
   [headers.values]
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "strict-origin-when-cross-origin"
+
+# The zip and its checksum must never come from different builds.
+[[headers]]
+  for = "/download/*"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"

@@ -6,6 +6,7 @@ export default tseslint.config(
   {
     ignores: [
       ".output/**",
+      "site/download/**",
       ".wxt/**",
       "node_modules/**",
       "coverage/**",

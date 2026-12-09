@@ -20,19 +20,38 @@ Everything stays in your browser. No account, no server. Agent access is
 optional and local-only. See [PRIVACY.md](PRIVACY.md) for what Hammock stores
 and what it never sends.
 
-Status: v1.0.0, packaged for the Chrome Web Store. See `docs/SPEC.md` for
-the full spec and `DESIGN.md` for the UI system.
+Status: v1.0.0. Download it from <https://usehammock.netlify.app/download/>
+(it is not on the Chrome Web Store, see [Release on the website](#release-on-the-website)),
+or build it yourself below. See `docs/SPEC.md` for the full spec and
+`DESIGN.md` for the UI system.
 
 ## Website
 
 `site/` holds the landing page and privacy policy for
-<https://usehammock.netlify.app>, plain HTML and CSS with no build step beyond
-`netlify.toml` copying brand assets from `branding/`. Preview locally:
+<https://usehammock.netlify.app>, plain HTML and CSS. Preview locally:
 
 ```sh
-mkdir -p site/assets && cp branding/src/mark.svg branding/store/screenshot-*.png branding/store/promo-marquee-1400x560.png site/assets/
+pnpm build:site       # builds the zip and MCP bundle, fills site/assets and site/download
 python3 -m http.server -d site 4399
 ```
+
+### Release on the website
+
+The zip is not committed or uploaded by hand. Netlify builds it on every deploy
+of `main`, so the website always serves what is on `main`:
+
+1. Merge to `main`. Netlify starts a deploy (`netlify.toml`).
+2. Netlify runs `pnpm build:site` (`scripts/build-site.ts`). It builds
+   `hammock-<version>-chrome.zip` and `hammock-mcp.mjs` from that commit and
+   copies them to `site/download/` with a `SHA256SUMS` file.
+3. The script fills `scripts/download.template.html` with the version, commit
+   and checksums, and writes it to `site/download/index.html`.
+4. Netlify publishes `site/`, so the files and the page go live together at
+   `https://usehammock.netlify.app/download/`.
+
+`site/download/` is generated and git-ignored. To release a new version, bump
+`version` in `package.json` and merge. Only the current version is published,
+and users update by unzipping over their unpacked folder.
 
 ## Install locally
 

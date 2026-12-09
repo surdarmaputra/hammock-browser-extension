@@ -5,9 +5,12 @@ Browser extension (Chrome/Edge, Manifest V3) that mocks REST API responses.
 - Product and technical contracts: `docs/SPEC.md`. Cite sections by number.
   When your change deviates from it, update it in the same PR.
 - Visual rules: `DESIGN.md`. Every UI PR follows its review checklist.
-- `site/` is the static landing page and privacy page published at
-  <https://usehammock.netlify.app> (`netlify.toml`). `site/privacy.html` mirrors
-  `PRIVACY.md`: change both together.
+- `site/` is the static landing page, privacy page and download page published
+  at <https://usehammock.netlify.app> (`netlify.toml`). `site/privacy.html`
+  mirrors `PRIVACY.md`: change both together. Netlify runs `pnpm build:site`,
+  which publishes the extension zip and `hammock-mcp.mjs` with SHA-256
+  checksums under `/download/`. The page text is
+  `scripts/download.template.html`; bump `package.json` `version` to release.
 
 ## Toolchain
 
@@ -32,6 +35,7 @@ the `packageManager` field.
 | `pnpm e2e` | builds, then Playwright E2E against `.output/chrome-mv3` |
 | `pnpm verify` | lint + typecheck + test + build + e2e, the full CI gate |
 | `pnpm zip` | zipped build in `.output/` |
+| `pnpm build:site` | zip + MCP bundle + checksums + brand assets into `site/` (what Netlify runs) |
 | `pnpm fixture` | runs the E2E fixture server (`e2e/server.ts`) on `http://localhost:4317` for manual testing |
 
 Cheap checks while working: `pnpm typecheck` and `pnpm test -- <path>`.
