@@ -590,3 +590,156 @@ footer.site a:hover {
     display: none;
   }
 }
+
+/* Screenshot lightbox (zoom.js) */
+.shot[role="button"] {
+  cursor: zoom-in;
+}
+
+.shot[role="button"]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+html.lb-open {
+  overflow: hidden;
+}
+
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  background: rgb(20 20 19 / 88%);
+  opacity: 0;
+  transition: opacity 0.2s var(--ease);
+}
+
+.lightbox[hidden] {
+  display: none;
+}
+
+.lightbox.open {
+  opacity: 1;
+}
+
+.lb-stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  cursor: zoom-in;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.lightbox.zoomed .lb-stage {
+  cursor: grab;
+}
+
+.lightbox.zoomed .lb-stage:active {
+  cursor: grabbing;
+}
+
+.lb-img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: none;
+  border-radius: 6px;
+  background: #fff;
+  box-shadow: 0 20px 60px rgb(0 0 0 / 45%);
+  transform-origin: 0 0;
+  will-change: transform;
+  -webkit-user-drag: none;
+}
+
+.lb-btn {
+  display: grid;
+  place-items: center;
+  min-width: 40px;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid rgb(255 255 255 / 22%);
+  border-radius: 999px;
+  background: rgb(30 30 29 / 80%);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  color: #fff;
+  font: 500 22px/1 var(--sans);
+  cursor: pointer;
+  transition:
+    transform 0.15s var(--ease),
+    background-color 0.15s var(--ease),
+    border-color 0.15s var(--ease);
+}
+
+.lb-btn:hover {
+  border-color: rgb(255 255 255 / 55%);
+  background: rgb(60 60 58 / 90%);
+  transform: scale(1.08);
+}
+
+.lb-btn:active {
+  transform: scale(0.94);
+}
+
+.lb-btn:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+.lb-text {
+  font-size: 14px;
+}
+
+.lb-bar {
+  position: absolute;
+  bottom: 56px;
+  left: 50%;
+  display: flex;
+  gap: 8px;
+  transform: translateX(-50%);
+}
+
+.lb-prev,
+.lb-next {
+  position: absolute;
+  top: 50%;
+  margin-top: -20px;
+}
+
+.lb-prev {
+  left: 14px;
+}
+
+.lb-next {
+  right: 14px;
+}
+
+.lb-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+}
+
+.lb-caption,
+.lb-counter {
+  position: absolute;
+  margin: 0;
+  color: rgb(255 255 255 / 85%);
+  font-size: 14px;
+  pointer-events: none;
+}
+
+.lb-caption {
+  right: 16px;
+  bottom: 14px;
+  left: 16px;
+  text-align: center;
+}
+
+.lb-counter {
+  top: 24px;
+  left: 18px;
+  font-variant-numeric: tabular-nums;
+}

@@ -72,8 +72,8 @@ are not using it.
 
 ## Contact
 
-Questions about this policy: open an issue at
-<https://github.com/surdarmaputra/hammock-browser-extension/issues>.
+Questions about this policy: contact the developer through the Hammock listing
+on the Chrome Web Store.
 
 This policy may be updated when Hammock changes; the effective date above
 changes with it.

@@ -56,7 +56,7 @@ Hammock intercepts the page's fetch and XMLHttpRequest. It does not see requests
 
 PRIVACY
 
-Everything stays in your browser. No account, no backend, no analytics. Read the privacy policy at https://github.com/surdarmaputra/hammock-browser-extension/blob/main/PRIVACY.md
+Everything stays in your browser. No account, no backend, no analytics. Read the privacy policy at https://usehammock.netlify.app/privacy
 ```
 
 ## Category and language
@@ -172,10 +172,10 @@ server, no account, no analytics and no telemetry. See `PRIVACY.md`.
 ## Privacy policy URL
 
 ```
-https://github.com/surdarmaputra/hammock-browser-extension/blob/main/PRIVACY.md
+https://usehammock.netlify.app/privacy
 ```
 
 ## Support and homepage URLs
 
-- Homepage: `https://github.com/surdarmaputra/hammock-browser-extension`
-- Support: `https://github.com/surdarmaputra/hammock-browser-extension/issues`
+- Homepage: `https://usehammock.netlify.app`
+- Support: `https://usehammock.netlify.app`
