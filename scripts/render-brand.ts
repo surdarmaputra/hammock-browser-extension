@@ -1,17 +1,20 @@
-import {
-  chromium,
-  type BrowserContext,
-  type Page,
-  type Worker,
-} from "@playwright/test";
+import { chromium, type BrowserContext, type Page } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import { mkdtemp, mkdir, readFile, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-import { demoHits, demoState } from "../branding/src/demo-state";
 import { startServer } from "../e2e/server";
+import {
+  capture,
+  FIXTURE_PORT,
+  launchExtension,
+  openDashboard,
+  openRequestLog,
+  scrollTo,
+  seedState,
+} from "./lib/extension";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const src = (file: string) => path.join(root, "branding/src", file);
@@ -23,8 +26,6 @@ const SCREENSHOT_VIEWPORT = {
   width: SCREENSHOT_SIZE.width,
   height: SCREENSHOT_SIZE.height - CAPTION_BAND_HEIGHT,
 };
-const FIXTURE_PORT = 4317;
-const EXTENSION_PATH = path.join(root, ".output", "chrome-mv3");
 
 type Size = { width: number; height: number };
 
@@ -123,114 +124,9 @@ async function renderTiles(): Promise<void> {
   }
 }
 
-/** MV3 `chrome` surface the script needs inside the extension worker. */
-interface ChromeWorker {
-  storage: {
-    local: { set(items: Record<string, unknown>): Promise<void> };
-  };
-  tabs: {
-    query(query: { url?: string }): Promise<{ id?: number }[]>;
-  };
-}
-
-async function extensionWorker(context: BrowserContext): Promise<Worker> {
-  return (
-    context.serviceWorkers()[0] ?? (await context.waitForEvent("serviceworker"))
-  );
-}
-
-async function launchExtension(): Promise<{
-  context: BrowserContext;
-  extensionId: string;
-}> {
-  const context = await chromium.launchPersistentContext("", {
-    channel: "chromium",
-    viewport: SCREENSHOT_VIEWPORT,
-    deviceScaleFactor: 1,
-    colorScheme: "light",
-    args: [
-      `--disable-extensions-except=${EXTENSION_PATH}`,
-      `--load-extension=${EXTENSION_PATH}`,
-    ],
-  });
-  const worker = await extensionWorker(context);
-  return { context, extensionId: new URL(worker.url()).host };
-}
-
-async function seedState(context: BrowserContext): Promise<void> {
-  const worker = await extensionWorker(context);
-  const setStorage = (items: Record<string, unknown>) =>
-    worker.evaluate((values) => {
-      const browserGlobal = globalThis as unknown as { chrome: ChromeWorker };
-      return browserGlobal.chrome.storage.local.set(values);
-    }, items);
-
-  await setStorage({ "hammock:state": demoState });
-  // The background applies the state on a storage event and prunes counters
-  // for endpoints it does not know yet; seed the hits once that settled.
-  await new Promise((resolve) => setTimeout(resolve, 500));
-  await setStorage({ "hammock:hits": demoHits });
-}
-
-async function fixtureTabId(
-  context: BrowserContext,
-  url: string,
-): Promise<number> {
-  const worker = await extensionWorker(context);
-  const tabId = await worker.evaluate(async (pattern) => {
-    const browserGlobal = globalThis as unknown as { chrome: ChromeWorker };
-    const tabs = await browserGlobal.chrome.tabs.query({ url: pattern });
-    return tabs.find((tab) => typeof tab.id === "number")?.id ?? null;
-  }, url);
-  if (tabId === null) throw new Error(`no tab matching ${url}`);
-  return tabId;
-}
-
-function dashboardUrl(extensionId: string, hash: string): string {
-  return `chrome-extension://${extensionId}/dashboard.html${hash}`;
-}
-
-async function openDashboard(
-  context: BrowserContext,
-  extensionId: string,
-  hash: string,
-): Promise<Page> {
-  const page = await context.newPage();
-  await page.goto(dashboardUrl(extensionId, hash));
-  await page.getByRole("button", { name: "Group menu" }).waitFor();
-  return page;
-}
-
-/** Scroll the dashboard content pane so `text` starts under the tabs. */
-async function scrollTo(page: Page, text: string, offset = 0): Promise<void> {
-  await page.getByText(text, { exact: true }).evaluate((element, by) => {
-    element.scrollIntoView({ block: "start" });
-    let node: HTMLElement | null = element.parentElement;
-    while (
-      node !== null &&
-      !/(auto|scroll)/.test(getComputedStyle(node).overflowY)
-    ) {
-      node = node.parentElement;
-    }
-    if (node !== null) node.scrollTop += by;
-  }, offset);
-}
-
-async function capture(page: Page, dir: string, name: string): Promise<string> {
-  await page.evaluate(async () => {
-    await document.fonts.ready;
-    const active = document.activeElement;
-    if (active instanceof HTMLElement) active.blur();
-  });
-  await page.waitForTimeout(150);
-  const file = path.join(dir, `${name}.png`);
-  await page.screenshot({ path: file, animations: "disabled" });
-  return file;
-}
-
 const PNG_SIGNATURE = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
 
-/** The Chrome Web Store images must be 1280×800 with no alpha channel. */
+/** Screenshots are 1280×800 with no alpha channel. */
 async function assertStoreScreenshot(file: string): Promise<void> {
   const header = (await readFile(file)).subarray(0, 26);
   if (
@@ -246,7 +142,7 @@ async function assertStoreScreenshot(file: string): Promise<void> {
     throw new Error(`${file} is ${width}×${height}, expected 1280×800`);
   }
   if (colorType === 4 || colorType === 6) {
-    throw new Error(`${file} has an alpha channel; store images must be RGB`);
+    throw new Error(`${file} has an alpha channel; screenshots must be RGB`);
   }
 }
 
@@ -304,68 +200,16 @@ async function shotConditions(
   return capture(page, dir, "screenshot-3");
 }
 
-async function sendRequest(
-  page: Page,
-  requestPath: string,
-  init?: RequestInit,
-): Promise<void> {
-  await page.evaluate(
-    async ({ requestPath: target, init: requestInit }) => {
-      const response = await fetch(target, requestInit);
-      await response.text();
-    },
-    { requestPath, init },
-  );
-}
-
 async function shotRequestLog(
   context: BrowserContext,
   extensionId: string,
   dir: string,
 ): Promise<string> {
-  const fixture = await context.newPage();
-  await fixture.goto(`http://localhost:${FIXTURE_PORT}/index.html`);
-  const tabId = await fixtureTabId(
-    context,
-    `http://localhost:${FIXTURE_PORT}/*`,
+  return capture(
+    await openRequestLog(context, extensionId),
+    dir,
+    "screenshot-4",
   );
-
-  const page = await context.newPage();
-  await page.goto(dashboardUrl(extensionId, `?tab=${tabId}#/log`));
-  await page.getByText("No requests logged yet.").waitFor();
-
-  // The watch flag travels UI -> background -> bridge -> interceptor; retry
-  // until the first unmatched request is captured.
-  const unmatched = page.getByRole("button", { name: /unmatched/ });
-  for (let attempt = 0; attempt < 20; attempt += 1) {
-    if ((await unmatched.count()) > 0) break;
-    await sendRequest(fixture, "/api/recommendations?limit=8");
-    await page.waitForTimeout(400);
-  }
-  if ((await unmatched.count()) === 0) {
-    throw new Error("the request log did not capture the fixture requests");
-  }
-
-  await sendRequest(fixture, "/api/products");
-  await sendRequest(fixture, "/api/products/prod_02");
-  await sendRequest(fixture, "/api/cart", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ sku: "HAMMOCK-02", quantity: 1 }),
-  });
-  await sendRequest(fixture, "/api/inventory?page=1");
-
-  await page
-    .getByRole("button", { name: /mocked/ })
-    .first()
-    .waitFor();
-  await page
-    .getByRole("button", { name: /GET.*unmatched/ })
-    .first()
-    .click();
-  await page.getByText("Response body", { exact: true }).waitFor();
-  await page.getByRole("button", { name: "Mock this" }).waitFor();
-  return capture(page, dir, "screenshot-4");
 }
 
 async function shotImport(
@@ -421,7 +265,9 @@ const SCREENSHOTS: [
 ];
 
 async function renderScreenshots(dir: string): Promise<void> {
-  const { context, extensionId } = await launchExtension();
+  const { context, extensionId } = await launchExtension({
+    viewport: SCREENSHOT_VIEWPORT,
+  });
   try {
     await seedState(context);
     for (const [caption, target, shoot] of SCREENSHOTS) {

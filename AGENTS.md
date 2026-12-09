@@ -11,6 +11,9 @@ Browser extension (Chrome/Edge, Manifest V3) that mocks REST API responses.
   which publishes the extension zip and `hammock-mcp.mjs` with SHA-256
   checksums under `/download/`. The page text is
   `scripts/download.template.html`; bump `package.json` `version` to release.
+  The feature screenshots and the usage video on the landing page are
+  generated from the built extension: when the UI changes, run
+  `pnpm guides` and `pnpm video` and commit `branding/guides/`.
 
 ## Toolchain
 
@@ -36,6 +39,8 @@ the `packageManager` field.
 | `pnpm verify` | lint + typecheck + test + build + e2e, the full CI gate |
 | `pnpm zip` | zipped build in `.output/` |
 | `pnpm build:site` | zip + MCP bundle + checksums + brand assets into `site/` (what Netlify runs) |
+| `pnpm guides [name]` | builds, then redraws the annotated feature screenshots in `branding/guides/` (`scripts/render-guides.ts`) |
+| `pnpm video` | builds, then re-records `branding/guides/usage.mp4` and its poster (`scripts/render-video.ts`, needs `ffmpeg`) |
 | `pnpm fixture` | runs the E2E fixture server (`e2e/server.ts`) on `http://localhost:4317` for manual testing |
 
 Cheap checks while working: `pnpm typecheck` and `pnpm test -- <path>`.

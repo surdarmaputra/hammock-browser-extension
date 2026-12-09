@@ -44,6 +44,7 @@
           Hammock
         </a>
         <nav aria-label="Primary">
+          <a href="#video">Watch</a>
           <a href="#features">Features</a>
           <a href="/download/">Install</a>
           <a href="#agents">AI agents</a>
@@ -66,8 +67,7 @@
           <a class="button" href="#features">See what it does</a>
         </div>
         <p class="note">
-          For Chrome and Edge 114+. Not on the Chrome Web Store:
-          <a href="/download/#why">why</a>, and
+          For Chrome and Edge 114+. Installs as an unpacked extension; see
           <a href="/download/#verify">how to verify the download</a>.
         </p>
         <figure class="hero-shot">
@@ -81,86 +81,176 @@
         </figure>
       </div>
 
-      <section id="features">
-        <h2>What it does</h2>
-        <ul class="plain">
-          <li>
-            <strong>Groups per site.</strong> Keep each project's mocks separate
-            and scope them to the sites they run on.
-          </li>
-          <li>
-            <strong>Environments and variables.</strong> Switch a group's
-            <code>baseUrl</code> in one place, with global, group and
-            environment variables.
-          </li>
-          <li>
-            <strong>Variants with conditions.</strong> Give an endpoint several
-            responses and pick one automatically with nested AND/OR rules on
-            method, path, query, headers, cookies, request body or hit count.
-          </li>
-          <li>
-            <strong>Delays and failures.</strong> Add fixed or ranged latency,
-            or simulate a network error, timeout or abort.
-          </li>
-          <li>
-            <strong>Hits and request log.</strong> Per-endpoint counters, a
-            toolbar badge, and a log of the current tab's requests with a
-            one-click "Mock this".
-          </li>
-          <li>
-            <strong>Import.</strong> OpenAPI 3.x / Swagger 2.0, Postman, cURL,
-            HAR and Hammock's own JSON. Export a group to Hammock JSON.
-          </li>
-        </ul>
+      <section id="video">
+        <h2>See it in action</h2>
+        <p>
+          A walkthrough of the workflow: groups, variants, conditions, delays,
+          the request log, test requests, environments and agent access.
+        </p>
+        <video
+          class="video"
+          controls
+          preload="none"
+          width="1280"
+          height="720"
+          poster="/assets/guides/usage-poster.png"
+        >
+          <source src="/assets/guides/usage.mp4" type="video/mp4" />
+          <p>
+            Your browser cannot play this video.
+            <a href="/assets/guides/usage.mp4">Download it</a>.
+          </p>
+        </video>
+        <p class="note">No sound, captions on screen. About a minute and a half.</p>
       </section>
 
-      <section>
-        <div class="grid">
+      <section id="features">
+        <h2>What it does</h2>
+        <p class="lead">
+          A quick tour, screen by screen. Click any screenshot to zoom in.
+        </p>
+        <article class="feature" id="groups">
+          <h3>Groups per site</h3>
+          <p>A group holds the mocks of one project and the sites it runs on. Its mocks answer only on those sites, and the whole group switches on or off at once. The group menu renames, duplicates, exports and reorders it.</p>
           <figure>
             <img
               class="shot"
-              src="/assets/screenshot-2-response-editor.png"
-              width="1280"
-              height="800"
+              src="/assets/guides/groups.png"
+              width="2200"
+              height="1360"
               loading="lazy"
-              alt="Response editor with status, headers and a JSON body"
+              alt="Hammock dashboard on the Group tab, with handwritten notes on the group list, the group menu and the sites list"
             />
-            <figcaption>Edit status, headers and body of a response.</figcaption>
+            <figcaption>1 Group list. 2 Group menu. 3 Sites the group runs on.</figcaption>
           </figure>
+        </article>
+
+        <article class="feature" id="environments">
+          <h3>Environments and variables</h3>
+          <p>Give a group environments such as <code>local</code> and <code>staging</code>, each with its own <code>baseUrl</code>. Write <code>{{baseUrl}}</code> in your mock URLs and switch the environment in one place. Variables also exist per group and globally, and response bodies can use <code>{{request.*}}</code> and built-ins like <code>{{$uuid}}</code>.</p>
           <figure>
             <img
               class="shot"
-              src="/assets/screenshot-3-conditions.png"
-              width="1280"
-              height="800"
+              src="/assets/guides/environments.png"
+              width="2200"
+              height="1360"
               loading="lazy"
-              alt="Variant conditions built from nested AND/OR rules"
+              alt="Hammock Variables tab with notes on the environment switcher and the baseUrl variable"
             />
-            <figcaption>Pick a variant automatically with conditions.</figcaption>
+            <figcaption>1 Environment switcher. 2 The baseUrl variable of the active environment.</figcaption>
           </figure>
+        </article>
+
+        <article class="feature" id="variants">
+          <h3>Several responses per endpoint</h3>
+          <p>An endpoint can hold as many responses (variants) as you need: success, empty list, server error, slow. Click a variant tab to edit it. Without a matching rule, the active variant answers, or the next one in order, or a random one.</p>
           <figure>
             <img
               class="shot"
-              src="/assets/screenshot-4-request-log.png"
-              width="1280"
-              height="800"
+              src="/assets/guides/variants.png"
+              width="2200"
+              height="1360"
               loading="lazy"
-              alt="Request log of the current tab with a Mock this action"
+              alt="Hammock endpoint editor with notes on the variant tabs, the conditional variant and the selection mode"
             />
-            <figcaption>Turn a logged request into a mock in a click.</figcaption>
+            <figcaption>1 Variant tabs. 2 A variant with match rules. 3 Which variant answers by default.</figcaption>
           </figure>
+        </article>
+
+        <article class="feature" id="conditions">
+          <h3>Pick a variant with conditions</h3>
+          <p>Add rules to a variant and Hammock picks it only when the request matches. Combine them with nested AND/OR on the method, path, query, headers, cookies, request body or hit count: for example, answer 409 when the body has <code>quantity</code> of 5 or more.</p>
           <figure>
             <img
               class="shot"
-              src="/assets/screenshot-5-import.png"
-              width="1280"
-              height="800"
+              src="/assets/guides/conditions.png"
+              width="2200"
+              height="1360"
               loading="lazy"
-              alt="Import dialog for OpenAPI, Postman, cURL and HAR"
+              alt="Hammock match rules editor with notes on the AND/OR switch and the rule sources"
             />
-            <figcaption>Import an existing API definition.</figcaption>
+            <figcaption>1 AND/OR logic and nested groups. 2 What a rule reads from the request.</figcaption>
           </figure>
-        </div>
+        </article>
+
+        <article class="feature" id="delay-failure">
+          <h3>Delays and failures</h3>
+          <p>Make a response wait a fixed or random time, or skip the mock and let the real request through. A variant can also fail on purpose: network error, timeout or abort, so you can build the loading and error states.</p>
+          <figure>
+            <img
+              class="shot"
+              src="/assets/guides/delay-failure.png"
+              width="2200"
+              height="1280"
+              loading="lazy"
+              alt="Hammock variant editor with notes on the delay setting and the Mock, Passthrough and Failure choice"
+            />
+            <figcaption>1 Delay: none, fixed or range. 2 Response: mock, passthrough or failure.</figcaption>
+          </figure>
+        </article>
+
+        <article class="feature" id="log">
+          <h3>Request log and hits</h3>
+          <p>The Log tab lists every <code>fetch</code> and XHR of the current tab and shows which ones a mock answered. Each endpoint counts its hits, and the toolbar badge counts the mocked hits of the tab.</p>
+          <figure>
+            <img
+              class="shot"
+              src="/assets/guides/request-log.png"
+              width="2200"
+              height="1360"
+              loading="lazy"
+              alt="Hammock Log tab listing requests as mocked or unmatched, with handwritten notes"
+            />
+            <figcaption>1 Unmatched: the real server answered. 2 Mocked: Hammock answered.</figcaption>
+          </figure>
+        </article>
+        <article class="feature" id="mock-this">
+          <h3>Mock any request in a click</h3>
+          <p>Open a request to see its headers and the real response, then click <strong>Mock this</strong>. Pick the group and Hammock creates an endpoint that matches exactly that request.</p>
+          <figure>
+            <img
+              class="shot"
+              src="/assets/guides/mock-this.png"
+              width="2200"
+              height="1360"
+              loading="lazy"
+              alt="Hammock request detail with notes on the Mock this button and the unmatched tag"
+            />
+            <figcaption>1 Mock this. 2 Unmatched means no mock answered.</figcaption>
+          </figure>
+        </article>
+
+        <article class="feature" id="import">
+          <h3>Import what you already have</h3>
+          <p>Create mocks from an OpenAPI 3.x / Swagger 2.0 spec, a Postman collection, a cURL command, a HAR export from DevTools or Hammock's own JSON. Preview first, untick what you do not want, and import into a new or an existing group. Export a group to Hammock JSON to share it.</p>
+          <figure>
+            <img
+              class="shot"
+              src="/assets/guides/import.png"
+              width="2200"
+              height="1360"
+              loading="lazy"
+              alt="Hammock import dialog with a cURL command pasted and the previewed endpoint, with handwritten notes"
+            />
+            <figcaption>1 Format. 2 Source: file, paste or URL. 3 Preview. 4 Review the endpoints, then import.</figcaption>
+          </figure>
+        </article>
+
+        <article class="feature" id="test-request">
+          <h3>Test a request without leaving Hammock</h3>
+          <p>Not sure which mock a request will hit? Type its method, URL, headers and body into <strong>Test a request</strong>. Hammock shows the matching endpoint and variant, the reason it matched, and the exact response, without sending anything to a server.</p>
+          <figure>
+            <img
+              class="shot"
+              src="/assets/guides/test-request.png"
+              width="2200"
+              height="1360"
+              loading="lazy"
+              alt="Hammock Test a request screen with a result showing the matched endpoint, variant and reason"
+            />
+            <figcaption>1 Test a request button. 2 The request to try. 3 Which mock answers and why.</figcaption>
+          </figure>
+        </article>
       </section>
 
       <section id="agents">
@@ -172,12 +262,193 @@
           off by default, listens on <code>127.0.0.1</code> only, and works
           while the browser with Hammock is open.
         </p>
+
+        <h3>Set it up in three steps</h3>
+        <ol class="steps">
+          <li>
+            <strong>Run the server.</strong>
+            <a href="/download/#mcp">Download and verify</a>
+            <code>hammock-mcp.mjs</code>, then keep
+            <code>node hammock-mcp.mjs</code> running (Node 22).
+          </li>
+          <li>
+            <strong>Allow agents in Hammock.</strong> Click
+            <strong>Agent</strong> in the top bar and turn on
+            <strong>Allow agents to connect</strong>. The dialog shows the URL
+            to give your agent.
+          </li>
+          <li>
+            <strong>Add the URL to your agent.</strong> For Claude Code:
+          </li>
+        </ol>
         <pre><code>claude mcp add --transport http hammock http://127.0.0.1:17345/mcp</code></pre>
+        <figure>
+          <img
+            class="shot"
+            src="/assets/guides/agent-access.png"
+            width="2200"
+            height="1360"
+            loading="lazy"
+            alt="Hammock Agent access dialog with notes on the switch, the connection status and the MCP URL"
+          />
+          <figcaption>
+            1 Allow agents to connect. 2 Connection status. 3 The MCP URL to
+            give your agent.
+          </figcaption>
+        </figure>
+        <details>
+          <summary>Codex, Cursor, VS Code and opencode</summary>
+          <p>
+            Every client takes the same URL,
+            <code>http://127.0.0.1:17345/mcp</code>, as an HTTP MCP server.
+          </p>
+          <p>Codex CLI, in <code>~/.codex/config.toml</code>:</p>
+          <pre><code>[mcp_servers.hammock]
+url = "http://127.0.0.1:17345/mcp"</code></pre>
+          <p>Cursor, in <code>.cursor/mcp.json</code> of your project:</p>
+          <pre><code>{
+  "mcpServers": {
+    "hammock": { "url": "http://127.0.0.1:17345/mcp" }
+  }
+}</code></pre>
+          <p>VS Code, in <code>.mcp.json</code> at the workspace root:</p>
+          <pre><code>{
+  "mcpServers": {
+    "hammock": { "type": "http", "url": "http://127.0.0.1:17345/mcp" }
+  }
+}</code></pre>
+          <p>opencode, in <code>opencode.json</code> of your project:</p>
+          <pre><code>{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "hammock": { "type": "remote", "url": "http://127.0.0.1:17345/mcp" }
+    }
+  }
+}</code></pre>
+        </details>
+
+        <h3>What to say, and what happens</h3>
         <p>
-          Other clients (Codex, Cursor, VS Code, opencode) take the same URL,
-          <code>http://127.0.0.1:17345/mcp</code>, as an HTTP MCP server. The
-          server is a single file you can
-          <a href="/download/#mcp">download and verify</a>.
+          Ask in plain language. The agent picks the right Hammock tools, and
+          the result is in Hammock as soon as the call returns.
+        </p>
+        <div class="chat" role="figure" aria-label="Example conversations with an AI agent">
+          <div class="exchange">
+            <p class="bubble you">
+              Add a 404 variant to GET /api/products/:id in Shop API and make it
+              the active one.
+            </p>
+            <div class="bubble agent">
+              <p class="calls">
+                <code>find_endpoints</code> <code>create_variant</code>
+                <code>set_active_variant</code>
+              </p>
+              <p>
+                Added the variant "Not found" (404) to
+                <code>{{baseUrl}}/api/products/:id</code> and made it the active
+                one.
+              </p>
+            </div>
+          </div>
+          <div class="exchange">
+            <p class="bubble you">
+              When an order has a quantity of 5 or more, answer 409 out of
+              stock.
+            </p>
+            <div class="bubble agent">
+              <p class="calls">
+                <code>get_endpoint</code> <code>create_variant</code>
+              </p>
+              <p>
+                Added "Out of stock" to <code>POST {{baseUrl}}/api/orders</code>.
+                It answers 409 when <code>body.quantity</code> is at least 5.
+                Other requests get the active variant.
+              </p>
+            </div>
+          </div>
+          <div class="exchange">
+            <p class="bubble you">
+              Switch Shop API to staging, then turn off the Auth group.
+            </p>
+            <div class="bubble agent">
+              <p class="calls">
+                <code>set_active_environment</code> <code>set_enabled</code>
+              </p>
+              <p>
+                Shop API now uses the "staging" environment. The Auth group is
+                off, so its requests go to the real API.
+              </p>
+            </div>
+          </div>
+        </div>
+        <p class="note">
+          Illustrative conversations: the wording of the reply depends on your
+          agent.
+        </p>
+
+        <table class="say">
+          <caption>
+            More things to ask
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">You can say</th>
+              <th scope="col">Hammock tools</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>"What mocks does the Shop API group have?"</td>
+              <td>
+                <code>list_groups</code> <code>get_group</code>
+                <code>find_endpoints</code> <code>get_endpoint</code>
+              </td>
+            </tr>
+            <tr>
+              <td>"Mock GET /api/products and return three products."</td>
+              <td><code>create_endpoint</code></td>
+            </tr>
+            <tr>
+              <td>"Create a group for localhost:5173 called Storefront."</td>
+              <td><code>create_group</code> <code>update_group</code></td>
+            </tr>
+            <tr>
+              <td>"Make the cart endpoint take 3 seconds, then time out."</td>
+              <td><code>update_variant</code></td>
+            </tr>
+            <tr>
+              <td>"Add a staging environment pointing to https://staging.example.com."</td>
+              <td>
+                <code>create_environment</code>
+                <code>set_active_environment</code>
+              </td>
+            </tr>
+            <tr>
+              <td>"Set the global variable token to abc123."</td>
+              <td><code>set_variable</code></td>
+            </tr>
+            <tr>
+              <td>"Turn off the orders mock for now."</td>
+              <td><code>set_enabled</code></td>
+            </tr>
+            <tr>
+              <td>"Move the checkout endpoints to the Payments group."</td>
+              <td><code>move_endpoints</code></td>
+            </tr>
+            <tr>
+              <td>"Delete the Slow 3 s variant."</td>
+              <td>
+                <code>delete_variant</code>. The agent shows what it will
+                delete and asks you to confirm first.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <p class="note">
+          Two limits: an agent cannot grant Hammock access to a new site, you
+          add it in the group's settings because Chrome needs your click. And
+          nothing is deleted without your explicit confirmation.
         </p>
       </section>
 
@@ -207,6 +478,7 @@
       <div class="wrap">
         <a href="/download/">Install</a>
         <a href="/privacy">Privacy policy</a>
+        <a href="https://github.com/surdarmaputra" rel="noopener">Contact</a>
       </div>
     </footer>
     <script src="/zoom.js" defer></script>
