@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Install Hammock · Hammock</title>
+    <meta
+      name="description"
+      content="Download Hammock {{VERSION}} for Chrome and Edge, verify the checksum and load it unpacked. Why it is not on the Chrome Web Store."
+    />
+    <link rel="canonical" href="https://usehammock.netlify.app/download/" />
+    <link rel="icon" type="image/svg+xml" href="/assets/mark.svg" />
+    <link
+      rel="preload"
+      href="/fonts/geist-latin-wght-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <div class="leaves" aria-hidden="true">
+      <div class="leaf"><span></span></div>
+      <div class="leaf"><span></span></div>
+      <div class="leaf"><span></span></div>
+      <div class="leaf"><span></span></div>
+      <div class="leaf"><span></span></div>
+      <div class="leaf"><span></span></div>
+    </div>
+    <header class="site">
+      <div class="wrap">
+        <a class="brand" href="/">
+          <img src="/assets/mark.svg" alt="" width="28" height="28" />
+          Hammock
+        </a>
+        <nav aria-label="Primary">
+          <a href="/">Home</a>
+          <a href="/privacy">Privacy</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="wrap doc">
+      <h1>Install Hammock</h1>
+      <p class="meta">
+        Version {{VERSION}} · build {{COMMIT}} · Chrome and Edge 114+
+      </p>
+
+      <div class="actions">
+        <a class="button primary" href="/download/{{ZIP_NAME}}" download>
+          Download {{ZIP_NAME}}
+        </a>
+      </div>
+
+      <section class="callout" id="why">
+        <h2>Why Hammock is not on the Chrome Web Store</h2>
+        <p>
+          Publishing on the Chrome Web Store requires a paid developer account.
+          Hammock is a free project with no revenue, so it is distributed from
+          this site instead. It has not been rejected or removed from the store.
+          It may be listed there later.
+        </p>
+        <p>
+          Installing outside the store has costs: Chrome does not update the
+          extension for you, and it may show a warning about developer-mode
+          extensions at startup. Download Hammock only from
+          <code>usehammock.netlify.app</code>, and check the checksum below.
+        </p>
+      </section>
+
+      <section>
+        <h2>Install</h2>
+        <ol>
+          <li>
+            Download the zip above and unzip it into a folder you will keep.
+            Chrome runs the extension from that folder.
+          </li>
+          <li>
+            Open <code>chrome://extensions</code> (or
+            <code>edge://extensions</code>) and turn on
+            <strong>Developer mode</strong>.
+          </li>
+          <li>
+            Click <strong>Load unpacked</strong> and pick the unzipped folder.
+          </li>
+          <li>Pin Hammock in the toolbar. Click it to open the side panel.</li>
+        </ol>
+        <p>
+          To update, download the new zip, unzip it over the same folder and
+          click the reload button on the Hammock card. Keep the folder at the
+          same path: an unpacked extension's ID, and the mocks stored under it,
+          follow the folder's location.
+        </p>
+      </section>
+
+      <section id="verify">
+        <h2>Verify the download</h2>
+        <p>
+          Compare the SHA-256 checksum of your download with this one before you
+          install it.
+        </p>
+        <pre><code>{{ZIP_SHA256}}  {{ZIP_NAME}}</code></pre>
+        <pre><code># Linux
+sha256sum {{ZIP_NAME}}
+# macOS
+shasum -a 256 {{ZIP_NAME}}
+# Windows PowerShell
+Get-FileHash {{ZIP_NAME}} -Algorithm SHA256</code></pre>
+        <p>
+          The same values are in <a href="/download/SHA256SUMS">SHA256SUMS</a>.
+          A checksum published next to the file catches a corrupted or swapped
+          download. It cannot prove the site itself is untampered, so it is not
+          a substitute for the checks below.
+        </p>
+      </section>
+
+      <section>
+        <h2>What you are trusting</h2>
+        <ul>
+          <li>
+            <strong>Permissions.</strong> Chrome lists them when you load the
+            extension: <code>storage</code>, <code>unlimitedStorage</code>,
+            <code>scripting</code>, <code>sidePanel</code>,
+            <code>alarms</code>, and the hosts <code>localhost</code> and
+            <code>127.0.0.1</code>. Every other site is optional and Chrome asks
+            you for it, one site at a time, when you add it to a group.
+          </li>
+          <li>
+            <strong>Network.</strong> No account, no analytics, no telemetry.
+            Hammock makes only the requests you trigger yourself, such as
+            importing a spec from a URL, and an optional connection to the
+            local agent server on <code>127.0.0.1</code>.
+          </li>
+          <li>
+            <strong>No remote code.</strong> All JavaScript is in the zip.
+            Hammock loads no script or module from a server.
+          </li>
+          <li>
+            <strong>Inspect it.</strong> A zip is a plain archive. Unzip it and
+            read <code>manifest.json</code>, or search the bundles for the
+            hosts they contact. The bundles are minified.
+          </li>
+          <li>
+            <strong>Privacy policy.</strong> Read it at
+            <a href="/privacy">/privacy</a>.
+          </li>
+        </ul>
+      </section>
+
+      <section id="mcp">
+        <h2>AI agent server (optional)</h2>
+        <p>
+          To let an AI agent manage your mocks, download the local MCP server.
+          It needs Node 22 and listens on <code>127.0.0.1</code> only. Verify
+          its checksum the same way.
+        </p>
+        <p>
+          <a class="button" href="/download/{{MCP_NAME}}" download
+            >Download {{MCP_NAME}}</a
+          >
+        </p>
+        <pre><code>{{MCP_SHA256}}  {{MCP_NAME}}</code></pre>
+        <pre><code>node {{MCP_NAME}}
+claude mcp add --transport http hammock http://127.0.0.1:17345/mcp</code></pre>
+        <p>
+          Then open the Hammock side panel, click <strong>Agent</strong> and
+          turn on <strong>Allow agents to connect</strong>.
+        </p>
+      </section>
+    </main>
+
+    <footer class="site">
+      <div class="wrap">
+        <a href="/">Home</a>
+        <a href="/privacy">Privacy policy</a>
+      </div>
+    </footer>
+  </body>
+</html>

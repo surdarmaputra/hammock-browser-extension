@@ -20,19 +20,32 @@ Everything stays in your browser. No account, no server. Agent access is
 optional and local-only. See [PRIVACY.md](PRIVACY.md) for what Hammock stores
 and what it never sends.
 
-Status: v1.0.0, packaged for the Chrome Web Store. See `docs/SPEC.md` for
-the full spec and `DESIGN.md` for the UI system.
+Status: v1.0.0. Download it from <https://usehammock.netlify.app/download/>
+(it is not on the Chrome Web Store, see [Release on the website](#release-on-the-website)),
+or build it yourself below. See `docs/SPEC.md` for the full spec and
+`DESIGN.md` for the UI system.
 
 ## Website
 
 `site/` holds the landing page and privacy policy for
-<https://usehammock.netlify.app>, plain HTML and CSS with no build step beyond
-`netlify.toml` copying brand assets from `branding/`. Preview locally:
+<https://usehammock.netlify.app>, plain HTML and CSS. Preview locally:
 
 ```sh
-mkdir -p site/assets && cp branding/src/mark.svg branding/store/screenshot-*.png branding/store/promo-marquee-1400x560.png site/assets/
+pnpm build:site       # builds the zip and MCP bundle, fills site/assets and site/download
 python3 -m http.server -d site 4399
 ```
+
+### Release on the website
+
+The site is also the distribution channel for people who do not use the Chrome
+Web Store. On every deploy, `netlify.toml` runs `pnpm build:site`, which builds
+`hammock-<version>-chrome.zip` and `hammock-mcp.mjs` from the deployed commit
+and publishes them under `/download/` with a `SHA256SUMS` file. The download
+page (`scripts/download.template.html`) shows the version, commit, checksums,
+install and verify steps, and why Hammock is not on the store.
+
+To release: bump `version` in `package.json` and merge to `main`. Only the
+current version is published; users replace the unpacked folder to update.
 
 ## Install locally
 

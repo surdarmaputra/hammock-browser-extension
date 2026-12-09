@@ -413,6 +413,26 @@ footer.site a:hover {
   margin: 6px 0;
 }
 
+.doc .actions {
+  margin: 20px 0 0;
+}
+
+.doc .callout {
+  padding: 4px 20px 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--accent-subtle);
+}
+
+.doc .callout h2 {
+  margin-top: 16px;
+}
+
+.doc pre {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
 /* Entrance: the hero settles in once on load. */
 .intro > * {
   animation: rise 0.6s var(--ease) both;
