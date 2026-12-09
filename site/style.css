@@ -588,12 +588,14 @@ table.say td code {
   line-height: 1.55;
 }
 
-/* Phones. The header is not sticky here: brand and menu take two rows. */
-@media (max-width: 640px) {
-  html {
-    scroll-padding-top: 16px;
-  }
+/* Menu button: only shown on phones, and only when nav.js runs. Without
+   JavaScript the menu stays a wrapped row of links under the brand. */
+.nav-toggle {
+  display: none;
+}
 
+/* Phones. */
+@media (max-width: 640px) {
   h1 {
     font-size: 30px;
     letter-spacing: -0.8px;
@@ -603,28 +605,122 @@ table.say td code {
     margin-top: 44px;
   }
 
-  header.site {
-    position: static;
-  }
-
   header.site .wrap {
-    flex-direction: column;
-    align-items: stretch;
+    flex-wrap: wrap;
     height: auto;
-    padding-top: 10px;
-    padding-bottom: 2px;
+    min-height: 60px;
   }
 
   header.site nav {
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
-    margin-top: 2px;
+    width: 100%;
   }
 
   nav a {
     margin-left: 0;
     padding: 10px 6px;
+  }
+
+  .js .nav-toggle {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin-right: -10px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--fg);
+    cursor: pointer;
+  }
+
+  .nav-toggle:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 0;
+  }
+
+  .nav-toggle span,
+  .nav-toggle span::before,
+  .nav-toggle span::after {
+    display: block;
+    width: 20px;
+    height: 2px;
+    border-radius: 1px;
+    background: currentcolor;
+    transition:
+      transform 0.2s var(--ease),
+      background-color 0.2s var(--ease);
+  }
+
+  .nav-toggle span {
+    position: relative;
+  }
+
+  .nav-toggle span::before,
+  .nav-toggle span::after {
+    content: "";
+    position: absolute;
+    left: 0;
+  }
+
+  .nav-toggle span::before {
+    top: -6px;
+  }
+
+  .nav-toggle span::after {
+    top: 6px;
+  }
+
+  .nav-toggle[aria-expanded="true"] span {
+    background: transparent;
+  }
+
+  .nav-toggle[aria-expanded="true"] span::before {
+    transform: translateY(6px) rotate(45deg);
+  }
+
+  .nav-toggle[aria-expanded="true"] span::after {
+    transform: translateY(-6px) rotate(-45deg);
+  }
+
+  /* With JavaScript the links drop down under the header bar. */
+  .js header.site .wrap {
+    height: 60px;
+  }
+
+  .js header.site nav {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    left: 0;
+    display: none;
+    flex-direction: column;
+    width: auto;
+    padding: 6px 20px 12px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg);
+    box-shadow: var(--shadow-md);
+  }
+
+  .js header.site nav.open {
+    display: flex;
+  }
+
+  .js header.site nav a {
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 16px;
+  }
+
+  .js header.site nav a:last-child {
+    border-bottom: 0;
+  }
+
+  .js header.site nav a::after {
+    display: none;
   }
 
   .intro {
