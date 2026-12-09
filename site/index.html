@@ -3,20 +3,70 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Hammock: mock REST APIs right in your browser</title>
+    <title>Hammock: free REST API mock extension for Chrome and Edge</title>
     <meta
       name="description"
-      content="Hammock is a browser extension that mocks REST API responses while you build a frontend. No backend, no proxy, no account."
+      content="Free Chrome and Edge extension to mock REST API responses while you build a frontend. No backend, proxy or code changes. Import OpenAPI, Postman, cURL, HAR. Private, MCP-ready."
     />
-    <meta property="og:title" content="Hammock: mock REST APIs right in your browser" />
+    <meta
+      name="keywords"
+      content="mock REST API, API mocking, mock API responses, fetch mock, XHR mock, Chrome extension, Edge extension, frontend development, OpenAPI mock, Postman import, MCP server"
+    />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta name="theme-color" content="#fdfcf9" />
+    <meta property="og:site_name" content="Hammock" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:title" content="Hammock: free REST API mock extension for Chrome and Edge" />
     <meta
       property="og:description"
-      content="Mock REST API responses while you build a frontend. Everything stays in your browser."
+      content="Mock REST API responses in your browser. No backend, no proxy, no code changes. Variants, conditions, delays, OpenAPI and Postman import, AI agent access. Everything stays on your device."
     />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://usehammock.netlify.app/" />
     <meta property="og:image" content="https://usehammock.netlify.app/assets/promo-marquee-1400x560.png" />
+    <meta property="og:image:width" content="1400" />
+    <meta property="og:image:height" content="560" />
+    <meta
+      property="og:image:alt"
+      content="Hammock, a browser extension that mocks REST API responses"
+    />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Hammock: free REST API mock extension for Chrome and Edge" />
+    <meta
+      name="twitter:description"
+      content="Mock REST API responses in your browser. No backend, no proxy, no code changes. Private and free."
+    />
+    <meta name="twitter:image" content="https://usehammock.netlify.app/assets/promo-marquee-1400x560.png" />
+    <meta
+      name="twitter:image:alt"
+      content="Hammock, a browser extension that mocks REST API responses"
+    />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "Hammock",
+        "url": "https://usehammock.netlify.app/",
+        "description": "Browser extension that mocks REST API responses while you build a frontend. No backend, no proxy, no account.",
+        "applicationCategory": "DeveloperApplication",
+        "applicationSubCategory": "API mocking",
+        "operatingSystem": "Chrome 114+, Edge 114+",
+        "downloadUrl": "https://usehammock.netlify.app/download/",
+        "image": "https://usehammock.netlify.app/assets/promo-marquee-1400x560.png",
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "featureList": [
+          "Mocks fetch and XMLHttpRequest in the page, no backend or proxy",
+          "Several response variants per endpoint, picked by match rules",
+          "Delays, network errors, timeouts and passthrough",
+          "Import OpenAPI 3.x, Swagger 2.0, Postman, cURL and HAR",
+          "Request log with one-click Mock this",
+          "Environments and variables per group",
+          "Local MCP server for AI agents",
+          "No account, no analytics, data stays on your device"
+        ]
+      }
+    </script>
     <link rel="canonical" href="https://usehammock.netlify.app/" />
     <link rel="icon" type="image/svg+xml" href="/assets/mark.svg" />
     <link
@@ -67,7 +117,8 @@
           <a class="button" href="#features">See what it does</a>
         </div>
         <p class="note">
-          For Chrome and Edge 114+. Installs as an unpacked extension; see
+          For Chrome and Edge 114+. Not on the Chrome Web Store:
+          <a href="/download/#why">why</a>, and
           <a href="/download/#verify">how to verify the download</a>.
         </p>
         <figure class="hero-shot">
@@ -80,6 +131,36 @@
           />
         </figure>
       </div>
+
+      <section id="why">
+        <h2>Why Hammock</h2>
+        <ul class="points">
+          <li>
+            <h3>No backend, no proxy</h3>
+            <p>Hammock answers <code>fetch</code> and XHR calls inside the page. Your app code and your dev server stay as they are.</p>
+          </li>
+          <li>
+            <h3>Every UI state on demand</h3>
+            <p>Several responses per endpoint, picked by match rules. Add delays, network errors and timeouts to build loading and error states.</p>
+          </li>
+          <li>
+            <h3>Start from what you have</h3>
+            <p>Import OpenAPI 3.x, Swagger 2.0, Postman, cURL or HAR, or click <strong>Mock this</strong> on a real request in the log.</p>
+          </li>
+          <li>
+            <h3>One mock set per project</h3>
+            <p>Groups per site, environments and variables, and JSON export to share a set of mocks.</p>
+          </li>
+          <li>
+            <h3>Ready for AI agents</h3>
+            <p>A local MCP server lets Claude Code, Codex, Cursor and others edit your mocks in plain language.</p>
+          </li>
+          <li>
+            <h3>Free and private</h3>
+            <p>No account, no analytics, no telemetry. Mocks and logs never leave your device.</p>
+          </li>
+        </ul>
+      </section>
 
       <section id="video">
         <h2>See it in action</h2>
