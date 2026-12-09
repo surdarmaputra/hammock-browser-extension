@@ -34,6 +34,12 @@ System sans only, no web fonts:
 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif
 ```
 
+The landing site (`site/`) is the one exception: it is light-only and sets
+Geist (SIL OFL, self-hosted in `site/fonts/`, no third-party requests) ahead of
+the system stack, with a few small CSS motion effects (leaves drifting past,
+hover and press micro-interactions) that switch off under
+`prefers-reduced-motion`. The extension UI keeps system fonts only.
+
 The lock-up sets "Hammock" at weight 600 with `-0.5px` letter spacing. Promo
 tiles use display sizes (32px on the small tile, 88px on the marquee) outside
 the UI type scale in `DESIGN.md`; that scale is for in-product UI, not
