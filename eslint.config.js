@@ -22,6 +22,13 @@ export default tseslint.config(
     },
   },
   {
+    // Static landing page scripts run in the browser.
+    files: ["site/**/*.js"],
+    languageOptions: {
+      globals: globals.browser,
+    },
+  },
+  {
     // Playwright requires fixtures to destructure their first argument.
     files: ["e2e/fixtures.ts"],
     rules: { "no-empty-pattern": "off" },

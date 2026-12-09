@@ -19,9 +19,24 @@
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="canonical" href="https://usehammock.netlify.app/" />
     <link rel="icon" type="image/svg+xml" href="/assets/mark.svg" />
+    <link
+      rel="preload"
+      href="/fonts/geist-latin-wght-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
     <link rel="stylesheet" href="/style.css" />
   </head>
   <body>
+    <div class="leaves" aria-hidden="true">
+      <div class="leaf"><span></span></div>
+      <div class="leaf"><span></span></div>
+      <div class="leaf"><span></span></div>
+      <div class="leaf"><span></span></div>
+      <div class="leaf"><span></span></div>
+      <div class="leaf"><span></span></div>
+    </div>
     <header class="site">
       <div class="wrap">
         <a class="brand" href="/">
@@ -32,9 +47,6 @@
           <a href="#features">Features</a>
           <a href="#agents">AI agents</a>
           <a href="/privacy">Privacy</a>
-          <a href="https://github.com/surdarmaputra/hammock-browser-extension"
-            >GitHub</a
-          >
         </nav>
       </div>
     </header>
@@ -49,16 +61,8 @@
           and without a proxy.
         </p>
         <div class="actions">
-          <a
-            class="button primary"
-            href="https://github.com/surdarmaputra/hammock-browser-extension#install-locally"
-            >Install from source</a
-          >
-          <a
-            class="button"
-            href="https://github.com/surdarmaputra/hammock-browser-extension"
-            >View on GitHub</a
-          >
+          <a class="button primary" href="#features">See what it does</a>
+          <a class="button" href="#agents">Use it with AI agents</a>
         </div>
         <p class="note">
           For Chrome and Edge 114+. The Chrome Web Store listing is in
@@ -168,11 +172,8 @@
         </p>
         <pre><code>claude mcp add --transport http hammock http://127.0.0.1:17345/mcp</code></pre>
         <p>
-          Setup for every client is in the
-          <a
-            href="https://github.com/surdarmaputra/hammock-browser-extension#use-with-ai-agents-mcp"
-            >README</a
-          >.
+          Other clients (Codex, Cursor, VS Code, opencode) take the same URL,
+          <code>http://127.0.0.1:17345/mcp</code>, as an HTTP MCP server.
         </p>
       </section>
 
@@ -201,14 +202,8 @@
     <footer class="site">
       <div class="wrap">
         <a href="/privacy">Privacy policy</a>
-        <a href="https://github.com/surdarmaputra/hammock-browser-extension"
-          >Source</a
-        >
-        <a
-          href="https://github.com/surdarmaputra/hammock-browser-extension/issues"
-          >Support</a
-        >
       </div>
     </footer>
+    <script src="/zoom.js" defer></script>
   </body>
 </html>

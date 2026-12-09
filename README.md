@@ -75,7 +75,7 @@ pnpm zip      # writes .output/hammock-1.0.0-chrome.zip
    permission (`storage`, `unlimitedStorage`, `scripting`, `sidePanel`,
    `alarms`), plus the localhost/127.0.0.1 host permissions. Answer **No** to
    remote code, tick the data-use categories and certifications, and use
-   `https://github.com/surdarmaputra/hammock-browser-extension/blob/main/PRIVACY.md`
+   `https://usehammock.netlify.app/privacy`
    as the privacy policy URL.
 5. **Save draft**, then **Submit for review**. Expect reviewer questions
    about the optional `<all_urls>` grant (requested one site at a time) and
