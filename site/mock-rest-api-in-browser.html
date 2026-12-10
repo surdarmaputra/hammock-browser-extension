@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>How to mock a REST API in Chrome without a backend · Hammock</title>
+    <meta
+      name="description"
+      content="Mock REST API responses in Chrome or Edge with no backend, proxy or code changes. Create success, empty, error and slow responses for fetch and XHR, with the Hammock extension."
+    />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta property="og:site_name" content="Hammock" />
+    <meta property="og:title" content="How to mock a REST API in Chrome without a backend" />
+    <meta
+      property="og:description"
+      content="Build every UI state of a frontend before the API exists: success, empty list, server error and slow responses, mocked in the browser."
+    />
+    <meta property="og:type" content="article" />
+    <meta property="og:url" content="https://usehammock.netlify.app/mock-rest-api-in-browser" />
+    <meta property="og:image" content="https://usehammock.netlify.app/assets/promo-marquee-1400x560.png" />
+    <link rel="canonical" href="https://usehammock.netlify.app/mock-rest-api-in-browser" />
+    <link rel="icon" type="image/svg+xml" href="/assets/mark.svg" />
+    <link
+      rel="preload"
+      href="/fonts/geist-latin-wght-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/style.css" />
+    <script src="/nav.js"></script>
+  </head>
+  <body>
+    <div class="leaves" aria-hidden="true">
+      <div class="leaf"><span></span></div>
+      <div class="leaf"><span></span></div>
+      <div class="leaf"><span></span></div>
+      <div class="leaf"><span></span></div>
+      <div class="leaf"><span></span></div>
+      <div class="leaf"><span></span></div>
+    </div>
+    <header class="site">
+      <div class="wrap">
+        <a class="brand" href="/">
+          <img src="/assets/mark.svg" alt="" width="28" height="28" />
+          Hammock
+        </a>
+        <button
+          class="nav-toggle"
+          type="button"
+          aria-expanded="false"
+          aria-controls="site-nav"
+          aria-label="Open menu"
+        >
+          <span></span>
+        </button>
+        <nav id="site-nav" aria-label="Primary">
+          <a href="/">Home</a>
+          <a href="/download/">Install</a>
+          <a href="/privacy">Privacy</a>
+          <a class="support" href="https://ko-fi.com/bbbrosur" rel="noopener">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2v2" /><path d="M14 2v2" /><path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1" /><path d="M6 2v2" /></svg>Support
+          </a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <div class="intro">
+        <h1>How to mock a REST API in Chrome without a backend</h1>
+        <p class="lead">
+          You can build and test a frontend before the API exists by answering
+          its requests inside the browser. This guide uses Hammock, a free
+          Chrome and Edge extension that mocks <code>fetch</code> and
+          <code>XMLHttpRequest</code> calls, so your app code, dev server and
+          network setup stay untouched.
+        </p>
+      </div>
+
+      <section>
+        <h2>When mocking in the browser fits</h2>
+        <ul>
+          <li>The backend endpoint is not built yet, or is slow to change.</li>
+          <li>
+            You need states that are hard to trigger on a real server: an empty
+            list, a 409 conflict, a 500, a timeout.
+          </li>
+          <li>
+            You want a demo or a screenshot that does not depend on a shared
+            environment.
+          </li>
+        </ul>
+        <p>
+          It is not a fit for requests the page does not make with
+          <code>fetch</code> or XHR, such as WebSocket, images or page
+          navigations. See <a href="/#features">the limits</a>.
+        </p>
+      </section>
+
+      <section>
+        <h2>Mock your first endpoint</h2>
+        <ol class="steps">
+          <li>
+            <strong>Install Hammock.</strong> Follow
+            <a href="/download/">the install steps</a> for Chrome or Edge 114+.
+          </li>
+          <li>
+            <strong>Create a group for your project.</strong> A group holds the
+            mocks of one project and the sites it runs on, for example
+            <code>localhost:3000</code>. Its mocks answer only on those sites.
+          </li>
+          <li>
+            <strong>Add the endpoint.</strong> Give it a method and a URL, such
+            as <code>GET {{baseUrl}}/api/orders</code>, and write the JSON
+            response your frontend expects. The <code>baseUrl</code> variable
+            comes from the active environment, so switching from
+            <code>local</code> to <code>staging</code> is one click.
+          </li>
+          <li>
+            <strong>Reload the page.</strong> The request now gets your mocked
+            response. The Log tab shows it as <em>Mocked</em>, and the toolbar
+            badge counts the hits.
+          </li>
+        </ol>
+        <p>
+          Faster start: open the Log tab, click a real request, then click
+          <strong>Mock this</strong>. Hammock creates an endpoint that matches
+          exactly that request. You can also import an OpenAPI or Swagger spec,
+          a Postman collection, a cURL command or a HAR file.
+        </p>
+      </section>
+
+      <section>
+        <h2>Cover every UI state</h2>
+        <p>
+          One endpoint can hold several responses (variants), so you can switch
+          between them while you build:
+        </p>
+        <ul>
+          <li><strong>Success.</strong> A realistic payload.</li>
+          <li><strong>Empty.</strong> <code>[]</code>, to design the empty state.</li>
+          <li>
+            <strong>Server error.</strong> A 500, or a 409 returned only when
+            the request body has a <code>quantity</code> of 5 or more, using
+            match rules on the body, query, headers or cookies.
+          </li>
+          <li>
+            <strong>Slow or failing.</strong> A fixed or random delay, or a
+            network error or timeout, to build loading and retry states.
+          </li>
+        </ul>
+        <p>
+          When the real API is ready, turn off single endpoints, or use
+          passthrough so those requests reach the real server.
+        </p>
+      </section>
+
+      <section>
+        <h2>Private and free</h2>
+        <p>
+          Mocks, preferences and logs stay on your device. Hammock has no
+          account, analytics or telemetry. Read the
+          <a href="/privacy">privacy policy</a>, or
+          <a href="/download/">install Hammock</a> and mock your first endpoint.
+        </p>
+      </section>
+    </main>
+
+    <footer class="site">
+      <div class="wrap">
+        <a href="/">Home</a>
+        <a href="/download/">Install</a>
+        <a href="/privacy">Privacy policy</a>
+        <a href="https://github.com/surdarmaputra" rel="noopener">Contact</a>
+        <a href="https://ko-fi.com/bbbrosur" rel="noopener">Support Hammock</a>
+      </div>
+    </footer>
+  </body>
+</html>
