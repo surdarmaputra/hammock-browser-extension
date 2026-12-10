@@ -7,6 +7,9 @@
     <loc>https://usehammock.netlify.app/download/</loc>
   </url>
   <url>
+    <loc>https://usehammock.netlify.app/mock-rest-api-in-browser</loc>
+  </url>
+  <url>
     <loc>https://usehammock.netlify.app/privacy</loc>
   </url>
 </urlset>
