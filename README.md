@@ -25,6 +25,10 @@ Status: v1.0.0. Download it from <https://usehammock.netlify.app/download/>
 below. See `docs/SPEC.md` for the full spec and
 `DESIGN.md` for the UI system.
 
+Hammock is free. If it saves you time, you can leave a one-time tip at
+<https://ko-fi.com/bbbrosur> (PayPal or card). The side panel header and the
+website footer link there too.
+
 ## Website
 
 `site/` holds the landing page and privacy policy for

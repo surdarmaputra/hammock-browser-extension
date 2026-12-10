@@ -1,4 +1,4 @@
-import { ChevronDown, FlaskConical } from "lucide-react";
+import { ChevronDown, Coffee, FlaskConical } from "lucide-react";
 import { useState } from "react";
 import { useLocation } from "wouter";
 
@@ -9,6 +9,7 @@ import { useAppStore } from "@/ui/app/store";
 import {
   Button,
   IconButton,
+  IconLink,
   Menu,
   StatusPill,
   Switch,
@@ -25,6 +26,9 @@ import { ImportDialog } from "@/ui/features/import/ImportDialog";
 import { TEST_ROUTE } from "@/ui/features/test-request/routes";
 
 const EMPTY_GROUPS: Group[] = [];
+
+/** The developer's tip page; opened in a new tab, nothing is sent from Hammock. */
+const SUPPORT_URL = "https://ko-fi.com/bbbrosur";
 
 function downloadGroup(group: Group) {
   const blob = new Blob([serializeHammock([group])], {
@@ -175,6 +179,13 @@ export function Toolbar({ onNewGroup }: { onNewGroup: () => void }) {
           <FlaskConical />
         </IconButton>
         <AgentAccessButton />
+        <IconLink
+          label="Support Hammock: tip on Ko-fi, PayPal or card"
+          href={SUPPORT_URL}
+          className="ml-auto"
+        >
+          <Coffee />
+        </IconLink>
       </div>
       <RenameGroupDialog
         open={renameOpen}

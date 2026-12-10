@@ -60,6 +60,9 @@ export interface IconButtonProps extends Omit<
   children: ReactNode;
 }
 
+const iconControlClasses =
+  "inline-flex size-7 shrink-0 items-center justify-center rounded-[4px] text-muted-foreground hover:bg-surface-hover hover:text-foreground [&_svg]:size-4 [&_svg]:[stroke-width:1.75]";
+
 export function IconButton({
   label,
   children,
@@ -73,7 +76,8 @@ export function IconButton({
         type={type}
         aria-label={label}
         className={cn(
-          "inline-flex size-7 shrink-0 items-center justify-center rounded-[4px] text-muted-foreground hover:bg-surface-hover hover:text-foreground disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:[stroke-width:1.75]",
+          iconControlClasses,
+          "disabled:pointer-events-none disabled:opacity-50",
           focusRing,
           className,
         )}
@@ -81,6 +85,41 @@ export function IconButton({
       >
         {children}
       </button>
+    </Tooltip>
+  );
+}
+
+export interface IconLinkProps extends Omit<
+  ComponentPropsWithoutRef<"a">,
+  "aria-label" | "children" | "href" | "target" | "rel"
+> {
+  /** Accessible name and tooltip text. */
+  label: string;
+  /** External URL, opened in a new tab. */
+  href: string;
+  children: ReactNode;
+}
+
+/** Icon-only link to an external page; looks like an `IconButton`. */
+export function IconLink({
+  label,
+  href,
+  children,
+  className,
+  ...props
+}: IconLinkProps) {
+  return (
+    <Tooltip content={label}>
+      <a
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={label}
+        className={cn(iconControlClasses, focusRing, className)}
+        {...props}
+      >
+        {children}
+      </a>
     </Tooltip>
   );
 }
