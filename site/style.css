@@ -168,6 +168,24 @@ nav a:focus-visible::after {
   transform-origin: left;
 }
 
+/* The tip link stands out a little from the other nav links. */
+nav a.support {
+  padding: 4px 12px;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  color: var(--accent);
+}
+
+nav a.support::after {
+  display: none;
+}
+
+nav a.support:hover,
+nav a.support:focus-visible {
+  background: var(--accent-subtle);
+  color: var(--accent-hover);
+}
+
 h1 {
   margin: 0 0 14px;
   font-size: 40px;
@@ -721,6 +739,13 @@ table.say td code {
 
   .js header.site nav a::after {
     display: none;
+  }
+
+  .js header.site nav a.support {
+    padding: 14px 0;
+    border-width: 0;
+    border-radius: 0;
+    background: none;
   }
 
   .intro {
