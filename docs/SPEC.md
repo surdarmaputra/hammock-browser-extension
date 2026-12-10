@@ -599,12 +599,9 @@ Visual rules live in `DESIGN.md`. Structure:
 
 - **Side panel** (`sidepanel/`, primary, ~360-500 px wide): opened by the
   toolbar icon. Header with the master switch first, then the group switcher
-  and its on/off switch, environment switcher, test-request button, agent
-  access button with a live connection dot, and, right-aligned, a support link
-  that opens the developer's Ko-fi tip page (`https://ko-fi.com/bbbrosur`) in
-  a new tab. Hammock sends nothing to Ko-fi; it is a plain link. The group
-  switcher lists each group with its on/off state (off groups are muted;
-  every row ends with On or
+  and its on/off switch, environment switcher, test-request button, and agent
+  access button with a live connection dot. The group switcher lists each
+  group with its on/off state (off groups are muted; every row ends with On or
   Off), and separates creating a group from actions on the selected group.
   Views: Mocks
   (endpoint list -> endpoint detail), Log, Variables, Group settings. Endpoint

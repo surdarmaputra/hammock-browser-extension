@@ -26,8 +26,8 @@ below. See `docs/SPEC.md` for the full spec and
 `DESIGN.md` for the UI system.
 
 Hammock is free. If it saves you time, you can leave a one-time tip at
-<https://ko-fi.com/bbbrosur> (PayPal or card). The side panel header and the
-website footer link there too.
+<https://ko-fi.com/bbbrosur> (PayPal or card). The website footer links there
+too.
 
 ## Website
 
