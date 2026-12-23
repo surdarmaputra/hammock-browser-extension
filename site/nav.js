@@ -1,4 +1,4 @@
-// Menu button for phones. Runs in <head> so the `js` class is set before first
+// Menu button for small screens. Runs in <head> so the `js` class is set before first
 // paint; without JavaScript the nav stays a plain row of links.
 document.documentElement.classList.add("js");
 
@@ -28,7 +28,7 @@ document.addEventListener("DOMContentLoaded", () => {
   document.addEventListener("click", (event) => {
     if (!event.target.closest("header.site")) set(false);
   });
-  window.matchMedia("(min-width: 641px)").addEventListener("change", () => {
+  window.matchMedia("(min-width: 821px)").addEventListener("change", () => {
     set(false);
   });
 });
