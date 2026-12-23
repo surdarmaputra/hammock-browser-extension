@@ -614,7 +614,7 @@ table.say td code {
   line-height: 1.55;
 }
 
-/* Menu button: only shown on phones, and only when nav.js runs. Without
+/* Menu button: only shown on phones and tablets, and only when nav.js runs. Without
    JavaScript the menu stays a wrapped row of links under the brand. */
 .nav-toggle {
   display: none;
@@ -630,7 +630,10 @@ table.say td code {
   section {
     margin-top: 44px;
   }
+}
 
+/* The landing page links need about 805px to fit on one line. */
+@media (max-width: 820px) {
   header.site .wrap {
     flex-wrap: wrap;
     height: auto;
@@ -755,7 +758,9 @@ table.say td code {
     border-radius: 0;
     background: none;
   }
+}
 
+@media (max-width: 640px) {
   .intro {
     padding-top: 32px;
   }
