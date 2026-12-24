@@ -20,7 +20,7 @@ Everything stays in your browser. No account, no server. Agent access is
 optional and local-only. See [PRIVACY.md](PRIVACY.md) for what Hammock stores
 and what it never sends.
 
-Status: v1.0.0. Download it from <https://usehammock.netlify.app/download/>
+Status: v1.1.0. Download it from <https://usehammock.netlify.app/download/>
 (see [Release on the website](#release-on-the-website)), or build it yourself
 below. Read the [user guide](docs/USER_GUIDE.md) (also published at
 <https://usehammock.netlify.app/guide/>), the full spec in `docs/SPEC.md` and
