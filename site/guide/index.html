@@ -82,6 +82,10 @@
           <li class="toc-h2"><a href="#endpoints">Endpoints</a></li>
           <li class="toc-h2"><a href="#variants-and-responses">Variants and responses</a></li>
           <li class="toc-h2"><a href="#streaming-responses-ndjson">Streaming responses (NDJSON)</a></li>
+          <li class="toc-h3"><a href="#control-an-open-stream">Control an open stream</a></li>
+          <li class="toc-h3"><a href="#timing-and-ending">Timing and ending</a></li>
+          <li class="toc-h3"><a href="#example-test-every-state-of-a-stream">Example: test every state of a stream</a></li>
+          <li class="toc-h3"><a href="#good-to-know">Good to know</a></li>
           <li class="toc-h2"><a href="#match-conditions">Match conditions</a></li>
           <li class="toc-h2"><a href="#url-patterns">URL patterns</a></li>
           <li class="toc-h2"><a href="#variables-and-templating">Variables and templating</a></li>
@@ -217,7 +221,8 @@ when a moved endpoint uses variables the target does not define.</p>
 <a href="#variants-and-responses">variants</a>.</p>
 <p><strong>Add an endpoint:</strong> <strong>Mocks</strong> → <strong>Add endpoint</strong>. Enter the URL (required),
 method (<code>GET</code> by default, or <code>ANY</code>), status (<code>200</code> by default) and JSON body
-(<code>{}</code> by default). Hammock creates the endpoint with one variant and opens its
+(<code>{}</code> by default). Paste NDJSON as the body to mock a
+<a href="#streaming-responses-ndjson">stream</a>. Hammock creates the endpoint with one variant and opens its
 detail screen.</p>
 <p><strong>Endpoint detail:</strong></p>
 <ul>
@@ -267,19 +272,55 @@ delay. It is still counted as a hit and logged as <strong>passthrough</strong>.<
 <a href="#variables-and-templating">Variables and templating</a>.</p>
 <p><img class="shot" src="/assets/guides/variants.png" alt="Hammock variant editor with notes on variant tabs, conditions and selection mode"></p>
 <h2 id="streaming-responses-ndjson">Streaming responses (NDJSON)</h2>
-<p>Hammock can answer with NDJSON one line at a time, so you can see how your app
-handles an empty, partial, finished or broken stream.</p>
-<p>The quickest ways to get one:</p>
+<p>Some APIs stream their answer as NDJSON: one JSON value per line, sent over
+time. Hammock can mock that line by line, so you can see how your app handles
+an empty, partial, finished or broken stream.</p>
+<p><strong>Create a stream mock</strong> in one of these ways:</p>
 <ul>
-<li><strong>From a real response:</strong> open the <strong>Log</strong> tab, trigger the request in
-your app, click it in the log and use <strong>Mock this</strong>. Hammock detects NDJSON and
+<li><strong>From a real response:</strong> open the <strong>Log</strong> tab, trigger the request in your
+app, click it in the log and use <strong>Mock this</strong>. Hammock detects NDJSON and
 replays the same lines with the recorded timing.</li>
-<li><strong>From text:</strong> click <strong>Add endpoint</strong> and paste NDJSON (one JSON value per
-line) as the body.</li>
-<li><strong>On an existing mock:</strong> set the body type to <strong>NDJSON stream</strong>.</li>
+<li><strong>From text:</strong> click <strong>Add endpoint</strong> and paste NDJSON as the body.</li>
+<li><strong>On an existing mock:</strong> set the body type to <strong>NDJSON stream</strong>. It starts
+with a working sample.</li>
 </ul>
-<p>That is enough: lines are sent 300 ms apart, then the response closes. The
-rest is optional, on the endpoint screen:</p>
+<p>That is all you need. By default Hammock sends a line every 300 ms, then
+closes the response. When you paste text, blank lines are dropped, and a line
+that is not valid JSON is sent as-is with a warning. Lines can use <code>{{...}}</code>
+<a href="#variables-and-templating">placeholders</a>.</p>
+<p><img class="shot" src="/assets/guides/streaming.png" alt="Hammock NDJSON stream editor with notes on the body, playback, ending and live controls"></p>
+<h3 id="control-an-open-stream">Control an open stream</h3>
+<p>While a stream is open, a bar at the bottom of Hammock shows its progress, for
+example <code>2/4 lines</code>. It works for automatic streams too:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Control</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Next line</strong></td>
+<td>Sends the next line now</td>
+</tr>
+<tr>
+<td><strong>Pause</strong> / <strong>Play</strong></td>
+<td>Holds the stream, or lets it continue on its own</td>
+</tr>
+<tr>
+<td><strong>Send the rest and close</strong></td>
+<td>Sends all remaining lines at once and finishes</td>
+</tr>
+<tr>
+<td><strong>Drop connection</strong></td>
+<td>Breaks the stream right there</td>
+</tr>
+</tbody></table></div>
+<p>To control every line yourself, set <strong>Playback</strong> to <strong>Step by step</strong>. Each
+request then waits until you click <strong>Next line</strong>, so keep Hammock open next to
+your page.</p>
+<h3 id="timing-and-ending">Timing and ending</h3>
+<p>These settings are optional. Open <strong>Timing and ending</strong> under the body:</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -288,63 +329,72 @@ rest is optional, on the endpoint screen:</p>
 </tr>
 </thead>
 <tbody><tr>
-<td>Playback</td>
-<td><strong>Automatic</strong>, or <strong>Step by step</strong>: every line waits for you</td>
-</tr>
-<tr>
-<td>Between lines</td>
+<td><strong>Between lines</strong></td>
 <td>No delay, a fixed delay or a random range</td>
 </tr>
 <tr>
-<td>Delay before each line</td>
-<td>Overrides the delay for one line</td>
+<td><strong>After the last line</strong></td>
+<td><strong>Close</strong> finishes normally, <strong>Drop connection</strong> fails, <strong>Stay open</strong> never finishes</td>
 </tr>
 <tr>
-<td>After the last line</td>
-<td><strong>Close</strong>, <strong>Drop connection</strong> or <strong>Stay open</strong></td>
+<td><strong>Delay before each line</strong></td>
+<td>Overrides the delay for one line; leave it empty to use the default</td>
 </tr>
 </tbody></table></div>
-<p>While a stream is open, a bar at the bottom of the side panel shows its
-progress. Use it to pause, send the next line, send the rest, or drop the
-connection at any point, also for automatic streams.</p>
-<p>For example, for an app that expects a final <code>{&quot;type&quot;:&quot;done&quot;}</code> line, add these
-variants to one endpoint and switch between them:</p>
+<p>The variant&#39;s own <strong>Delay</strong> is the wait before the response starts.</p>
+<h3 id="example-test-every-state-of-a-stream">Example: test every state of a stream</h3>
+<p>For an app that expects a final <code>{&quot;type&quot;:&quot;done&quot;}</code> line, add these variants to
+one endpoint and switch between them:</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
 <th>Variant</th>
 <th>Lines</th>
 <th>After the last line</th>
+<th>What your app should show</th>
 </tr>
 </thead>
 <tbody><tr>
 <td>Loading</td>
 <td>none</td>
 <td>Stay open</td>
+<td>Its loading state</td>
 </tr>
 <tr>
 <td>Partial</td>
 <td>the first few results</td>
 <td>Stay open</td>
+<td>The results so far, still loading</td>
 </tr>
 <tr>
 <td>Complete</td>
 <td>all results and <code>done</code></td>
 <td>Close</td>
+<td>The finished state</td>
 </tr>
 <tr>
 <td>Cut short</td>
 <td>the first few results, no <code>done</code></td>
 <td>Close</td>
+<td>That the answer is incomplete</td>
 </tr>
 <tr>
 <td>Connection lost</td>
 <td>the first few results</td>
 <td>Drop connection</td>
+<td>Its error state</td>
 </tr>
 </tbody></table></div>
-<p>Hammock versions without this feature cannot import a file that contains an
-NDJSON stream.</p>
+<h3 id="good-to-know">Good to know</h3>
+<ul>
+<li>Recorded timing needs a request made with <code>fetch</code>. Responses read with
+<code>XMLHttpRequest</code> replay at the default 300 ms per line.</li>
+<li>A real stream appears in the Log when it ends, not while it is open.</li>
+<li>HAR, cURL and Postman imports detect NDJSON. OpenAPI imports do not: switch
+the body type to <strong>NDJSON stream</strong> after importing.</li>
+<li>Older Hammock versions cannot import a file that contains a stream mock.</li>
+<li>Server-sent events (<code>EventSource</code>) and WebSocket are not supported.</li>
+</ul>
 <h2 id="match-conditions">Match conditions</h2>
 <p>Open a variant&#39;s <strong>Match when</strong> section and click <strong>Add condition</strong> or <strong>Add
 group</strong>. Conditions combine with <strong>AND</strong> or <strong>OR</strong>, can be nested up to three
@@ -510,7 +560,8 @@ are always captured.</li>
 and click <strong>Add mock</strong>. Hammock creates an endpoint matching that request
 (including its query), or adds a variant when the same method and URL
 already exist. The URL uses <code>{{baseUrl}}</code> when the request origin matches
-the group&#39;s active environment; otherwise it uses the full origin.</li>
+the group&#39;s active environment; otherwise it uses the full origin. An
+NDJSON response becomes a <a href="#streaming-responses-ndjson">stream</a>.</li>
 <li><strong>Clear</strong> empties the log. Up to 200 entries are kept per tab; they are
 dropped when the tab closes. Text bodies are truncated to 64 KB (request)
 and 1 MB (response).</li>
@@ -640,6 +691,10 @@ host. Uninstalling the extension removes its stored data.</li>
 <tr>
 <td>Wrong variant answers</td>
 <td>A conditional variant may pass first. Check <strong>Match when</strong> order, then the endpoint&#39;s selection mode and active variant. <strong>Test a request</strong> shows the reason and trace.</td>
+</tr>
+<tr>
+<td>Page keeps loading on a stream mock</td>
+<td>The stream is waiting for you or set to stay open. Click <strong>Next line</strong> or <strong>Send the rest and close</strong> in the bar at the bottom of Hammock, or change <strong>Playback</strong> and <strong>After the last line</strong>.</td>
 </tr>
 <tr>
 <td>Page shows the old response after editing</td>

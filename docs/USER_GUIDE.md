@@ -135,7 +135,8 @@ An **endpoint** is one method plus URL pattern, with one or more
 
 **Add an endpoint:** **Mocks** → **Add endpoint**. Enter the URL (required),
 method (`GET` by default, or `ANY`), status (`200` by default) and JSON body
-(`{}` by default). Hammock creates the endpoint with one variant and opens its
+(`{}` by default). Paste NDJSON as the body to mock a
+[stream](#streaming-responses-ndjson). Hammock creates the endpoint with one variant and opens its
 detail screen.
 
 **Endpoint detail:**
@@ -191,45 +192,76 @@ Response headers and bodies support `{{...}}` placeholders; see
 
 ## Streaming responses (NDJSON)
 
-Hammock can answer with NDJSON one line at a time, so you can see how your app
-handles an empty, partial, finished or broken stream.
+Some APIs stream their answer as NDJSON: one JSON value per line, sent over
+time. Hammock can mock that line by line, so you can see how your app handles
+an empty, partial, finished or broken stream.
 
-The quickest ways to get one:
+**Create a stream mock** in one of these ways:
 
-- **From a real response:** open the **Log** tab, trigger the request in
-  your app, click it in the log and use **Mock this**. Hammock detects NDJSON and
+- **From a real response:** open the **Log** tab, trigger the request in your
+  app, click it in the log and use **Mock this**. Hammock detects NDJSON and
   replays the same lines with the recorded timing.
-- **From text:** click **Add endpoint** and paste NDJSON (one JSON value per
-  line) as the body.
-- **On an existing mock:** set the body type to **NDJSON stream**.
+- **From text:** click **Add endpoint** and paste NDJSON as the body.
+- **On an existing mock:** set the body type to **NDJSON stream**. It starts
+  with a working sample.
 
-That is enough: lines are sent 300 ms apart, then the response closes. The
-rest is optional, on the endpoint screen:
+That is all you need. By default Hammock sends a line every 300 ms, then
+closes the response. When you paste text, blank lines are dropped, and a line
+that is not valid JSON is sent as-is with a warning. Lines can use `{{...}}`
+[placeholders](#variables-and-templating).
+
+![Hammock NDJSON stream editor with notes on the body, playback, ending and live controls](../branding/guides/streaming.png)
+
+### Control an open stream
+
+While a stream is open, a bar at the bottom of Hammock shows its progress, for
+example `2/4 lines`. It works for automatic streams too:
+
+| Control | What it does |
+|---|---|
+| **Next line** | Sends the next line now |
+| **Pause** / **Play** | Holds the stream, or lets it continue on its own |
+| **Send the rest and close** | Sends all remaining lines at once and finishes |
+| **Drop connection** | Breaks the stream right there |
+
+To control every line yourself, set **Playback** to **Step by step**. Each
+request then waits until you click **Next line**, so keep Hammock open next to
+your page.
+
+### Timing and ending
+
+These settings are optional. Open **Timing and ending** under the body:
 
 | Setting | Options |
 |---|---|
-| Playback | **Automatic**, or **Step by step**: every line waits for you |
-| Between lines | No delay, a fixed delay or a random range |
-| Delay before each line | Overrides the delay for one line |
-| After the last line | **Close**, **Drop connection** or **Stay open** |
+| **Between lines** | No delay, a fixed delay or a random range |
+| **After the last line** | **Close** finishes normally, **Drop connection** fails, **Stay open** never finishes |
+| **Delay before each line** | Overrides the delay for one line; leave it empty to use the default |
 
-While a stream is open, a bar at the bottom of the side panel shows its
-progress. Use it to pause, send the next line, send the rest, or drop the
-connection at any point, also for automatic streams.
+The variant's own **Delay** is the wait before the response starts.
 
-For example, for an app that expects a final `{"type":"done"}` line, add these
-variants to one endpoint and switch between them:
+### Example: test every state of a stream
 
-| Variant | Lines | After the last line |
-|---|---|---|
-| Loading | none | Stay open |
-| Partial | the first few results | Stay open |
-| Complete | all results and `done` | Close |
-| Cut short | the first few results, no `done` | Close |
-| Connection lost | the first few results | Drop connection |
+For an app that expects a final `{"type":"done"}` line, add these variants to
+one endpoint and switch between them:
 
-Hammock versions without this feature cannot import a file that contains an
-NDJSON stream.
+| Variant | Lines | After the last line | What your app should show |
+|---|---|---|---|
+| Loading | none | Stay open | Its loading state |
+| Partial | the first few results | Stay open | The results so far, still loading |
+| Complete | all results and `done` | Close | The finished state |
+| Cut short | the first few results, no `done` | Close | That the answer is incomplete |
+| Connection lost | the first few results | Drop connection | Its error state |
+
+### Good to know
+
+- Recorded timing needs a request made with `fetch`. Responses read with
+  `XMLHttpRequest` replay at the default 300 ms per line.
+- A real stream appears in the Log when it ends, not while it is open.
+- HAR, cURL and Postman imports detect NDJSON. OpenAPI imports do not: switch
+  the body type to **NDJSON stream** after importing.
+- Older Hammock versions cannot import a file that contains a stream mock.
+- Server-sent events (`EventSource`) and WebSocket are not supported.
 
 ## Match conditions
 
@@ -345,7 +377,8 @@ bodies, status and duration.
   and click **Add mock**. Hammock creates an endpoint matching that request
   (including its query), or adds a variant when the same method and URL
   already exist. The URL uses `{{baseUrl}}` when the request origin matches
-  the group's active environment; otherwise it uses the full origin.
+  the group's active environment; otherwise it uses the full origin. An
+  NDJSON response becomes a [stream](#streaming-responses-ndjson).
 - **Clear** empties the log. Up to 200 entries are kept per tab; they are
   dropped when the tab closes. Text bodies are truncated to 64 KB (request)
   and 1 MB (response).
@@ -450,6 +483,7 @@ when you are not using it.
 | Log is empty after opening it | Unmatched requests are captured only while **Log** is open. Open **Log** first, then reload or trigger the request. Also confirm the site is added and the request uses `fetch`/XHR. |
 | Request is logged as **Unmatched** | No endpoint matched. Check method (`ANY` matches all), URL origin and query rules, or use **Test a request** to see the nearest candidates. |
 | Wrong variant answers | A conditional variant may pass first. Check **Match when** order, then the endpoint's selection mode and active variant. **Test a request** shows the reason and trace. |
+| Page keeps loading on a stream mock | The stream is waiting for you or set to stay open. Click **Next line** or **Send the rest and close** in the bar at the bottom of Hammock, or change **Playback** and **After the last line**. |
 | Page shows the old response after editing | Reload the page or re-trigger the request; endpoint changes apply to new requests. |
 | Extension changes do not apply | Reload the Hammock card in `chrome://extensions`, then reload the page. |
 | Imported curl/Postman/OpenAPI mock does not match | Check the resolved URL preview in endpoint detail; imported URLs may include `{{baseUrl}}` or an origin you are not running on. Use a path-only pattern or update **Base URL** / the environment. |

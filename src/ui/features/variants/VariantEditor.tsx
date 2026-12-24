@@ -36,7 +36,7 @@ import {
 } from "@/ui/features/endpoints/endpoint-mutations";
 import { ConditionsEditor } from "@/ui/features/conditions/ConditionsEditor";
 import { DelayEditor } from "./DelayEditor";
-import { NdjsonEditor } from "./NdjsonEditor";
+import { NdjsonPlayback, NdjsonTextEditor } from "./NdjsonEditor";
 import { standardStatusText } from "./status-text";
 
 type MockResponse = Extract<VariantResponse, { kind: "mock" }>;
@@ -352,9 +352,8 @@ function MockEditor({
               onChange={(next) => onChange({ ...response, body: next })}
             />
           ) : body.type === "ndjson" ? (
-            <NdjsonEditor
+            <NdjsonTextEditor
               body={body}
-              layout={layout}
               onChange={(next) => onChange({ ...response, body: next })}
             />
           ) : body.type === "empty" ? (
@@ -390,6 +389,14 @@ function MockEditor({
           )}
         </div>
       </Field>
+
+      {body.type === "ndjson" ? (
+        <NdjsonPlayback
+          body={body}
+          layout={layout}
+          onChange={(next) => onChange({ ...response, body: next })}
+        />
+      ) : null}
     </>
   );
 }

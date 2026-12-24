@@ -110,24 +110,17 @@ function LineDelays({
   );
 }
 
-/**
- * NDJSON body (SPEC §3.2): the text is enough on its own; how it plays is
- * optional.
- */
-export function NdjsonEditor({
-  body,
-  onChange,
-  layout,
-}: {
+interface NdjsonEditorProps {
   body: NdjsonBody;
   onChange: (body: NdjsonBody) => void;
-  layout: UiLayout;
-}) {
+}
+
+/** The lines of an NDJSON body as text; enough on its own (SPEC §3.2). */
+export function NdjsonTextEditor({ body, onChange }: NdjsonEditorProps) {
   const saved = ndjsonText(body);
   // The draft keeps blank lines and spaces that the saved lines drop.
   const [draft, setDraft] = useState(saved);
   const ownSaves = useRef<string[]>([]);
-  const [customizing, setCustomizing] = useState(false);
 
   useEffect(() => {
     // Saves come back late while typing; only outside changes reset the draft.
@@ -150,25 +143,36 @@ export function NdjsonEditor({
   const invalid = firstInvalidLine(body.lines.map((line) => line.text));
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-col gap-1">
-        <CodeEditor
-          aria-label="Response body"
-          language="json"
-          minHeight="140px"
-          value={draft}
-          error={
-            invalid === null
-              ? undefined
-              : `Line ${invalid} is not valid JSON. It is sent as-is.`
-          }
-          onChange={changeText}
-        />
-        <p className="text-xs text-muted-foreground">
-          One JSON value per line. {describeStream(body)}
-        </p>
-      </div>
+    <div className="flex flex-col gap-1">
+      <CodeEditor
+        aria-label="Response body"
+        language="json"
+        minHeight="140px"
+        value={draft}
+        error={
+          invalid === null
+            ? undefined
+            : `Line ${invalid} is not valid JSON. It is sent as-is.`
+        }
+        onChange={changeText}
+      />
+      <p className="text-xs text-muted-foreground">
+        One JSON value per line. {describeStream(body)}
+      </p>
+    </div>
+  );
+}
 
+/** How an NDJSON body plays: every setting is optional (SPEC §7.4). */
+export function NdjsonPlayback({
+  body,
+  onChange,
+  layout,
+}: NdjsonEditorProps & { layout: UiLayout }) {
+  const [customizing, setCustomizing] = useState(false);
+
+  return (
+    <>
       <Field label="Playback" layout={layout}>
         <div className="flex flex-col gap-1">
           <SegmentedControl
@@ -219,7 +223,7 @@ export function NdjsonEditor({
           <Field label="After the last line" layout={layout}>
             <SegmentedControl
               aria-label="After the last line"
-              className="self-start"
+              className="justify-self-start self-start"
               value={body.end}
               onValueChange={(value) => {
                 if (value === "close" || value === "error" || value === "open")
@@ -243,6 +247,6 @@ export function NdjsonEditor({
           ) : null}
         </>
       ) : null}
-    </div>
+    </>
   );
 }
