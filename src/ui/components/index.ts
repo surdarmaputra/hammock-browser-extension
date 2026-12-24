@@ -1,5 +1,10 @@
-export { Button, IconButton } from "./button";
-export type { ButtonProps, ButtonVariant, IconButtonProps } from "./button";
+export { Button, ButtonLink, IconButton } from "./button";
+export type {
+  ButtonLinkProps,
+  ButtonProps,
+  ButtonVariant,
+  IconButtonProps,
+} from "./button";
 export { Switch } from "./switch";
 export type { SwitchProps } from "./switch";
 export { Input } from "./input";

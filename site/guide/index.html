@@ -1,0 +1,617 @@
+<!-- Generated from docs/USER_GUIDE.md by scripts/build-guide.ts. -->
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hammock user guide · Hammock</title>
+    <meta
+      name="description"
+      content="How to use Hammock: add your site, create mocks, switch response variants with conditions, use environments and variables, read the request log, import API specs and connect AI agents."
+    />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta property="og:site_name" content="Hammock" />
+    <meta property="og:title" content="Hammock user guide" />
+    <meta
+      property="og:description"
+      content="Quick start, concepts, URL patterns, conditions, variables, troubleshooting and AI agent setup for Hammock."
+    />
+    <meta property="og:type" content="article" />
+    <meta property="og:url" content="https://usehammock.netlify.app/guide/" />
+    <meta
+      property="og:image"
+      content="https://usehammock.netlify.app/assets/promo-marquee-1400x560.png"
+    />
+    <link rel="canonical" href="https://usehammock.netlify.app/guide/" />
+    <link rel="icon" type="image/svg+xml" href="/assets/mark.svg" />
+    <link
+      rel="preload"
+      href="/fonts/geist-latin-wght-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/style.css" />
+    <script src="/nav.js"></script>
+  </head>
+  <body>
+    <div class="leaves" aria-hidden="true">
+      <div class="leaf"><span></span></div>
+      <div class="leaf"><span></span></div>
+      <div class="leaf"><span></span></div>
+      <div class="leaf"><span></span></div>
+      <div class="leaf"><span></span></div>
+      <div class="leaf"><span></span></div>
+    </div>
+    <header class="site">
+      <div class="wrap">
+        <a class="brand" href="/">
+          <img src="/assets/mark.svg" alt="" width="28" height="28" />
+          Hammock
+        </a>
+        <button
+          class="nav-toggle"
+          type="button"
+          aria-expanded="false"
+          aria-controls="site-nav"
+          aria-label="Open menu"
+        >
+          <span></span>
+        </button>
+        <nav id="site-nav" aria-label="Primary">
+          <a href="/">Home</a>
+          <a href="/download/">Install</a>
+          <a href="/guide/" aria-current="page">Guide</a>
+          <a href="/privacy">Privacy</a>
+          <a href="https://github.com/surdarmaputra/hammock-browser-extension" rel="noopener">GitHub</a>
+          <a class="support" href="https://ko-fi.com/bbbrosur" rel="noopener">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2v2" /><path d="M14 2v2" /><path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1" /><path d="M6 2v2" /></svg>Support
+          </a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="wrap guide-layout">
+      <aside class="toc" aria-label="On this page">
+        <p class="toc-title">On this page</p>
+        <ol class="toc-list">
+          <li class="toc-h2"><a href="#quick-start">Quick start</a></li>
+          <li class="toc-h2"><a href="#why-isnt-my-request-mocked-or-logged">Why isn&#39;t my request mocked or logged?</a></li>
+          <li class="toc-h2"><a href="#the-interface">The interface</a></li>
+          <li class="toc-h2"><a href="#groups-and-sites">Groups and sites</a></li>
+          <li class="toc-h2"><a href="#endpoints">Endpoints</a></li>
+          <li class="toc-h2"><a href="#variants-and-responses">Variants and responses</a></li>
+          <li class="toc-h2"><a href="#match-conditions">Match conditions</a></li>
+          <li class="toc-h2"><a href="#url-patterns">URL patterns</a></li>
+          <li class="toc-h2"><a href="#variables-and-templating">Variables and templating</a></li>
+          <li class="toc-h2"><a href="#request-log">Request log</a></li>
+          <li class="toc-h2"><a href="#import-and-export">Import and export</a></li>
+          <li class="toc-h2"><a href="#test-a-request">Test a request</a></li>
+          <li class="toc-h2"><a href="#ai-agents-mcp">AI agents (MCP)</a></li>
+          <li class="toc-h2"><a href="#limits-and-privacy">Limits and privacy</a></li>
+          <li class="toc-h2"><a href="#troubleshooting">Troubleshooting</a></li>
+          <li class="toc-h2"><a href="#getting-help">Getting help</a></li>
+        </ol>
+      </aside>
+      <article class="guide">
+<h1>Hammock user guide</h1>
+<p>Hammock is a Chrome and Edge extension that answers a page&#39;s <code>fetch</code> and
+<code>XMLHttpRequest</code> calls with mocked REST API responses. Your app code, dev
+server and network setup stay unchanged, and your mocks, environments and logs
+stay in the browser.</p>
+<p>Click <strong>Guide</strong> in Hammock&#39;s top bar at any time to open this page. Install
+Hammock from <a href="https://usehammock.netlify.app/download/">usehammock.netlify.app/download/</a>
+(Chrome or Edge 114+).</p>
+<p><strong>Jump to:</strong> <a href="#quick-start">Quick start</a> ·
+<a href="#why-isnt-my-request-mocked-or-logged">Why isn&#39;t my request mocked?</a> ·
+<a href="#groups-and-sites">Groups and sites</a> · <a href="#endpoints">Endpoints</a> ·
+<a href="#variants-and-responses">Variants and responses</a> ·
+<a href="#match-conditions">Match conditions</a> ·
+<a href="#url-patterns">URL patterns</a> ·
+<a href="#variables-and-templating">Variables and templating</a> ·
+<a href="#request-log">Request log</a> · <a href="#import-and-export">Import and export</a> ·
+<a href="#test-a-request">Test a request</a> · <a href="#ai-agents-mcp">AI agents</a> ·
+<a href="#troubleshooting">Troubleshooting</a></p>
+<h2 id="quick-start">Quick start</h2>
+<ol>
+<li><strong>Install and open Hammock.</strong> Download it from
+<a href="https://usehammock.netlify.app/download/">usehammock.netlify.app/download/</a>
+or load the unpacked build, pin the extension, then click its toolbar icon
+to open the side panel.</li>
+<li><strong>Create a group.</strong> Click <strong>New group</strong> and give it your project name. A
+new group starts with the site <code>http://localhost/*</code> and a <code>local</code>
+environment whose <code>baseUrl</code> is <code>http://localhost:3000</code>.</li>
+<li><strong>Add the site you are testing.</strong> Open the <strong>Group</strong> tab → <strong>Sites</strong>, enter
+the page&#39;s URL or origin (for example <code>http://localhost:5173</code> or
+<code>https://app.example.com</code>) and click <strong>Add site</strong>. Chrome asks for
+permission on non-local sites; accept it.</li>
+<li><strong>Create a mock.</strong> Open the <strong>Mocks</strong> tab → <strong>Add endpoint</strong>, then enter a
+method, URL and response body. Or open <strong>Log</strong>, trigger a real request,
+click the request and use <strong>Mock this</strong>.</li>
+<li><strong>Reload your page and trigger the request.</strong> The <strong>Log</strong> tab shows it as
+<strong>Mocked</strong>, the endpoint row counts the hit, and the toolbar badge shows the
+mocked hits in the current tab.</li>
+</ol>
+<p><strong>If nothing happens, check the site first.</strong> Hammock only runs on the sites
+listed in the selected group. A new group covers <code>http://localhost/*</code> only;
+<code>http://127.0.0.1:5173</code> is a different site and must be added in <strong>Group</strong> →
+<strong>Sites</strong>. Reload the tab after adding a site or reloading the extension.</p>
+<h2 id="why-isnt-my-request-mocked-or-logged">Why isn&#39;t my request mocked or logged?</h2>
+<p>Check these in order; they cover almost every false alarm:</p>
+<ul>
+<li><strong>The site is not in the group.</strong> <strong>Group</strong> tab → <strong>Sites</strong> must contain the
+page&#39;s scheme and host. Ports and paths are ignored, so <code>http://localhost/*</code>
+covers every port on <code>localhost</code>, but not <code>127.0.0.1</code> or another hostname.
+Adding a site prompts for permission on non-local hosts; if you deny it, the
+site is not added.</li>
+<li><strong>A switch is off.</strong> Check the master switch next to <strong>Hammock</strong> in the top
+bar, the switch next to the group name, the endpoint&#39;s switch in <strong>Mocks</strong>
+(or <strong>Enabled</strong> in endpoint detail), and <strong>Hammock</strong> in <strong>Test a request</strong>.
+When the master switch is off, the toolbar badge reads <code>off</code>.</li>
+<li><strong>The tab predates the change.</strong> Reload the page after adding a site,
+enabling a group, or reloading/installing the extension.</li>
+<li><strong>The request is not a page <code>fetch</code> or <code>XMLHttpRequest</code>.</strong> Hammock does not
+see service-worker requests, page navigations, <code>&lt;img&gt;</code>/<code>&lt;script&gt;</code>/<code>&lt;link&gt;</code>
+loads, <code>navigator.sendBeacon</code>, WebSocket or EventSource.</li>
+<li><strong>The endpoint URL does not match.</strong> Absolute patterns include the origin:
+<code>{{baseUrl}}/api/orders</code> only matches when <code>baseUrl</code> has the same scheme and
+host as the request. Use a path-only pattern such as <code>/api/orders</code> to match
+any origin, or update the environment&#39;s <strong>Base URL</strong>. Query parameters must
+also match; see <a href="#url-patterns">URL patterns</a>.</li>
+<li><strong>Unmatched requests are not in the Log.</strong> The Log captures unmatched
+requests only while the <strong>Log</strong> tab is open. Open <strong>Log</strong> first, then reload
+or trigger the request. Mocked and passthrough requests are always recorded.</li>
+<li><strong>Another endpoint or condition answered.</strong> Use
+<a href="#test-a-request">Test a request</a> to see which group, endpoint and variant
+matched, and why.</li>
+</ul>
+<h2 id="the-interface">The interface</h2>
+<p>The side panel has a top bar and four tabs:</p>
+<ul>
+<li><strong>Top bar:</strong> the <strong>Hammock</strong> master switch, the selected group&#39;s switch and
+menu, the environment switcher, <strong>Test a request</strong> (flask icon), <strong>Agent</strong>
+(with a live connection dot), and <strong>Guide</strong>.</li>
+<li><strong>Mocks:</strong> search, add and edit endpoints, and select several endpoints for
+bulk actions.</li>
+<li><strong>Log:</strong> requests from the current tab, with <strong>Mock this</strong>.</li>
+<li><strong>Variables:</strong> global, group and active-environment variables.</li>
+<li><strong>Group:</strong> group name, sites, environments and the active environment&#39;s
+settings.</li>
+</ul>
+<p>The group menu (the group name with the chevron) switches groups and has
+<strong>New group</strong>, <strong>Import</strong>, <strong>Export group</strong>, <strong>Rename group</strong>,
+<strong>Duplicate group</strong>, <strong>Move up</strong>, <strong>Move down</strong>, <strong>Reset counters</strong> and
+<strong>Delete group</strong>.</p>
+<h2 id="groups-and-sites">Groups and sites</h2>
+<p>A <strong>group</strong> holds one project&#39;s mocks, environments, variables and sites. Only
+the selected group&#39;s sites are matched, and each group has its own on/off
+switch. Its menu also handles duplicate, export, reordering and deletion.</p>
+<p>A new group starts with the site <code>http://localhost/*</code> and an environment named
+<code>local</code> with <code>baseUrl</code> set to <code>http://localhost:3000</code>. The <strong>Group</strong> tab&#39;s
+<strong>Sites</strong> section is where you control which pages Hammock runs on:</p>
+<ul>
+<li>Enter a URL, origin or hostname, for example <code>http://localhost:5173</code>,
+<code>http://127.0.0.1:4173</code> or <code>app.example.com</code>, then click <strong>Add site</strong>.
+Hammock normalizes it to a site pattern such as <code>http://localhost/*</code> or
+<code>https://app.example.com/*</code>.</li>
+<li>Sites are matched by scheme, host and path only. Ports are ignored, so one
+pattern covers every port on that host.</li>
+<li><code>localhost</code> and <code>127.0.0.1</code> need no Chrome prompt. Other sites ask for
+permission; if you deny it, the site is not added.</li>
+<li>Remove a site with the <strong>×</strong> button. A site listed in one group does not
+enable another group.</li>
+</ul>
+<p><img class="shot" src="/assets/guides/groups.png" alt="Hammock Group tab with notes on the group list, group menu and sites list"></p>
+<p><strong>Enable and disable:</strong> the switch next to <strong>Hammock</strong> turns all mocking off
+(badge reads <code>off</code>); the group switch turns one group on or off; the endpoint
+switch turns one endpoint on or off. Turning a mock off lets the real request
+through.</p>
+<p><strong>Bulk actions:</strong> in <strong>Mocks</strong>, click <strong>Select</strong>, tick rows and use <strong>Move to
+group…</strong>, <strong>Enable</strong>/<strong>Disable</strong> or <strong>Delete</strong>. Moving keeps variants and
+conditions and warns when the target already has the same method and URL, or
+when a moved endpoint uses variables the target does not define.</p>
+<h2 id="endpoints">Endpoints</h2>
+<p>An <strong>endpoint</strong> is one method plus URL pattern, with one or more
+<a href="#variants-and-responses">variants</a>.</p>
+<p><strong>Add an endpoint:</strong> <strong>Mocks</strong> → <strong>Add endpoint</strong>. Enter the URL (required),
+method (<code>GET</code> by default, or <code>ANY</code>), status (<code>200</code> by default) and JSON body
+(<code>{}</code> by default). Hammock creates the endpoint with one variant and opens its
+detail screen.</p>
+<p><strong>Endpoint detail:</strong></p>
+<ul>
+<li><strong>Name</strong>, <strong>Method</strong> and <strong>URL</strong>. The URL field previews the resolved URL.
+Under <strong>Options</strong>, <strong>Enabled</strong> toggles the endpoint and <strong>Regex</strong> switches
+the URL match from path matching to a regular expression.</li>
+<li><strong>Variants:</strong> click a tab to edit that variant; <strong>+</strong> adds one; the variant
+actions menu renames, duplicates, sets active or deletes. A dot marks the
+active variant and <code>if</code> marks a variant with match conditions.</li>
+<li><strong>Which variant responds:</strong> choose <strong>Active</strong>, <strong>In order</strong> or <strong>Random</strong>
+when an endpoint has several variants.</li>
+<li><strong>Delay</strong>, <strong>Match when</strong> and <strong>Response</strong> for the selected variant.</li>
+<li><strong>Duplicate endpoint</strong>, <strong>Move up</strong>, <strong>Move down</strong> and <strong>Delete endpoint</strong>.
+Endpoint order breaks matching ties; earlier endpoints win.</li>
+</ul>
+<p>The endpoint row in <strong>Mocks</strong> shows its switch, method, URL pattern, variant
+selector (when there are several variants), and lifetime hit count. Click the
+row to edit it.</p>
+<h2 id="variants-and-responses">Variants and responses</h2>
+<p>An endpoint can return several <strong>variants</strong>, for example success, empty list,
+error and slow. How one is chosen:</p>
+<ol>
+<li>Variants with <strong>Match when</strong> conditions are checked first, in tab order.
+The first one whose conditions pass wins.</li>
+<li>Otherwise the endpoint&#39;s selection mode picks among unconditional variants:
+<strong>Active</strong> uses the variant marked with the dot; <strong>In order</strong> rotates
+through them (<code>1st request</code>, <code>2nd request</code>, then repeats; the counter
+resets when the page reloads); <strong>Random</strong> picks one per request. If there
+is no unconditional variant, the active variant answers.</li>
+</ol>
+<p>Each variant has an optional <strong>Delay</strong> (None, Fixed or Range in milliseconds;
+the delay applies before the response, passthrough or failure) and one
+<strong>Response</strong> kind:</p>
+<ul>
+<li><strong>Mock:</strong> status <code>100</code>–<code>599</code>, optional custom status text (blank uses the
+standard phrase), response headers, and a body of type JSON, Text, HTML, XML,
+Binary (up to 5 MB) or Empty. If no enabled <code>content-type</code> header is set,
+Hammock derives one from the body type. Invalid JSON is saved as-is with an
+inline warning. Statuses <code>204</code>, <code>205</code> and <code>304</code> are sent without a body.</li>
+<li><strong>Passthrough:</strong> the real request goes to the network unchanged after the
+delay. It is still counted as a hit and logged as <strong>passthrough</strong>.</li>
+<li><strong>Failure:</strong> make the request fail on purpose with <strong>Network error</strong>,
+<strong>Timeout</strong> or <strong>Abort</strong> to build loading and error states.</li>
+</ul>
+<p>Response headers and bodies support <code>{{...}}</code> placeholders; see
+<a href="#variables-and-templating">Variables and templating</a>.</p>
+<p><img class="shot" src="/assets/guides/variants.png" alt="Hammock variant editor with notes on variant tabs, conditions and selection mode"></p>
+<h2 id="match-conditions">Match conditions</h2>
+<p>Open a variant&#39;s <strong>Match when</strong> section and click <strong>Add condition</strong> or <strong>Add
+group</strong>. Conditions combine with <strong>AND</strong> or <strong>OR</strong>, can be nested up to three
+levels, and an empty group matches every request.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Reads from</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Method</strong></td>
+<td>Request method</td>
+<td>e.g. <code>POST</code></td>
+</tr>
+<tr>
+<td><strong>Header</strong></td>
+<td>Request header</td>
+<td>Header names are case-insensitive</td>
+</tr>
+<tr>
+<td><strong>Cookie</strong></td>
+<td><code>document.cookie</code></td>
+<td>JavaScript-readable cookies only; <code>HttpOnly</code> cookies are invisible</td>
+</tr>
+<tr>
+<td><strong>Body JSON</strong></td>
+<td>Request JSON body</td>
+<td>Key is a path such as <code>user.email</code>, <code>items[0].id</code> or <code>items[*].id</code></td>
+</tr>
+<tr>
+<td><strong>Body form</strong></td>
+<td>Form or URL-encoded body</td>
+<td>Key is the field name</td>
+</tr>
+<tr>
+<td><strong>Body text</strong></td>
+<td>Raw text body</td>
+<td>No key</td>
+</tr>
+<tr>
+<td><strong>Hit count</strong></td>
+<td>Resolved hits for this endpoint before this request</td>
+<td>First request sees <code>0</code></td>
+</tr>
+</tbody></table></div>
+<p>Body sources appear only when the endpoint method is not <code>GET</code> or <code>HEAD</code>.</p>
+<p>Operators are <strong>equals</strong>, <strong>does not equal</strong>, <strong>contains</strong>, <strong>does not
+contain</strong>, <strong>starts with</strong>, <strong>ends with</strong>, <strong>matches regex</strong>, <strong>exists</strong>,
+<strong>does not exist</strong>, <strong>is one of</strong> (comma-separated values), <strong>matches JSON
+schema</strong> (Body JSON), and <strong>is greater than</strong>, <strong>is at least</strong>, <strong>is less
+than</strong>, <strong>is at most</strong> (Body JSON and Hit count). Text comparisons can be
+case-sensitive. In Body JSON, non-string values compare as their JSON text,
+except numeric numeric operators compare numbers; a missing path is &quot;does not
+exist&quot;. Condition values may use <code>{{variable}}</code> placeholders.</p>
+<p>Example: answer <code>409</code> when a <code>POST</code> order has <code>body.quantity</code> at least <code>5</code>.
+Add a variant with response status <code>409</code>, open <strong>Match when</strong>, add a condition
+with source <strong>Body JSON</strong>, key <code>quantity</code>, operator <strong>is at least</strong>, value <code>5</code>.</p>
+<p><img class="shot" src="/assets/guides/conditions.png" alt="Hammock match rules editor with notes on AND/OR and rule sources"></p>
+<h2 id="url-patterns">URL patterns</h2>
+<p><strong>Path matching</strong> (the default) templates the pattern with variables first,
+then matches:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Pattern</th>
+<th>Matches</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>{{baseUrl}}/api/products</code></td>
+<td>Same scheme and host as <code>baseUrl</code>, then path <code>/api/products</code></td>
+</tr>
+<tr>
+<td><code>/api/products</code></td>
+<td>Path <code>/api/products</code> on any origin</td>
+</tr>
+<tr>
+<td><code>/api/products/:id</code></td>
+<td>One segment captured as path param <code>id</code>; usable as <code>{{request.params.id}}</code></td>
+</tr>
+<tr>
+<td><code>/api/*/items</code></td>
+<td>One segment for <code>*</code></td>
+</tr>
+<tr>
+<td><code>/api/**</code></td>
+<td>Zero or more segments; <code>**</code> only allowed as the last token</td>
+</tr>
+<tr>
+<td><code>/api/products?page=1</code></td>
+<td>Path plus exactly the query pairs given (order ignored)</td>
+</tr>
+<tr>
+<td><code>/api/products?</code></td>
+<td>Path with no query parameters</td>
+</tr>
+<tr>
+<td><code>/api/products?page=1&amp;*</code></td>
+<td>Requires <code>page=1</code>; extra query pairs allowed</td>
+</tr>
+<tr>
+<td><code>/api/products?*</code></td>
+<td>Any query string</td>
+</tr>
+</tbody></table></div>
+<p>No <code>?</code> in the pattern means the request query is ignored. In a query pattern,
+keys and values are case-sensitive, repeated keys are allowed, and decoded
+values compare as a multiset (<code>a%20b</code>, <code>a+b</code> and <code>a b</code> are equal). Trailing
+slashes and URL hashes are ignored.</p>
+<p><strong>Regex matching:</strong> turn on <strong>Regex</strong> in endpoint detail. The pattern is
+compiled with <code>new RegExp(pattern)</code> and tested against the full request URL,
+including the query string. Named groups become path params. An invalid regex
+is shown on the endpoint and that endpoint is skipped until fixed.</p>
+<p><strong>Multiple matches:</strong> the most specific endpoint wins: exact method over
+<code>ANY</code>, then absolute path over path-only over regex, then more literal
+segments, fewer <code>:param</code>/<code>*</code> segments, no <code>**</code>, more query pairs, and a closed
+query. Ties go to the earlier group, then the earlier endpoint.</p>
+<h2 id="variables-and-templating">Variables and templating</h2>
+<p>Variables exist in three scopes. When the same key appears more than once,
+the more specific scope wins: <strong>environment</strong> &gt; <strong>group</strong> &gt; <strong>global</strong>.
+Manage them in the <strong>Variables</strong> tab. Keys must be unique within a scope;
+untick a row to disable it. <code>baseUrl</code> is the environment variable edited as
+<strong>Base URL</strong> in <strong>Group</strong> → <strong>Environments</strong>; use <code>{{baseUrl}}</code> in endpoint
+URLs and switch environments from the top bar.</p>
+<p>Placeholders use <code>{{name}}</code> syntax (whitespace inside the braces is allowed).
+Values resolve in this order:</p>
+<ol>
+<li><strong>Request references</strong> (response headers/bodies only):
+<code>{{request.method}}</code>, <code>{{request.url}}</code>, <code>{{request.path}}</code>,
+<code>{{request.params.&lt;name&gt;}}</code>, <code>{{request.query.&lt;name&gt;}}</code>,
+<code>{{request.headers.&lt;lower-case-name&gt;}}</code>, <code>{{request.cookies.&lt;name&gt;}}</code>,
+<code>{{request.body}}</code>, and <code>{{request.body.&lt;json.path&gt;}}</code> (or a form field
+name). Example: <code>&quot;{{request.body.user.name}}&quot;</code> stays a JSON string, while
+<code>{{request.body.items[0].price}}</code> without quotes inserts the value.</li>
+<li><strong>Built-ins:</strong> <code>{{$uuid}}</code>, <code>{{$timestamp}}</code> (epoch milliseconds),
+<code>{{$isoDate}}</code>, <code>{{$randomInt}}</code> (<code>0</code>–<code>1000</code>),
+<code>{{$randomInt &lt;min&gt; &lt;max&gt;}}</code> (inclusive), <code>{{$randomFloat}}</code> (<code>0</code>–<code>1</code>),
+<code>{{$randomBoolean}}</code>, <code>{{$randomItem a,b,c}}</code>.</li>
+<li><strong>Variables:</strong> environment, then group, then global.</li>
+</ol>
+<p>URL patterns are templated with variables only when the ruleset is compiled:
+request references and built-ins do not work in URLs. Response headers and
+bodies are templated per request with all three placeholder kinds. Condition
+values are templated with variables only. Unknown placeholders are left
+unchanged. Values in key-value editors that look like secrets (<code>token</code>,
+<code>secret</code>, <code>password</code>, <code>authorization</code>) are masked until focused.</p>
+<h2 id="request-log">Request log</h2>
+<p>The <strong>Log</strong> tab shows requests for the current tab. Use the outcome filter
+(<strong>All outcomes</strong>, <strong>Mocked</strong>, <strong>Passthrough</strong>, <strong>Unmatched</strong>) and the filter
+box to narrow the list. Click an entry to see request and response headers,
+bodies, status and duration.</p>
+<ul>
+<li><strong>Mocked</strong> means Hammock answered. <strong>Passthrough</strong> means a variant chose the
+real network. <strong>Unmatched</strong> means no endpoint matched and the real server
+answered.</li>
+<li><strong>Unmatched requests are captured only while the Log tab is open.</strong> Open
+<strong>Log</strong>, then reload or trigger the request. Mocked and passthrough requests
+are always captured.</li>
+<li>Click <strong>Mock this</strong> on an unmatched or passthrough request, choose a group
+and click <strong>Add mock</strong>. Hammock creates an endpoint matching that request
+(including its query), or adds a variant when the same method and URL
+already exist. The URL uses <code>{{baseUrl}}</code> when the request origin matches
+the group&#39;s active environment; otherwise it uses the full origin.</li>
+<li><strong>Clear</strong> empties the log. Up to 200 entries are kept per tab; they are
+dropped when the tab closes. Text bodies are truncated to 64 KB (request)
+and 1 MB (response).</li>
+<li>The toolbar badge counts mocked hits in the current tab; endpoint rows show
+lifetime hits and briefly flash on a hit. <strong>Group menu</strong> → <strong>Reset counters</strong>
+clears the totals.</li>
+</ul>
+<p><img class="shot" src="/assets/guides/request-log.png" alt="Hammock request log with notes on unmatched and mocked requests"></p>
+<h2 id="import-and-export">Import and export</h2>
+<p>Open <strong>Import</strong> from the group menu. Choose a format and a source:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Format</th>
+<th>Accepts</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>OpenAPI / Swagger</strong></td>
+<td>OpenAPI 3.x or Swagger 2.0, JSON or YAML, from a file, paste or URL</td>
+</tr>
+<tr>
+<td><strong>Postman</strong></td>
+<td>Collection v2.1 JSON; Postman environment JSON</td>
+</tr>
+<tr>
+<td><strong>cURL</strong></td>
+<td>A bash &quot;Copy as cURL&quot; command pasted from Chrome or Firefox</td>
+</tr>
+<tr>
+<td><strong>HAR</strong></td>
+<td>A HAR 1.2 export from DevTools</td>
+</tr>
+<tr>
+<td><strong>Hammock JSON</strong></td>
+<td>A group exported from Hammock</td>
+</tr>
+</tbody></table></div>
+<p>Hammock previews the parsed endpoints, environments, variables and warnings.
+Untick endpoints you do not want, then import into a new group or an existing
+group. When an imported endpoint has the same method and URL as one already in
+the target, choose <strong>Merge variants</strong>, <strong>Replace</strong> or <strong>Skip</strong> per conflict.</p>
+<p>For a cURL command you can also tick <strong>Capture real response</strong> to fetch the
+real response and use it as the mock, and <strong>Match the request body</strong> when a
+body condition should distinguish requests. Importing from a URL requires
+permission for that host.</p>
+<p><strong>Export:</strong> group menu → <strong>Export group</strong> downloads <code>hammock-&lt;group&gt;.json</code>
+with that group&#39;s endpoints, variants, variables and environments. Import it
+to share or restore mocks. Export groups before uninstalling the extension or
+removing it from Chrome: uninstalling deletes Hammock&#39;s stored mocks.</p>
+<h2 id="test-a-request">Test a request</h2>
+<p>Click the flask icon <strong>Test a request</strong> in the top bar. Enter the <strong>Page
+URL</strong> (it defaults to the selected group&#39;s first site; this decides which
+groups apply), method, request URL, headers and body. Hammock shows which
+group, endpoint and variant would answer, the reason and condition trace, and
+the rendered response. Nothing is sent to a server. If no endpoint matches,
+it lists the nearest candidates and tells you when no endpoint with that
+method applies to the page.</p>
+<p>Use it to debug mismatched URLs, disabled endpoints, site scoping and
+conditional variants before touching your app.</p>
+<p><img class="shot" src="/assets/guides/test-request.png" alt="Hammock Test a request screen with a matched endpoint and variant"></p>
+<h2 id="ai-agents-mcp">AI agents (MCP)</h2>
+<p>Hammock optionally exposes your mocks to local AI agents (Claude Code, Codex,
+Cursor, VS Code, opencode and other MCP clients). Agent access is <strong>off by
+default</strong> and works only while Chrome or Edge with Hammock is open.</p>
+<ol>
+<li>Run the local server (Node 22). From a Hammock checkout, run <code>pnpm build</code>
+and then <code>pnpm mcp</code>; or download <code>hammock-mcp.mjs</code> from the
+<a href="https://usehammock.netlify.app/download/#mcp">download page</a> and run
+<code>node hammock-mcp.mjs</code>. It listens on <code>127.0.0.1:17345</code> by default.</li>
+<li>In Hammock, click <strong>Agent</strong> in the top bar and turn on <strong>Allow agents to
+connect</strong>. The dialog shows the connection status and MCP URL
+(<code>http://127.0.0.1:17345/mcp</code>) with a copy button.</li>
+<li>Add that URL to your MCP client as an HTTP server. For Claude Code:
+<code>claude mcp add --transport http hammock http://127.0.0.1:17345/mcp</code>.
+Other clients take the same URL; exact configs for Codex, Cursor, VS Code
+and opencode are in the
+<a href="https://github.com/surdarmaputra/hammock-browser-extension#client-config">README</a>.</li>
+</ol>
+<p>Agents can list and edit groups, endpoints, variants, environments and
+variables, turn mocks on or off, and move endpoints. Deletions always require
+a preview and your explicit confirmation. An agent cannot grant permission
+for a new site: add the site in <strong>Group</strong> → <strong>Sites</strong> yourself, because Chrome
+needs your click. The server binds to <code>127.0.0.1</code> only; turn agent access off
+when you are not using it.</p>
+<p><img class="shot" src="/assets/guides/agent-access.png" alt="Hammock Agent access dialog with notes on the switch, status and MCP URL"></p>
+<h2 id="limits-and-privacy">Limits and privacy</h2>
+<ul>
+<li>Hammock intercepts only page <code>fetch</code> and <code>XMLHttpRequest</code> calls. It does
+not intercept service-worker requests, page navigations, images, scripts,
+stylesheets, <code>navigator.sendBeacon</code>, WebSocket or EventSource.</li>
+<li><code>HttpOnly</code> cookies cannot be read by cookie conditions.</li>
+<li>It does not modify real responses (use <strong>Passthrough</strong> to let them through
+unchanged). There is no JavaScript response function; use templates and
+samples instead.</li>
+<li>Mocks, preferences, hit totals, agent settings and per-tab logs stay on your
+device (<code>chrome.storage.local</code> / <code>chrome.storage.session</code>). There is no
+account, analytics, telemetry or sync. See the
+<a href="https://usehammock.netlify.app/privacy">privacy policy</a>.</li>
+<li>Sites other than <code>localhost</code> and <code>127.0.0.1</code> require your permission per
+host. Uninstalling the extension removes its stored data.</li>
+</ul>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Likely cause and fix</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Request is not mocked and not in the Log</td>
+<td>The page&#39;s site is not in the selected group. <strong>Group</strong> → <strong>Sites</strong> → add the scheme and host (for example <code>http://127.0.0.1:5173</code>), accept the permission prompt if shown, then reload the page.</td>
+</tr>
+<tr>
+<td>Nothing is mocked on any site</td>
+<td>Master switch off, group switch off, or endpoint disabled. Check <strong>Hammock</strong>, the group switch, and the endpoint switch; the badge shows <code>off</code> when the master switch is off.</td>
+</tr>
+<tr>
+<td>Log is empty after opening it</td>
+<td>Unmatched requests are captured only while <strong>Log</strong> is open. Open <strong>Log</strong> first, then reload or trigger the request. Also confirm the site is added and the request uses <code>fetch</code>/XHR.</td>
+</tr>
+<tr>
+<td>Request is logged as <strong>Unmatched</strong></td>
+<td>No endpoint matched. Check method (<code>ANY</code> matches all), URL origin and query rules, or use <strong>Test a request</strong> to see the nearest candidates.</td>
+</tr>
+<tr>
+<td>Wrong variant answers</td>
+<td>A conditional variant may pass first. Check <strong>Match when</strong> order, then the endpoint&#39;s selection mode and active variant. <strong>Test a request</strong> shows the reason and trace.</td>
+</tr>
+<tr>
+<td>Page shows the old response after editing</td>
+<td>Reload the page or re-trigger the request; endpoint changes apply to new requests.</td>
+</tr>
+<tr>
+<td>Extension changes do not apply</td>
+<td>Reload the Hammock card in <code>chrome://extensions</code>, then reload the page.</td>
+</tr>
+<tr>
+<td>Imported curl/Postman/OpenAPI mock does not match</td>
+<td>Check the resolved URL preview in endpoint detail; imported URLs may include <code>{{baseUrl}}</code> or an origin you are not running on. Use a path-only pattern or update <strong>Base URL</strong> / the environment.</td>
+</tr>
+<tr>
+<td>Agent reports Hammock is not connected</td>
+<td>Turn on <strong>Allow agents to connect</strong> in <strong>Agent access</strong>, keep the browser open, and make sure the server&#39;s port matches the dialog. The dialog&#39;s <strong>Status</strong> shows <strong>Connected</strong> once connected.</td>
+</tr>
+<tr>
+<td>Toolbar badge shows <code>off</code></td>
+<td>The <strong>Hammock</strong> master switch is off.</td>
+</tr>
+<tr>
+<td>Need to reset counts</td>
+<td>Group menu → <strong>Reset counters</strong>.</td>
+</tr>
+<tr>
+<td>Need every mock gone</td>
+<td>Delete the group from the group menu, or uninstall the extension (export groups first).</td>
+</tr>
+</tbody></table></div>
+<h2 id="getting-help">Getting help</h2>
+<ul>
+<li>Website: <a href="https://usehammock.netlify.app/">usehammock.netlify.app</a></li>
+<li>Install and checksums: <a href="https://usehammock.netlify.app/download/">usehammock.netlify.app/download/</a></li>
+<li>Source, issue tracker and full MCP reference:
+<a href="https://github.com/surdarmaputra/hammock-browser-extension">github.com/surdarmaputra/hammock-browser-extension</a></li>
+<li>Report a problem: <a href="https://github.com/surdarmaputra/hammock-browser-extension/issues">GitHub issues</a></li>
+</ul>
+
+      </article>
+    </main>
+
+    <footer class="site">
+      <div class="wrap">
+        <a href="/">Home</a>
+        <a href="/download/">Install</a>
+        <a href="/privacy">Privacy policy</a>
+        <a href="/mock-rest-api-in-browser">How to mock a REST API in Chrome</a>
+        <a href="https://github.com/surdarmaputra/hammock-browser-extension/blob/main/docs/USER_GUIDE.md" rel="noopener">Guide source</a>
+        <a href="https://github.com/surdarmaputra/hammock-browser-extension" rel="noopener">Source code</a>
+        <a href="https://github.com/surdarmaputra" rel="noopener">Contact</a>
+        <a href="https://ko-fi.com/bbbrosur" rel="noopener">Support Hammock</a>
+      </div>
+    </footer>
+    <script src="/zoom.js" defer></script>
+  </body>
+</html>

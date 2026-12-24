@@ -22,7 +22,8 @@ and what it never sends.
 
 Status: v1.0.0. Download it from <https://usehammock.netlify.app/download/>
 (see [Release on the website](#release-on-the-website)), or build it yourself
-below. See `docs/SPEC.md` for the full spec and
+below. Read the [user guide](docs/USER_GUIDE.md) (also published at
+<https://usehammock.netlify.app/guide/>), the full spec in `docs/SPEC.md` and
 `DESIGN.md` for the UI system.
 
 Hammock is free. If it saves you time, you can leave a one-time tip at
@@ -31,10 +32,14 @@ too.
 
 ## Website
 
-`site/` holds the landing page and privacy policy for
-<https://usehammock.netlify.app>, plain HTML and CSS. Preview locally:
+`site/` holds the landing page, user guide and privacy policy for
+<https://usehammock.netlify.app>, plain HTML and CSS. The user guide page
+`site/guide/index.html` is generated from `docs/USER_GUIDE.md` by
+`pnpm build:guide` (`scripts/build-guide.ts`), which `pnpm build:site` runs
+before publishing. Preview locally:
 
 ```sh
+pnpm build:guide      # regenerates site/guide/index.html from docs/USER_GUIDE.md
 pnpm build:site       # builds the zip and MCP bundle, fills site/assets and site/download
 python3 -m http.server -d site 4399
 ```

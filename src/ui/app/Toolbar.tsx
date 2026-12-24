@@ -1,4 +1,4 @@
-import { ChevronDown, FlaskConical } from "lucide-react";
+import { BookOpen, ChevronDown, FlaskConical } from "lucide-react";
 import { useState } from "react";
 import { useLocation } from "wouter";
 
@@ -8,6 +8,7 @@ import { resetHitTotals } from "@/storage/hits-repo";
 import { useAppStore } from "@/ui/app/store";
 import {
   Button,
+  ButtonLink,
   IconButton,
   Menu,
   StatusPill,
@@ -175,6 +176,16 @@ export function Toolbar({ onNewGroup }: { onNewGroup: () => void }) {
           <FlaskConical />
         </IconButton>
         <AgentAccessButton />
+        <ButtonLink
+          href="https://usehammock.netlify.app/guide/"
+          target="_blank"
+          rel="noopener noreferrer"
+          title="Open the Hammock user guide"
+          className="ml-auto gap-1.5 px-2 [&_svg]:size-4 [&_svg]:[stroke-width:1.75]"
+        >
+          <BookOpen />
+          <span className="text-sm">Guide</span>
+        </ButtonLink>
       </div>
       <RenameGroupDialog
         open={renameOpen}

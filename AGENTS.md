@@ -5,12 +5,15 @@ Browser extension (Chrome/Edge, Manifest V3) that mocks REST API responses.
 - Product and technical contracts: `docs/SPEC.md`. Cite sections by number.
   When your change deviates from it, update it in the same PR.
 - Visual rules: `DESIGN.md`. Every UI PR follows its review checklist.
-- `site/` is the static landing page, privacy page and download page published
-  at <https://usehammock.netlify.app> (`netlify.toml`). `site/privacy.html`
-  mirrors `PRIVACY.md`: change both together. Netlify runs `pnpm build:site`,
-  which publishes the extension zip and `hammock-mcp.mjs` with SHA-256
-  checksums under `/download/`. The page text is
-  `scripts/download.template.html`; bump `package.json` `version` to release.
+- `site/` is the static landing page, user guide, privacy page and download
+  page published at <https://usehammock.netlify.app> (`netlify.toml`).
+  `site/privacy.html` mirrors `PRIVACY.md`: change both together. The user
+  guide source is `docs/USER_GUIDE.md`; `pnpm build:guide` generates
+  `site/guide/index.html` (committed, and `pnpm build:site` regenerates it).
+  Netlify runs `pnpm build:site`, which publishes the extension zip and
+  `hammock-mcp.mjs` with SHA-256 checksums under `/download/`. The page text
+  is `scripts/download.template.html`; bump `package.json` `version` to
+  release.
   The feature screenshots and the usage video on the landing page are
   generated from the built extension: when the UI changes, run
   `pnpm guides` and `pnpm video` and commit `branding/guides/`.
@@ -39,9 +42,10 @@ the `packageManager` field.
 | `pnpm typecheck` | `tsc --noEmit` for the extension and `mcp/` |
 | `pnpm test` | Vitest unit tests |
 | `pnpm e2e` | builds, then Playwright E2E against `.output/chrome-mv3` |
-| `pnpm verify` | lint + typecheck + test + build + e2e, the full CI gate |
+| `pnpm verify` | lint + typecheck + test + guide + build + e2e, the full CI gate |
 | `pnpm zip` | zipped build in `.output/` |
-| `pnpm build:site` | zip + MCP bundle + checksums + brand assets into `site/` (what Netlify runs) |
+| `pnpm build:guide` | regenerates `site/guide/index.html` from `docs/USER_GUIDE.md` |
+| `pnpm build:site` | guide + zip + MCP bundle + checksums + brand assets into `site/` (what Netlify runs) |
 | `pnpm guides [name]` | builds, then redraws the annotated feature screenshots in `branding/guides/` (`scripts/render-guides.ts`) |
 | `pnpm video` | builds, then re-records `branding/guides/usage.mp4` and its poster (`scripts/render-video.ts`, needs `ffmpeg`) |
 | `pnpm fixture` | runs the E2E fixture server (`e2e/server.ts`) on `http://localhost:4317` for manual testing |
@@ -81,7 +85,7 @@ src/
   entrypoints/ WXT entrypoints only; thin, they import from the folders above
 e2e/           Playwright tests, fixtures and the fixture server
 mcp/           hammock-mcp: MCP server and extension WebSocket bridge (Node 22)
-docs/          SPEC.md
+docs/          SPEC.md, USER_GUIDE.md
 ```
 
 ## Conventions
