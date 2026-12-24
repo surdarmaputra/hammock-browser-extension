@@ -10,6 +10,7 @@ import type {
   Variant,
 } from "@/core/model";
 import { HTTP_METHODS } from "@/core/model";
+import { ndjsonBodyFrom } from "@/core/ndjson";
 import type { ImportResult } from "./types";
 
 /** One cURL command, parsed into the request it describes (SPEC §9). */
@@ -525,10 +526,10 @@ export function applyCapturedResponse(
   const body =
     captured.body === ""
       ? ({ type: "empty" } as const)
-      : {
+      : (ndjsonBodyFrom(captured.body, captured.contentType ?? "") ?? {
           type: bodyTypeFor(captured.contentType),
           content: captured.body,
-        };
+        });
 
   const endpoints = result.endpoints.map((endpoint) => ({
     ...endpoint,

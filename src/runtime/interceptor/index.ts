@@ -7,6 +7,7 @@ import { isPageMessage } from "@/runtime/messages";
 import { installFetchMock } from "./fetch";
 import { setRequestLogActive } from "./log";
 import { createReadyGate } from "./ready";
+import { controlStream } from "./stream";
 import { installXhrMock } from "./xhr";
 
 export function installInterceptor(): void {
@@ -21,6 +22,10 @@ export function installInterceptor(): void {
     }
     if (event.data.type === "log-active") {
       setRequestLogActive(event.data.active);
+      return;
+    }
+    if (event.data.type === "stream-control") {
+      controlStream(event.data.id, event.data.action);
     }
   });
 

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
 
 import { HTTP_METHODS, EndpointMethodSchema } from "@/core/model";
+import { describeStream, ndjsonBodyFrom } from "@/core/ndjson";
 import {
   Button,
   CodeEditor,
@@ -59,6 +60,8 @@ export function AddEndpointDialog({
     setBody(DEFAULT_BODY);
     setNotice(null);
   }, [open]);
+
+  const stream = ndjsonBodyFrom(body);
 
   const commitStatus = () => {
     setStatus(String(clampStatus(status, DEFAULT_STATUS)));
@@ -156,9 +159,14 @@ export function AddEndpointDialog({
             language="json"
             minHeight="120px"
             value={body}
-            error={bodyError(body)}
+            error={stream ? undefined : bodyError(body)}
             onChange={setBody}
           />
+          <p className="text-xs text-muted-foreground">
+            {stream
+              ? `NDJSON stream: ${describeStream(stream)}`
+              : "Paste NDJSON (one JSON value per line) to mock a stream."}
+          </p>
         </Field>
         {notice ? <Notice tone="danger">{notice}</Notice> : null}
       </div>

@@ -9,6 +9,12 @@ import type {
   Variant,
   VariantResponse,
 } from "@/core/model";
+import {
+  isNdjson,
+  ndjsonBodyFrom,
+  ndjsonBodyFromContent,
+  ndjsonText,
+} from "@/core/ndjson";
 import type { UiLayout } from "@/ui/app/router";
 import {
   Button,
@@ -30,6 +36,7 @@ import {
 } from "@/ui/features/endpoints/endpoint-mutations";
 import { ConditionsEditor } from "@/ui/features/conditions/ConditionsEditor";
 import { DelayEditor } from "./DelayEditor";
+import { NdjsonEditor } from "./NdjsonEditor";
 import { standardStatusText } from "./status-text";
 
 type MockResponse = Extract<VariantResponse, { kind: "mock" }>;
@@ -56,7 +63,9 @@ function isFailureKind(value: string): value is FailureKind {
 function isTextBody(
   body: Body,
 ): body is Extract<Body, { type: "json" | "text" | "html" | "xml" }> {
-  return body.type !== "binary" && body.type !== "empty";
+  return (
+    body.type !== "binary" && body.type !== "empty" && body.type !== "ndjson"
+  );
 }
 
 function jsonBodyError(body: Body): string | undefined {
@@ -247,6 +256,7 @@ function MockEditor({
   const changeType = (value: string) => {
     const types: Body["type"][] = [
       "json",
+      "ndjson",
       "text",
       "html",
       "xml",
@@ -255,8 +265,14 @@ function MockEditor({
     ];
     const type = types.find((candidate) => candidate === value);
     if (!type || type === response.body.type) return;
-    const content = isTextBody(response.body) ? response.body.content : "";
-    if (type === "binary") {
+    const content = isTextBody(response.body)
+      ? response.body.content
+      : response.body.type === "ndjson"
+        ? ndjsonText(response.body)
+        : "";
+    if (type === "ndjson") {
+      onChange({ ...response, body: ndjsonBodyFromContent(content) });
+    } else if (type === "binary") {
       onChange({
         ...response,
         body: {
@@ -274,6 +290,7 @@ function MockEditor({
   };
 
   const body = response.body;
+  const looksLikeNdjson = isTextBody(body) && isNdjson(body.content);
 
   return (
     <>
@@ -321,6 +338,7 @@ function MockEditor({
             onValueChange={changeType}
             options={[
               { value: "json", label: "JSON" },
+              { value: "ndjson", label: "NDJSON stream" },
               { value: "text", label: "Text" },
               { value: "html", label: "HTML" },
               { value: "xml", label: "XML" },
@@ -333,19 +351,42 @@ function MockEditor({
               body={body}
               onChange={(next) => onChange({ ...response, body: next })}
             />
+          ) : body.type === "ndjson" ? (
+            <NdjsonEditor
+              body={body}
+              layout={layout}
+              onChange={(next) => onChange({ ...response, body: next })}
+            />
           ) : body.type === "empty" ? (
             <p className="text-sm text-muted-foreground">No body is sent.</p>
           ) : (
-            <CodeEditor
-              aria-label="Response body"
-              language={body.type}
-              minHeight="140px"
-              value={body.content}
-              error={jsonBodyError(body)}
-              onChange={(content) =>
-                onChange({ ...response, body: { type: body.type, content } })
-              }
-            />
+            <>
+              <CodeEditor
+                aria-label="Response body"
+                language={body.type}
+                minHeight="140px"
+                value={body.content}
+                error={looksLikeNdjson ? undefined : jsonBodyError(body)}
+                onChange={(content) =>
+                  onChange({ ...response, body: { type: body.type, content } })
+                }
+              />
+              {looksLikeNdjson ? (
+                <div className="flex items-center justify-between gap-2">
+                  <Notice tone="info">
+                    This is NDJSON: one JSON value per line.
+                  </Notice>
+                  <Button
+                    onClick={() => {
+                      const next = ndjsonBodyFrom(body.content);
+                      if (next) onChange({ ...response, body: next });
+                    }}
+                  >
+                    Stream it
+                  </Button>
+                </div>
+              ) : null}
+            </>
           )}
         </div>
       </Field>

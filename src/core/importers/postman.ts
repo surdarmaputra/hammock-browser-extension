@@ -12,6 +12,7 @@ import {
   type Variable,
   type Variant,
 } from "@/core/model";
+import { ndjsonBodyFrom } from "@/core/ndjson";
 import type { ImportResult } from "./types";
 
 const COLLECTION_V2_1 = /v2\.1\.0/;
@@ -183,16 +184,19 @@ function exampleBody(response: PostmanResponse, headers: Header[]): Body {
     return { type: "empty" };
   }
 
+  const contentType =
+    headers.find((header) => header.key.toLowerCase() === "content-type")
+      ?.value ?? "";
+  const stream = ndjsonBodyFrom(content, contentType);
+  if (stream) return stream;
+
   const preview =
     response._postman_previewlanguage !== undefined
       ? PREVIEW_BODY_TYPES[response._postman_previewlanguage.toLowerCase()]
       : undefined;
   if (preview) return { type: preview, content };
 
-  const mime = (
-    headers.find((header) => header.key.toLowerCase() === "content-type")
-      ?.value ?? ""
-  ).toLowerCase();
+  const mime = contentType.toLowerCase();
   if (mime.includes("json")) return { type: "json", content };
   if (mime.includes("xml")) return { type: "xml", content };
   if (mime.includes("html")) return { type: "html", content };

@@ -7,6 +7,7 @@ import type {
   Variant,
   VariantResponse,
 } from "@/core/model";
+import { ndjsonBodyFrom } from "@/core/ndjson";
 import {
   addEndpoint as addEndpointOp,
   deleteEndpoint as deleteEndpointOp,
@@ -73,7 +74,10 @@ export async function addEndpoint(
   const variant = createVariant("Default");
   if (variant.response.kind !== "mock") return null;
   variant.response.status = input.response.status;
-  variant.response.body = { type: "json", content: input.response.body };
+  variant.response.body = ndjsonBodyFrom(input.response.body) ?? {
+    type: "json",
+    content: input.response.body,
+  };
   const endpoint = createEndpoint({
     method: input.method,
     url: input.url,

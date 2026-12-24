@@ -6,6 +6,7 @@
  */
 
 import type { CompiledEndpoint } from "@/core/compile";
+import { lineDelay, ndjsonText, type NdjsonBody } from "@/core/ndjson";
 import type { Delay, Variant, VariantResponse } from "@/core/model";
 import type { MockRequest } from "@/core/match/resolve";
 import { renderRequestTemplate, type TemplateContext } from "@/core/template";
@@ -19,7 +20,16 @@ export interface MockParts {
   status: number;
   statusText: string;
   headers: Headers;
+  /** The whole body, also when `stream` delivers it line by line. */
   body: BodyInit | null;
+  stream: StreamPlan | null;
+}
+
+/** How to deliver an NDJSON body (SPEC §7.4). */
+export interface StreamPlan {
+  lines: { render: () => string; delay: Delay }[];
+  playback: "auto" | "manual";
+  end: "close" | "error" | "open";
 }
 
 /** Statuses that must not carry a body (SPEC §7.1). */
@@ -30,6 +40,7 @@ const DEFAULT_CONTENT_TYPES: Record<string, string> = {
   text: "text/plain",
   html: "text/html",
   xml: "application/xml",
+  ndjson: "application/x-ndjson",
 };
 
 /** Standard reason phrases; `""` in a variant means "use the standard one". */
@@ -127,11 +138,14 @@ export function buildMockParts(
     headers.set("content-type", contentType);
   }
 
+  const hasBody = !NULL_BODY_STATUSES.has(status);
   return {
     status,
     statusText: statusText || (REASON_PHRASES[status] ?? ""),
     headers,
-    body: NULL_BODY_STATUSES.has(status) ? null : renderBody(body, context),
+    body: hasBody ? renderBody(body, context) : null,
+    stream:
+      hasBody && body.type === "ndjson" ? streamPlan(body, context) : null,
   };
 }
 
@@ -144,12 +158,29 @@ export function responseDelayMs(delay: Delay): number {
   return min + Math.random() * span;
 }
 
+function streamPlan(body: NdjsonBody, context: TemplateContext): StreamPlan {
+  return {
+    lines: body.lines.map((line) => ({
+      // Rendered when sent, so `{{$now}}` differs between lines.
+      render: () => `${renderRequestTemplate(line.text, context).text}\n`,
+      delay: lineDelay(body, line),
+    })),
+    playback: body.playback,
+    end: body.end,
+  };
+}
+
 function renderBody(
   body: MockVariant["response"]["body"],
   context: TemplateContext,
 ): BodyInit | null {
   if (body.type === "empty") return null;
   if (body.type === "binary") return decodeBase64(body.base64);
+  if (body.type === "ndjson") {
+    return body.lines.length === 0
+      ? ""
+      : `${renderRequestTemplate(ndjsonText(body), context).text}\n`;
+  }
   return renderRequestTemplate(body.content, context).text;
 }
 

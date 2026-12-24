@@ -10,6 +10,7 @@ import { nanoid } from "nanoid";
 
 import type { CompiledRuleset } from "@/core/compile";
 import type { MockRequest } from "@/core/match/resolve";
+import { isNdjson } from "@/core/ndjson";
 import {
   MESSAGE_SOURCE,
   postPageMessage,
@@ -229,10 +230,16 @@ export function isTextualContentType(contentType: string | null): boolean {
   );
 }
 
+export interface CapturedBody {
+  /** `null` for binary bodies and failed reads. */
+  text: string | null;
+  /** See `RequestLogEntry.lineOffsetsMs`; only for NDJSON. */
+  lineOffsetsMs?: number[];
+}
+
 export interface CapturedResponse {
   headers: Record<string, string>;
-  /** Resolves to the text body, or `null` for binary/empty/failed reads. */
-  body: Promise<string | null>;
+  body: Promise<CapturedBody>;
 }
 
 /**
@@ -241,22 +248,58 @@ export interface CapturedResponse {
  */
 export function captureResponse(response: Response): CapturedResponse {
   const headers = headersRecord(response.headers);
-  if (!isTextualContentType(response.headers.get("content-type"))) {
-    return { headers, body: Promise.resolve(null) };
-  }
+  const contentType = response.headers.get("content-type");
+  const none = { headers, body: Promise.resolve({ text: null }) };
+  if (!isTextualContentType(contentType)) return none;
   let clone: Response;
   try {
     clone = response.clone();
   } catch {
-    return { headers, body: Promise.resolve(null) };
+    return none;
   }
-  return {
-    headers,
-    body: clone.text().then(
-      (text) => text,
-      () => null,
-    ),
+  return { headers, body: readBody(clone, contentType ?? "") };
+}
+
+async function readBody(
+  response: Response,
+  contentType: string,
+): Promise<CapturedBody> {
+  if (response.body === null) return { text: "" };
+  const startedAt = performance.now();
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  const lineOffsetsMs: number[] = [];
+  let text = "";
+  let line = "";
+
+  const append = (chunk: string): void => {
+    text += chunk;
+    const parts = chunk.split("\n");
+    const offset = Math.round(performance.now() - startedAt);
+    parts.forEach((part, index) => {
+      line += part;
+      if (index === parts.length - 1) return;
+      if (line.trim() !== "") lineOffsetsMs.push(offset);
+      line = "";
+    });
   };
+
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      append(decoder.decode(value, { stream: true }));
+    }
+    // The server may not terminate the last line.
+    text += decoder.decode();
+    if (line.trim() !== "") {
+      lineOffsetsMs.push(Math.round(performance.now() - startedAt));
+    }
+  } catch {
+    // A stream the page aborts still shows the lines it received.
+    if (!isNdjson(text, contentType)) return { text: null };
+  }
+  return isNdjson(text, contentType) ? { text, lineOffsetsMs } : { text };
 }
 
 export interface RequestLogFields {
@@ -272,6 +315,7 @@ export interface RequestLogFields {
   status: number | null;
   responseHeaders: Record<string, string>;
   responseBody: string | null;
+  lineOffsetsMs?: number[];
   durationMs: number;
 }
 
@@ -297,6 +341,9 @@ export function sendRequestLog(fields: RequestLogFields): void {
       fields.responseBody === null
         ? null
         : truncateBodyText(fields.responseBody, RESPONSE_BODY_LIMIT),
+    ...(fields.lineOffsetsMs === undefined
+      ? {}
+      : { lineOffsetsMs: fields.lineOffsetsMs }),
     durationMs: fields.durationMs,
   };
   postPageMessage({ source: MESSAGE_SOURCE, type: "request", entry });

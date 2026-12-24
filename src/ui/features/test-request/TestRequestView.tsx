@@ -282,6 +282,11 @@ function ResponsePreview({ response }: { response: PreviewResponse }) {
           ))}
         </dl>
       ) : null}
+      {response.stream ? (
+        <p className="text-sm text-muted-foreground">
+          NDJSON stream: {response.stream}
+        </p>
+      ) : null}
       <pre className="max-h-64 overflow-y-auto whitespace-pre-wrap break-all rounded-[4px] bg-surface p-2 font-mono text-xs">
         {response.body === "" ? "(empty body)" : response.body}
       </pre>

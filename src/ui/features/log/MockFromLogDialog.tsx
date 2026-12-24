@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 
+import { describeStream } from "@/core/ndjson";
 import type { Group } from "@/core/model";
 import type { RequestLogEntry } from "@/runtime/messages";
 import { Button, Dialog, Notice, SectionLabel, Select } from "@/ui/components";
 import {
+  bodyFor,
   createMockFromLog,
   mockUrlPattern,
   type MockCreation,
@@ -50,6 +52,8 @@ export function MockFromLogDialog({
           endpoint.method === "ANY" ||
           entry.method === "ANY"),
     ) ?? false;
+
+  const body = bodyFor(entry);
 
   const submit = async () => {
     if (group === null || saving) return;
@@ -111,6 +115,15 @@ export function MockFromLogDialog({
               : "Creates a new endpoint with this variant."}
           </span>
         </div>
+        {body.type === "ndjson" ? (
+          <div className="flex flex-col gap-1">
+            <SectionLabel>NDJSON stream</SectionLabel>
+            <span className="text-sm text-muted-foreground">
+              {describeStream(body)}
+              {entry.lineOffsetsMs ? " Uses the recorded timing." : ""}
+            </span>
+          </div>
+        ) : null}
         {notice ? <Notice tone="danger">{notice}</Notice> : null}
       </div>
     </Dialog>

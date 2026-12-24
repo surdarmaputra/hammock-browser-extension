@@ -9,6 +9,7 @@ import {
 import { Button, EmptyState, Notice } from "@/ui/components";
 import { CreateGroupDialog } from "@/ui/features/groups/GroupDialogs";
 import { GroupList } from "@/ui/features/groups/GroupList";
+import { StreamBar } from "@/ui/features/streams/StreamBar";
 import { AppRoutes, type UiLayout } from "./router";
 import { useAppStore } from "./store";
 import { Toolbar } from "./Toolbar";
@@ -141,6 +142,8 @@ export function AppShell({ layout }: { layout: UiLayout }) {
           />
         </div>
       )}
+
+      <StreamBar />
 
       <CreateGroupDialog open={createOpen} onOpenChange={setCreateOpen} />
     </div>

@@ -10,6 +10,7 @@ import { nanoid } from "nanoid";
 import { createEndpoint } from "@/core/defaults";
 import { applyImport } from "@/core/importers/apply";
 import { endpointKey, type ImportResult } from "@/core/importers/types";
+import { createNdjsonBody, isNdjson, splitLines } from "@/core/ndjson";
 import {
   HTTP_METHODS,
   type Body,
@@ -36,6 +37,7 @@ const TRANSPORT_HEADERS: Record<string, true> = {
 export interface MockCreation {
   kind: "endpoint" | "variant";
   groupId: string;
+  endpointId: string;
   pattern: string;
 }
 
@@ -79,12 +81,20 @@ function methodFor(entry: RequestLogEntry): EndpointMethod {
     : "ANY";
 }
 
-function bodyFor(entry: RequestLogEntry): Body {
+export function bodyFor(entry: RequestLogEntry): Body {
   const raw = entry.responseBody;
   if (raw === null || raw === "") return { type: "empty" };
   const contentType = (
     entry.responseHeaders["content-type"] ?? ""
   ).toLowerCase();
+  if (isNdjson(raw, contentType)) {
+    // Replay the recorded timing; the default applies when there is none.
+    const offsets = entry.lineOffsetsMs ?? [];
+    return createNdjsonBody(
+      splitLines(raw),
+      offsets.map((offset, index) => offset - (offsets[index - 1] ?? 0)),
+    );
+  }
   if (contentType.includes("json")) {
     try {
       JSON.parse(raw);
@@ -194,6 +204,7 @@ export async function createMockFromLog(
     creation = {
       kind: existing ? "variant" : "endpoint",
       groupId,
+      endpointId: updated.id,
       pattern,
     };
   });

@@ -20,7 +20,17 @@ import {
 } from "./log";
 import type { ReadyGate } from "./ready";
 import { mockRequestFromFetch } from "./request-info";
-import { buildMockParts, responseDelayMs, type MockParts } from "./respond";
+import {
+  buildMockParts,
+  responseDelayMs,
+  type MockParts,
+  type StreamPlan,
+} from "./respond";
+import {
+  createStreamPlayer,
+  type StreamOptions,
+  type StreamPlayer,
+} from "./stream";
 
 export function installFetchMock(gate: ReadyGate): void {
   const originalFetch = window.fetch;
@@ -83,7 +93,7 @@ export function installFetchMock(gate: ReadyGate): void {
       if (logOpen) {
         const captured = captureResponse(response);
         const durationMs = Math.round(performance.now() - startedAt);
-        void captured.body.then((responseBody) =>
+        void captured.body.then(({ text, lineOffsetsMs }) =>
           sendRequestLog({
             at,
             method: request.method,
@@ -96,7 +106,8 @@ export function installFetchMock(gate: ReadyGate): void {
             variantId: null,
             status: response.status,
             responseHeaders: captured.headers,
-            responseBody,
+            responseBody: text,
+            lineOffsetsMs,
             durationMs,
           }),
         );
@@ -135,35 +146,58 @@ export function installFetchMock(gate: ReadyGate): void {
         request,
         resolution.params,
       );
-      const durationMs = Math.round(performance.now() - startedAt);
+      const elapsedMs = (): number => Math.round(performance.now() - startedAt);
       postPageMessage({
         source: "hammock",
         type: "hit",
-        hit: { ...hit, status: parts.status, durationMs, at: Date.now() },
+        hit: {
+          ...hit,
+          status: parts.status,
+          durationMs: elapsedMs(),
+          at: Date.now(),
+        },
       });
-      logHit(
-        compiled.logLevel,
-        logContext,
-        { status: parts.status, headers: parts.headers, body: parts.body },
-        durationMs,
-      );
-      sendRequestLog({
-        at,
-        method: request.method,
-        url: request.url,
-        requestHeaders: request.headers,
-        requestBody: requestBodyText(request),
-        outcome: "mocked",
-        groupId: hit.groupId,
-        endpointId: hit.endpointId,
-        variantId: hit.variantId,
-        status: parts.status,
-        responseHeaders: headersRecord(parts.headers),
-        responseBody: isTextualContentType(parts.headers.get("content-type"))
-          ? mockBodyText(parts.body)
-          : null,
-        durationMs,
-      });
+      const logMock = (body: MockParts["body"]): void => {
+        const durationMs = elapsedMs();
+        logHit(
+          compiled.logLevel,
+          logContext,
+          { status: parts.status, headers: parts.headers, body },
+          durationMs,
+        );
+        sendRequestLog({
+          at,
+          method: request.method,
+          url: request.url,
+          requestHeaders: request.headers,
+          requestBody: requestBodyText(request),
+          outcome: "mocked",
+          groupId: hit.groupId,
+          endpointId: hit.endpointId,
+          variantId: hit.variantId,
+          status: parts.status,
+          responseHeaders: headersRecord(parts.headers),
+          responseBody: isTextualContentType(parts.headers.get("content-type"))
+            ? mockBodyText(body)
+            : null,
+          durationMs,
+        });
+      };
+
+      if (parts.stream !== null) {
+        const body = streamBody(
+          parts.stream,
+          {
+            endpointId: hit.endpointId,
+            method: request.method,
+            url: request.url,
+          },
+          signal,
+          logMock,
+        );
+        return toResponse({ ...parts, body }, request.url);
+      }
+      logMock(parts.body);
       return toResponse(parts, request.url);
     }
 
@@ -190,7 +224,7 @@ export function installFetchMock(gate: ReadyGate): void {
           durationMs,
         );
         const captured = captureResponse(response);
-        void captured.body.then((responseBody) =>
+        void captured.body.then(({ text, lineOffsetsMs }) =>
           sendRequestLog({
             at,
             method: request.method,
@@ -203,7 +237,8 @@ export function installFetchMock(gate: ReadyGate): void {
             variantId: hit.variantId,
             status: response.status,
             responseHeaders: captured.headers,
-            responseBody,
+            responseBody: text,
+            lineOffsetsMs,
             durationMs,
           }),
         );
@@ -301,6 +336,53 @@ function toResponse(parts: MockParts, url: string): Response {
   Object.defineProperty(response, "redirected", { value: false });
   Object.defineProperty(response, "type", { value: "basic" });
   return response;
+}
+
+/** Response body that a stream player writes into (SPEC §7.4). */
+function streamBody(
+  plan: StreamPlan,
+  request: StreamOptions["request"],
+  signal: AbortSignal | null,
+  onSettled: (sent: string) => void,
+): ReadableStream<Uint8Array> {
+  const encoder = new TextEncoder();
+  let player: StreamPlayer | null = null;
+  let failWhenRead = false;
+
+  return new ReadableStream<Uint8Array>({
+    start(controller) {
+      const fail = (): void => controller.error(new TypeError("network error"));
+      const abort = (): void => {
+        player?.stop();
+        controller.error(signal?.reason);
+      };
+      player = createStreamPlayer({
+        plan,
+        request,
+        sink: {
+          write: (chunk) => controller.enqueue(encoder.encode(chunk)),
+          close: () => {
+            signal?.removeEventListener("abort", abort);
+            controller.close();
+          },
+          fail: () => {
+            // `error()` discards queued lines, so let the page read them.
+            if ((controller.desiredSize ?? 0) >= 1) fail();
+            else failWhenRead = true;
+          },
+        },
+        onSettled,
+      });
+      signal?.addEventListener("abort", abort, { once: true });
+      player.start();
+    },
+    pull(controller) {
+      if (failWhenRead) controller.error(new TypeError("network error"));
+    },
+    cancel() {
+      player?.stop();
+    },
+  });
 }
 
 /**

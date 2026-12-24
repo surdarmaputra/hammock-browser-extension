@@ -14,6 +14,7 @@ import {
 } from "@/core/compile";
 import { evaluate } from "@/core/conditions";
 import type { HammockState, Variant } from "@/core/model";
+import { describeStream } from "@/core/ndjson";
 import type { UrlMatcher } from "@/core/match/url";
 import { normalizeRequestUrl } from "@/core/match/url";
 import type {
@@ -59,6 +60,8 @@ export type PreviewResponse =
       statusText: string;
       headers: Array<[string, string]>;
       body: string;
+      /** How an NDJSON body plays; `null` for other bodies. */
+      stream: string | null;
     }
   | { kind: "passthrough" }
   | { kind: "failure"; failure: "network-error" | "timeout" | "abort" };
@@ -323,6 +326,10 @@ function renderedResponse(
         : typeof parts.body === "string"
           ? parts.body
           : "[binary body]",
+    stream:
+      parts.stream !== null && variant.response.body.type === "ndjson"
+        ? describeStream(variant.response.body)
+        : null,
   };
 }
 
