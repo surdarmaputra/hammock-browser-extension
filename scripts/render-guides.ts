@@ -14,6 +14,7 @@ import {
   FIXTURE_PORT,
   launchExtension,
   openDashboard,
+  openFixtureTab,
   openRequestLog,
   scrollTo,
   seedState,
@@ -56,6 +57,13 @@ const byRole = (
   role: Parameters<Page["getByRole"]>[0],
   name: string,
 ) => page.getByRole(role, { name });
+
+const STREAM_BODY = [
+  '{"type":"start","query":"hammock"}',
+  '{"type":"result","id":"prod_01","name":"Travel hammock"}',
+  '{"type":"result","id":"prod_02","name":"Hammock stand"}',
+  '{"type":"done"}',
+].join("\n");
 
 const FRAMES: Frame[] = [
   {
@@ -521,6 +529,85 @@ const FRAMES: Frame[] = [
           to: url,
           side: "right",
           bend: 0.3,
+        },
+      ]);
+    },
+  },
+  {
+    // Last: it adds an endpoint that the other frames must not show.
+    name: "streaming",
+    render: async (context, id) => {
+      const { fixture } = await openFixtureTab(context);
+      const page = await openDashboard(context, id, "#/mocks");
+      await byRole(page, "button", "Add endpoint").first().click();
+      const dialog = page.getByRole("dialog");
+      await dialog.getByRole("textbox", { name: "URL" }).fill("/api/search?*");
+      await dialog.locator(".cm-content").fill(STREAM_BODY);
+      await dialog.getByRole("button", { name: "Add endpoint" }).click();
+      await page.getByRole("radio", { name: "Step by step" }).click();
+      await byRole(page, "button", "Timing and ending").click();
+
+      const next = byRole(page, "button", "Next line");
+      // The page gets the new mock a moment after it is saved.
+      for (let attempt = 0; attempt < 20; attempt += 1) {
+        await fixture.evaluate(() => void fetch("/api/search?q=hammock"));
+        await page.waitForTimeout(300);
+        if ((await next.count()) > 0) break;
+      }
+      await next.click();
+      await page.getByText("1/4 lines").waitFor();
+      await next.click();
+      await page.getByText("2/4 lines").waitFor();
+      await page.bringToFront();
+      await scrollTo(page, "Headers", 32);
+      return page;
+    },
+    notes: async (page) => {
+      const body = await box(page.locator(".cm-editor").last());
+      const playback = await box(byRole(page, "radiogroup", "Playback"));
+      const ending = await box(
+        byRole(page, "radiogroup", "After the last line"),
+      );
+      const controls = union(
+        await box(byRole(page, "button", "Next line")),
+        await box(byRole(page, "button", "Drop connection")),
+      );
+      await annotate(page, [
+        { kind: "badge", n: 1, target: body, corner: "tl" },
+        {
+          kind: "note",
+          text: "paste NDJSON:\neach line is sent on its own",
+          at: { x: 790, y: body.y + 78 },
+        },
+        { kind: "box", target: playback },
+        { kind: "badge", n: 2, target: playback, corner: "tl" },
+        {
+          kind: "note",
+          text: "play by itself, or wait for you",
+          at: { x: 790, y: playback.y - 4 },
+          to: playback,
+          side: "right",
+          bend: 0.2,
+        },
+        { kind: "box", target: ending },
+        { kind: "badge", n: 3, target: ending, corner: "tl" },
+        {
+          kind: "note",
+          text: "finish, break or freeze\nthe stream",
+          at: { x: 860, y: ending.y - 16 },
+          to: ending,
+          side: "right",
+          bend: 0.2,
+        },
+        { kind: "box", target: controls, pad: 3 },
+        { kind: "badge", n: 4, target: controls, corner: "tl" },
+        {
+          kind: "note",
+          text: "control the open stream",
+          at: { x: 600, y: controls.y - 2 },
+          to: controls,
+          side: "left",
+          bend: 0.15,
         },
       ]);
     },

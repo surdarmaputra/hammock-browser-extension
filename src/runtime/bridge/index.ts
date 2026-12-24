@@ -52,6 +52,15 @@ function connectPort(): void {
     port = connected;
     connected.onMessage.addListener((message: unknown) => {
       if (!isBackgroundPortMessage(message)) return;
+      if (message.type === "stream-control") {
+        postPageMessage({
+          source: "hammock",
+          type: "stream-control",
+          id: message.id,
+          action: message.action,
+        });
+        return;
+      }
       logActive = message.active;
       postLogActive();
     });
@@ -97,6 +106,14 @@ export function startBridge(): void {
     }
     if (event.data.type === "request") {
       sendToBackground({ type: "request", entry: event.data.entry });
+      return;
+    }
+    if (event.data.type === "stream") {
+      sendToBackground({ type: "stream", stream: event.data.stream });
+      return;
+    }
+    if (event.data.type === "stream-end") {
+      sendToBackground({ type: "stream-end", id: event.data.id });
     }
   });
 

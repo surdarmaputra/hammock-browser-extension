@@ -20,7 +20,7 @@ Everything stays in your browser. No account, no server. Agent access is
 optional and local-only. See [PRIVACY.md](PRIVACY.md) for what Hammock stores
 and what it never sends.
 
-Status: v1.0.0. Download it from <https://usehammock.netlify.app/download/>
+Status: v1.1.0. Download it from <https://usehammock.netlify.app/download/>
 (see [Release on the website](#release-on-the-website)), or build it yourself
 below. Read the [user guide](docs/USER_GUIDE.md) (also published at
 <https://usehammock.netlify.app/guide/>), the full spec in `docs/SPEC.md` and
@@ -79,6 +79,13 @@ pnpm build            # writes the unpacked extension to .output/chrome-mv3
 
 The extension runs from that folder, so keep the checkout where it is.
 `pnpm build` replaces the files in place; Chrome picks them up on reload.
+
+## Mock a streaming API (NDJSON)
+
+Paste NDJSON as a response body, or click **Mock this** on a real NDJSON
+response in the Log, and Hammock sends it one line at a time. See
+[Streaming responses](docs/USER_GUIDE.md#streaming-responses-ndjson) in the
+user guide.
 
 ## Use with AI agents (MCP)
 
@@ -193,6 +200,7 @@ Ask in plain language; the agent picks the tools.
 | "Add a 404 variant to GET /api/products/:id and make it the active one." | `create_variant`, `set_active_variant` |
 | "When an order has a quantity of 5 or more, answer 409 out of stock." | `create_variant` with a body condition |
 | "Make the cart endpoint take 3 seconds, then time out." | `update_variant` |
+| "Mock GET /api/scan as an NDJSON stream of five results that drops halfway." | `create_endpoint` |
 | "Add a staging environment pointing to https://staging.example.com and switch to it." | `create_environment`, `set_active_environment` |
 | "Set the global variable token to abc123." | `set_variable` |
 | "Turn off the Auth group while I try the real API." | `set_enabled` |
@@ -256,6 +264,13 @@ type VariableScope =
 type Body =
   | { type: "json" | "text" | "html" | "xml"; content: string }
   | { type: "binary"; base64: string; mimeType: string; fileName: string }
+  | {
+      type: "ndjson";
+      lines: { text: string; delayMs?: number | null /* null: interval */ }[];
+      interval?: Delay;                     // { mode: "fixed", ms: 300 }
+      playback?: "auto" | "manual";         // "auto"
+      end?: "close" | "error" | "open";     // "close"
+    }
   | { type: "empty" };
 
 type Delay =

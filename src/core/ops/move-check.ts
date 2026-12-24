@@ -26,7 +26,9 @@ function endpointVariables(endpoint: Endpoint): string[] {
       names.push(...placeholders(header.key), ...placeholders(header.value));
     }
     const { body } = variant.response;
-    if (body.type !== "binary" && body.type !== "empty") {
+    if (body.type === "ndjson") {
+      names.push(...body.lines.flatMap((line) => placeholders(line.text)));
+    } else if (body.type !== "binary" && body.type !== "empty") {
       names.push(...placeholders(body.content));
     }
   }

@@ -37,7 +37,7 @@ function mockResponse(variant: Variant) {
 }
 
 function bodyContent(body: Body): string {
-  return body.type === "binary" || body.type === "empty" ? "" : body.content;
+  return "content" in body ? body.content : "";
 }
 
 function variantByName(endpoint: Endpoint, name: string): Variant {

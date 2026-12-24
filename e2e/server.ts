@@ -12,6 +12,12 @@ const axiosBundle = path.join(
   "axios.min.js",
 );
 
+export const STREAM_LINES = [
+  '{"type":"source","source":"live"}',
+  '{"type":"result","id":"github"}',
+  '{"type":"done"}',
+];
+
 export function startServer(port = PORT): Promise<Server> {
   const server = createServer(async (request, response) => {
     const url = new URL(request.url ?? "/", `http://localhost:${port}`);
@@ -27,6 +33,19 @@ export function startServer(port = PORT): Promise<Server> {
         response.writeHead(500, { "content-type": "text/plain" });
         response.end("axios not installed");
       }
+      return;
+    }
+
+    // A real NDJSON API: one line every `gap` ms.
+    if (url.pathname === "/api/stream") {
+      const gap = Number(url.searchParams.get("gap") ?? "0");
+      response.writeHead(200, { "content-type": "application/x-ndjson" });
+      response.flushHeaders();
+      for (const line of STREAM_LINES) {
+        await new Promise((resolve) => setTimeout(resolve, gap));
+        response.write(`${line}\n`);
+      }
+      response.end();
       return;
     }
 

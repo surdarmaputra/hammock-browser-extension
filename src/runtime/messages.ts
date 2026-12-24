@@ -33,6 +33,11 @@ export interface RequestLogEntry {
   status: number | null;
   responseHeaders: Record<string, string>;
   responseBody: string | null;
+  /**
+   * Real NDJSON responses read by `fetch` only: ms from the response headers
+   * to each non-blank line, so a mock can replay the timing.
+   */
+  lineOffsetsMs?: number[];
   durationMs: number;
 }
 
@@ -49,6 +54,21 @@ export interface HitEvent {
   at: number;
 }
 
+/** An NDJSON mock that is still open in a page (SPEC §7.4). */
+export interface OpenStream {
+  id: string;
+  endpointId: string;
+  method: string;
+  url: string;
+  /** Lines sent so far. */
+  sent: number;
+  total: number;
+  paused: boolean;
+}
+
+const STREAM_ACTIONS = ["pause", "resume", "next", "finish", "drop"] as const;
+export type StreamAction = (typeof STREAM_ACTIONS)[number];
+
 export type PageMessage =
   | {
       source: typeof MESSAGE_SOURCE;
@@ -57,14 +77,38 @@ export type PageMessage =
     }
   | { source: typeof MESSAGE_SOURCE; type: "hit"; hit: HitEvent }
   | { source: typeof MESSAGE_SOURCE; type: "request"; entry: RequestLogEntry }
-  | { source: typeof MESSAGE_SOURCE; type: "log-active"; active: boolean };
+  | { source: typeof MESSAGE_SOURCE; type: "log-active"; active: boolean }
+  | { source: typeof MESSAGE_SOURCE; type: "stream"; stream: OpenStream }
+  | { source: typeof MESSAGE_SOURCE; type: "stream-end"; id: string }
+  | {
+      source: typeof MESSAGE_SOURCE;
+      type: "stream-control";
+      id: string;
+      action: StreamAction;
+    };
 
 /** Interceptor and bridge -> background. */
 export type PortMessage =
-  { type: "hit"; hit: HitEvent } | { type: "request"; entry: RequestLogEntry };
+  | { type: "hit"; hit: HitEvent }
+  | { type: "request"; entry: RequestLogEntry }
+  | { type: "stream"; stream: OpenStream }
+  | { type: "stream-end"; id: string };
 
-/** Background -> bridge: whether a Log view watches this tab (SPEC §8.3). */
-export type BackgroundPortMessage = { type: "log"; active: boolean };
+/**
+ * Background -> bridge: whether a Log view watches this tab (SPEC §8.3), or
+ * an action for an open stream (SPEC §7.4).
+ */
+export type BackgroundPortMessage =
+  | { type: "log"; active: boolean }
+  | { type: "stream-control"; id: string; action: StreamAction };
+
+/** Extension UI -> background: act on an open stream (SPEC §7.4). */
+export interface StreamControlMessage {
+  type: "hammock:stream-control";
+  tabId: number;
+  id: string;
+  action: StreamAction;
+}
 
 /** Extension UI -> background: start/stop watching, or clear the log. */
 export type LogControlMessage =
@@ -88,6 +132,24 @@ function isHitEvent(value: unknown): value is HitEvent {
     typeof hit.durationMs === "number" &&
     typeof hit.at === "number"
   );
+}
+
+export function isOpenStream(value: unknown): value is OpenStream {
+  if (typeof value !== "object" || value === null) return false;
+  const stream = value as Partial<OpenStream>;
+  return (
+    typeof stream.id === "string" &&
+    typeof stream.endpointId === "string" &&
+    typeof stream.method === "string" &&
+    typeof stream.url === "string" &&
+    typeof stream.sent === "number" &&
+    typeof stream.total === "number" &&
+    typeof stream.paused === "boolean"
+  );
+}
+
+function isStreamAction(value: unknown): value is StreamAction {
+  return (STREAM_ACTIONS as readonly unknown[]).includes(value);
 }
 
 function isStringRecord(value: unknown): value is Record<string, string> {
@@ -118,6 +180,9 @@ export function isRequestLogEntry(value: unknown): value is RequestLogEntry {
     (entry.status === null || typeof entry.status === "number") &&
     isStringRecord(entry.responseHeaders) &&
     isNullableId(entry.responseBody) &&
+    (entry.lineOffsetsMs === undefined ||
+      (Array.isArray(entry.lineOffsetsMs) &&
+        entry.lineOffsetsMs.every((offset) => typeof offset === "number"))) &&
     typeof entry.durationMs === "number"
   );
 }
@@ -139,6 +204,20 @@ export function isPageMessage(value: unknown): value is PageMessage {
   if (message.type === "log-active") {
     return "active" in message && typeof message.active === "boolean";
   }
+  if (message.type === "stream") {
+    return "stream" in message && isOpenStream(message.stream);
+  }
+  if (message.type === "stream-end") {
+    return "id" in message && typeof message.id === "string";
+  }
+  if (message.type === "stream-control") {
+    return (
+      "id" in message &&
+      typeof message.id === "string" &&
+      "action" in message &&
+      isStreamAction(message.action)
+    );
+  }
   return false;
 }
 
@@ -151,6 +230,12 @@ export function isPortMessage(value: unknown): value is PortMessage {
   if (message.type === "request") {
     return "entry" in message && isRequestLogEntry(message.entry);
   }
+  if (message.type === "stream") {
+    return "stream" in message && isOpenStream(message.stream);
+  }
+  if (message.type === "stream-end") {
+    return "id" in message && typeof message.id === "string";
+  }
   return false;
 }
 
@@ -160,7 +245,26 @@ export function isBackgroundPortMessage(
 ): value is BackgroundPortMessage {
   if (typeof value !== "object" || value === null) return false;
   const message = value as Partial<BackgroundPortMessage>;
-  return message.type === "log" && typeof message.active === "boolean";
+  if (message.type === "log") return typeof message.active === "boolean";
+  return (
+    message.type === "stream-control" &&
+    typeof message.id === "string" &&
+    isStreamAction(message.action)
+  );
+}
+
+/** Narrow a UI -> background stream action. */
+export function isStreamControlMessage(
+  value: unknown,
+): value is StreamControlMessage {
+  if (typeof value !== "object" || value === null) return false;
+  const message = value as Partial<StreamControlMessage>;
+  return (
+    message.type === "hammock:stream-control" &&
+    typeof message.tabId === "number" &&
+    typeof message.id === "string" &&
+    isStreamAction(message.action)
+  );
 }
 
 /** Narrow a UI -> background request-log control message. */

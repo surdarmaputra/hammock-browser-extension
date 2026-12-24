@@ -29,7 +29,14 @@ import {
 } from "./log";
 import type { ReadyGate } from "./ready";
 import { mockRequestFromXhr, type XhrBody } from "./request-info";
-import { buildMockParts, responseDelayMs, type MockParts } from "./respond";
+import {
+  buildMockParts,
+  responseDelayMs,
+  type MockParts,
+  type StreamPlan,
+} from "./respond";
+import { createStreamPlayer, type StreamPlayer } from "./stream";
+
 type FailureResponse = Extract<VariantResponse, { kind: "failure" }>;
 
 interface PendingHit {
@@ -88,6 +95,7 @@ export function installXhrMock(gate: ReadyGate): void {
     private hammockPendingLog: PendingLog | null = null;
     private hammockMockParts: MockParts | null = null;
     private hammockFailureKind: string | null = null;
+    private hammockStream: StreamPlayer | null = null;
 
     override get readyState(): number {
       return this.hammockMock ? this.hammockState : super.readyState;
@@ -166,6 +174,14 @@ export function installXhrMock(gate: ReadyGate): void {
       if (!this.hammockMock) return super.response;
       if (this.hammockState < 3) {
         return this.hammockResponseType === "" ? "" : null;
+      }
+      // Only text is readable while a response is still loading.
+      if (
+        this.hammockState < 4 &&
+        this.hammockResponseType !== "" &&
+        this.hammockResponseType !== "text"
+      ) {
+        return null;
       }
       switch (this.hammockResponseType) {
         case "":
@@ -453,7 +469,17 @@ export function installXhrMock(gate: ReadyGate): void {
 
     private hammockDeliver(): void {
       const parts = this.hammockMockParts;
-      if (parts !== null) this.hammockReportMock(parts);
+      const pending = this.hammockPendingHit;
+      if (parts !== null && pending !== null) {
+        this.hammockPendingHit = null;
+        this.hammockMockParts = null;
+        this.hammockPostHit(pending, parts.status);
+        if (parts.stream !== null) {
+          this.hammockStartStream(parts, parts.stream, pending);
+          return;
+        }
+        this.hammockLogMock(pending, parts, parts.body);
+      }
       this.hammockClearTimeout();
       this.hammockState = 2;
       this.dispatchEvent(new Event("readystatechange"));
@@ -466,15 +492,57 @@ export function installXhrMock(gate: ReadyGate): void {
       const total = this.hammockBody.length;
       this.dispatchProgress("progress", total, total);
       if (this.hammockAborted || this.hammockCompleted) return;
+      this.hammockComplete(total);
+    }
 
+    /** `total` is 0 when the length was never known, as for a stream. */
+    private hammockComplete(total: number): void {
+      const loaded = this.hammockBody.length;
       this.hammockState = 4;
       this.dispatchEvent(new Event("readystatechange"));
       if (this.hammockAborted || this.hammockCompleted) return;
 
-      this.dispatchProgress("load", total, total);
+      this.dispatchProgress("load", loaded, total);
       this.hammockCompleted = true;
       this.hammockClearTimers();
-      this.dispatchProgress("loadend", total, total);
+      this.dispatchProgress("loadend", loaded, total);
+    }
+
+    /** Deliver an NDJSON mock line by line (SPEC §7.4). */
+    private hammockStartStream(
+      parts: MockParts,
+      plan: StreamPlan,
+      pending: PendingHit,
+    ): void {
+      this.hammockBody = new Uint8Array();
+      const player = createStreamPlayer({
+        plan,
+        request: {
+          endpointId: pending.hit.endpointId,
+          method: pending.hit.method,
+          url: pending.hit.url,
+        },
+        sink: {
+          write: (chunk) => {
+            this.hammockBody = concatBytes(this.hammockBody, toBytes(chunk));
+            this.hammockState = 3;
+            this.dispatchEvent(new Event("readystatechange"));
+            if (this.hammockAborted || this.hammockCompleted) return;
+            this.dispatchProgress("progress", this.hammockBody.length, 0);
+          },
+          close: () => this.hammockComplete(0),
+          fail: () => {
+            this.hammockBody = new Uint8Array();
+            this.hammockFail("error");
+          },
+        },
+        onSettled: (sent) => this.hammockLogMock(pending, parts, sent),
+      });
+      this.hammockStream = player;
+      this.hammockState = 2;
+      this.dispatchEvent(new Event("readystatechange"));
+      if (this.hammockAborted || this.hammockCompleted) return;
+      player.start();
     }
 
     private hammockFail(type: "error" | "timeout" | "abort"): void {
@@ -491,22 +559,25 @@ export function installXhrMock(gate: ReadyGate): void {
       if (type === "abort") this.hammockState = 0;
     }
 
-    private hammockReportMock(parts: MockParts): void {
-      const pending = this.hammockPendingHit;
-      if (pending === null) return;
-      this.hammockPendingHit = null;
-      this.hammockMockParts = null;
-      const durationMs = Math.round(performance.now() - this.hammockStartedAt);
+    private hammockPostHit(pending: PendingHit, status: number): void {
       postPageMessage({
         source: "hammock",
         type: "hit",
         hit: {
           ...pending.hit,
-          status: parts.status,
-          durationMs,
+          status,
+          durationMs: Math.round(performance.now() - this.hammockStartedAt),
           at: Date.now(),
         },
       });
+    }
+
+    private hammockLogMock(
+      pending: PendingHit,
+      parts: MockParts,
+      body: MockParts["body"],
+    ): void {
+      const durationMs = Math.round(performance.now() - this.hammockStartedAt);
       logHit(
         pending.logLevel,
         {
@@ -516,14 +587,14 @@ export function installXhrMock(gate: ReadyGate): void {
           reason: pending.reason,
           request: pending.request,
         },
-        { status: parts.status, headers: parts.headers, body: parts.body },
+        { status: parts.status, headers: parts.headers, body },
         durationMs,
       );
       this.hammockSendLog({
         status: parts.status,
         headers: headersRecord(parts.headers),
         body: isTextualContentType(parts.headers.get("content-type"))
-          ? mockBodyText(parts.body)
+          ? mockBodyText(body)
           : null,
       });
     }
@@ -704,6 +775,9 @@ export function installXhrMock(gate: ReadyGate): void {
 
     private hammockClearTimers(): void {
       this.hammockClearTimeout();
+      const stream = this.hammockStream;
+      this.hammockStream = null;
+      stream?.stop();
       for (const timer of this.hammockTimers) window.clearTimeout(timer);
       this.hammockTimers.clear();
     }
@@ -780,6 +854,16 @@ function toBytes(body: BodyInit | null): Uint8Array<ArrayBuffer> {
   // `buildMockParts` only produces strings and base64-decoded Uint8Arrays.
   if (body instanceof Uint8Array) return body as Uint8Array<ArrayBuffer>;
   return new Uint8Array();
+}
+
+function concatBytes(
+  first: Uint8Array,
+  second: Uint8Array,
+): Uint8Array<ArrayBuffer> {
+  const joined = new Uint8Array(first.length + second.length);
+  joined.set(first);
+  joined.set(second, first.length);
+  return joined;
 }
 
 function uploadBodyLength(body: XhrBody): number {

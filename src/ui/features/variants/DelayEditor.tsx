@@ -41,11 +41,17 @@ function MsInput({
 
 export interface DelayEditorProps {
   value: Delay;
+  /** Accessible name; tells two editors on one screen apart. */
+  label?: string;
   onChange: (delay: Delay) => void;
 }
 
-/** Response delay: none, fixed or a range, in milliseconds. */
-export function DelayEditor({ value, onChange }: DelayEditorProps) {
+/** A delay: none, fixed or a range, in milliseconds. */
+export function DelayEditor({
+  value,
+  label = "Delay",
+  onChange,
+}: DelayEditorProps) {
   const changeMode = (mode: string) => {
     if (mode === value.mode) return;
     if (mode === "none") {
@@ -61,7 +67,7 @@ export function DelayEditor({ value, onChange }: DelayEditorProps) {
   return (
     <div className="flex flex-col gap-2">
       <SegmentedControl
-        aria-label="Delay"
+        aria-label={label}
         className="self-start"
         value={value.mode}
         onValueChange={changeMode}
@@ -74,7 +80,7 @@ export function DelayEditor({ value, onChange }: DelayEditorProps) {
       {value.mode === "fixed" ? (
         <div className="w-20">
           <MsInput
-            label="Delay in milliseconds"
+            label={`${label} in milliseconds`}
             value={value.ms}
             onCommit={(ms) => onChange({ mode: "fixed", ms })}
           />
@@ -84,7 +90,7 @@ export function DelayEditor({ value, onChange }: DelayEditorProps) {
         <div className="flex items-center gap-2">
           <div className="w-20">
             <MsInput
-              label="Minimum delay in milliseconds"
+              label={`Minimum ${label.toLowerCase()} in milliseconds`}
               value={value.minMs}
               onCommit={(minMs) => onChange({ ...value, minMs })}
             />
@@ -94,7 +100,7 @@ export function DelayEditor({ value, onChange }: DelayEditorProps) {
           </span>
           <div className="w-20">
             <MsInput
-              label="Maximum delay in milliseconds"
+              label={`Maximum ${label.toLowerCase()} in milliseconds`}
               value={value.maxMs}
               onCommit={(maxMs) => onChange({ ...value, maxMs })}
             />

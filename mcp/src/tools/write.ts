@@ -3,6 +3,9 @@ import { agentMethods } from "@/core/agent/methods";
 import type { ExtensionBridge } from "../bridge";
 import { toolError, toolResult } from "./result";
 
+const NDJSON_HINT =
+  'For a streaming NDJSON API use body { type: "ndjson", lines: [{ text: "{...}" }] }. Optional: delayMs per line, interval (delay between lines, 300 ms by default), playback "auto" or "manual" (the user steps it in Hammock), end "close", "error" (connection drops) or "open" (never ends).';
+
 const WRITE_ANNOTATIONS = { readOnlyHint: false, destructiveHint: false };
 
 export function registerWriteTools(
@@ -81,6 +84,7 @@ export function registerWriteTools(
       description: [
         "Add an endpoint to a group. method is an HTTP method or ANY; url is matched by urlMatch (path, the default, or regex).",
         "response is optional and becomes the endpoint's active variant: mock (status, statusText, headers, body, delay), passthrough or failure.",
+        NDJSON_HINT,
         "Returns the endpoint and variant ids plus the endpoint summary.",
       ].join("\n"),
       inputSchema: agentMethods.create_endpoint.params,
@@ -167,6 +171,7 @@ export function registerWriteTools(
       description: [
         "Replace a variant's name, conditions tree and/or response. Omitted parts keep their current value; conditions: null makes it a fallback variant.",
         "A response is mock (status, statusText, headers, body, delay), passthrough or failure.",
+        NDJSON_HINT,
       ].join("\n"),
       inputSchema: agentMethods.update_variant.params,
       outputSchema: agentMethods.update_variant.result,

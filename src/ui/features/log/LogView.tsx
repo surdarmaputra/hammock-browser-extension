@@ -1,5 +1,6 @@
 import { ArrowLeft } from "lucide-react";
 import { useMemo, useState } from "react";
+import { useLocation } from "wouter";
 
 import type { RequestLogEntry } from "@/runtime/messages";
 import { useAppStore } from "@/ui/app/store";
@@ -16,6 +17,7 @@ import {
   cn,
 } from "@/ui/components";
 import { MiddleTruncate } from "@/ui/features/endpoints/MiddleTruncate";
+import { endpointRoute } from "@/ui/features/endpoints/routes";
 import { MockFromLogDialog } from "./MockFromLogDialog";
 import type { MockCreation } from "./mock-from-log";
 import { useRequestLog } from "./use-request-log";
@@ -106,6 +108,8 @@ function LogEntryDetail({
   const groups = useAppStore((store) => store.state?.groups ?? []);
   const selectedGroupId = useAppStore((store) => store.selectedGroupId);
   const selectedGroup = groups.find((group) => group.id === selectedGroupId);
+  const selectGroup = useAppStore((store) => store.selectGroup);
+  const [, navigate] = useLocation();
   const [mockOpen, setMockOpen] = useState(false);
   const [created, setCreated] = useState<MockCreation | null>(null);
   const canMock = entry.outcome !== "mocked";
@@ -127,9 +131,19 @@ function LogEntryDetail({
       </div>
 
       {created ? (
-        <Notice tone="info">
-          {`Added ${created.kind === "variant" ? "a variant" : "a new endpoint"} to ${groups.find((group) => group.id === created.groupId)?.name ?? "the group"}.`}
-        </Notice>
+        <div className="flex items-center justify-between gap-2">
+          <Notice tone="info">
+            {`Added ${created.kind === "variant" ? "a variant" : "a new endpoint"} to ${groups.find((group) => group.id === created.groupId)?.name ?? "the group"}.`}
+          </Notice>
+          <Button
+            onClick={() => {
+              selectGroup(created.groupId);
+              navigate(endpointRoute(created.endpointId));
+            }}
+          >
+            Open mock
+          </Button>
+        </div>
       ) : null}
 
       <div className="flex flex-col gap-1">

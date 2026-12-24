@@ -69,6 +69,20 @@ export const BodySchema = z.discriminatedUnion("type", [
     mimeType: z.string(),
     fileName: z.string(),
   }),
+  z.object({
+    type: z.literal("ndjson"),
+    lines: z.array(
+      z.object({
+        text: z.string(),
+        /** Wait before this line; `null` uses `interval`. */
+        delayMs: z.number().nullable().default(null),
+      }),
+    ),
+    interval: DelaySchema.default({ mode: "fixed", ms: 300 }),
+    /** `manual` holds every line until the user sends it. */
+    playback: z.enum(["auto", "manual"]).default("auto"),
+    end: z.enum(["close", "error", "open"]).default("close"),
+  }),
   z.object({ type: z.literal("empty") }),
 ]);
 export type Body = z.infer<typeof BodySchema>;

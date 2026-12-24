@@ -115,6 +115,9 @@ sequenceDiagram
   (SPEC §4.1, §4.3, §4.5, §6).
 - **Mock response.** `src/runtime/interceptor/respond.ts` waits the delay,
   renders with `src/core/template.ts` and builds the `Response` (SPEC §7.1).
+- **NDJSON streams.** `src/runtime/interceptor/stream.ts` sends the lines and
+  takes pause, step and drop actions from the stream bar in
+  `src/ui/features/streams/`, relayed by the background (SPEC §7.4).
 - **Passthrough and failures.** `src/runtime/interceptor/fetch.ts` and
   `xhr.ts` call the original implementation or emit the failure variant
   (SPEC §7.1-§7.2).

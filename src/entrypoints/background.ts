@@ -12,8 +12,10 @@ import {
   isLogControlMessage,
   isPortMessage,
   isRequestLogEntry,
+  isStreamControlMessage,
   REQUEST_LOG_LIMIT,
   tabLogKey,
+  type BackgroundPortMessage,
   type RequestLogEntry,
 } from "@/runtime/messages";
 import { syncContentScripts } from "@/runtime/registration";
@@ -25,6 +27,11 @@ import {
   tabIdFromKey,
   totalHits,
 } from "@/storage/hits-repo";
+import {
+  putStream,
+  removeDocumentStreams,
+  removeStream,
+} from "@/storage/streams-repo";
 import { STATE_KEY, subscribeState } from "@/storage/state-repo";
 
 // DESIGN accents: cobalt for counts, muted for the disabled state.
@@ -87,11 +94,10 @@ function clearRequestLog(tabId: number): Promise<void> {
   ).catch(() => undefined);
 }
 
-function broadcastLogState(tabId: number): void {
-  const active = watchedTabs.has(tabId);
+function broadcast(tabId: number, message: BackgroundPortMessage): void {
   for (const port of tabPorts.get(tabId) ?? []) {
     try {
-      port.postMessage({ type: "log", active });
+      port.postMessage(message);
     } catch {
       // The port closed between the lookup and the post.
     }
@@ -207,6 +213,7 @@ export default defineBackground(() => {
   browser.runtime.onConnect.addListener((port) => {
     if (port.name !== "hammock-tab") return;
     const tabId = port.sender?.tab?.id ?? null;
+    const documentId = port.sender?.documentId ?? "";
 
     if (tabId !== null) {
       const ports = tabPorts.get(tabId) ?? new Set<Browser.runtime.Port>();
@@ -215,6 +222,7 @@ export default defineBackground(() => {
       port.onDisconnect.addListener(() => {
         ports.delete(port);
         if (ports.size === 0) tabPorts.delete(tabId);
+        removeDocumentStreams(documentId);
       });
       try {
         port.postMessage({ type: "log", active: watchedTabs.has(tabId) });
@@ -228,14 +236,29 @@ export default defineBackground(() => {
       if (!isPortMessage(message)) return;
       if (message.type === "hit") {
         queueHit(tabId, message.hit);
-      } else if (tabId !== null) {
-        appendRequestLog(tabId, message.entry);
+        return;
+      }
+      if (tabId === null) return;
+      switch (message.type) {
+        case "request":
+          appendRequestLog(tabId, message.entry);
+          return;
+        case "stream":
+          putStream({ ...message.stream, tabId, documentId });
+          return;
+        case "stream-end":
+          removeStream(message.id);
       }
     });
   });
 
   // The Log view tells the background which tab it watches (SPEC §8.3).
   browser.runtime.onMessage.addListener((message: unknown) => {
+    if (isStreamControlMessage(message)) {
+      const { tabId, id, action } = message;
+      broadcast(tabId, { type: "stream-control", id, action });
+      return;
+    }
     if (!isLogControlMessage(message)) return;
     if (message.type === "hammock:log-clear") {
       void clearRequestLog(message.tabId);
@@ -243,7 +266,7 @@ export default defineBackground(() => {
     }
     if (message.active) watchedTabs.add(message.tabId);
     else watchedTabs.delete(message.tabId);
-    broadcastLogState(message.tabId);
+    broadcast(message.tabId, { type: "log", active: message.active });
   });
 
   // A new document resets this tab's counters (SPEC §8.1).

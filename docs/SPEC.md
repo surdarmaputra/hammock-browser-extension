@@ -24,6 +24,8 @@ implementation has to deviate, update this file in the same PR.
   on/off toggle and an active-variant switcher.
 - Variant responses: mock, passthrough (real network) or failure (network
   error, timeout, abort).
+- NDJSON stream mocks: line by line with delays, live pause and step, and a
+  choice of how the stream ends.
 - Conditions on variants: method, path params, query, headers, cookies, request
   body (JSON path, form, raw text) and hit count, combined with nested AND/OR.
 - Variables in three scopes (global, group, environment), built-in dynamic
@@ -128,20 +130,29 @@ type PageMessage =
   | { source: "hammock"; type: "ruleset"; ruleset: CompiledRuleset }      // bridge -> interceptor
   | { source: "hammock"; type: "hit"; hit: HitEvent }                      // interceptor -> bridge
   | { source: "hammock"; type: "request"; entry: RequestLogEntry }         // interceptor -> bridge
-  | { source: "hammock"; type: "log-active"; active: boolean };            // bridge -> interceptor
+  | { source: "hammock"; type: "log-active"; active: boolean }             // bridge -> interceptor
+  | { source: "hammock"; type: "stream"; stream: OpenStream }              // interceptor -> bridge (§7.4)
+  | { source: "hammock"; type: "stream-end"; id: string }                  // interceptor -> bridge
+  | { source: "hammock"; type: "stream-control"; id: string; action: StreamAction }; // bridge -> interceptor
 
 // bridge -> background over chrome.runtime.connect({ name: "hammock-tab" })
 type PortMessage =
   | { type: "hit"; hit: HitEvent }
-  | { type: "request"; entry: RequestLogEntry };
+  | { type: "request"; entry: RequestLogEntry }
+  | { type: "stream"; stream: OpenStream }
+  | { type: "stream-end"; id: string };
 
 // background -> bridge over the same port
-type BackgroundPortMessage = { type: "log"; active: boolean };
+type BackgroundPortMessage =
+  | { type: "log"; active: boolean }
+  | { type: "stream-control"; id: string; action: StreamAction };
 
 // Hammock UI -> background (chrome.runtime.sendMessage)
 type LogControlMessage =
   | { type: "hammock:log-watch"; tabId: number; active: boolean }
   | { type: "hammock:log-clear"; tabId: number };
+type StreamControlMessage =
+  { type: "hammock:stream-control"; tabId: number; id: string; action: StreamAction };
 
 interface HitEvent {
   groupId: string; endpointId: string; variantId: string;
@@ -160,6 +171,7 @@ interface HitEvent {
 | `local` | `hammock:hits` | `HitTotals` (SPEC §8.1) | background |
 | `session` | `hammock:tab-hits:<tabId>` | `HitTotals` for that tab since last navigation | background |
 | `session` | `hammock:log:<tabId>` | `RequestLogEntry[]`, newest last, max 200 | background |
+| `session` | `hammock:streams` | open NDJSON mocks of all tabs (SPEC §7.4) | background |
 | `session` | `hammock:ui:selected-group` | selected group id | UI |
 | `local` | `hammock:agent` | `AgentSettings` (SPEC §12.3) | UI |
 | `session` | `hammock:agent:status` | `AgentStatus` (SPEC §12.3) | background agent client |
@@ -235,6 +247,9 @@ interface Header { id: string; key: string; value: string; enabled: boolean }
 type Body =
   | { type: "json" | "text" | "html" | "xml"; content: string }   // content may contain {{templates}}
   | { type: "binary"; base64: string; mimeType: string; fileName: string }
+  | { type: "ndjson";                                                // §3.2
+      lines: { text: string; delayMs: number | null }[];             // null = interval
+      interval: Delay; playback: "auto" | "manual"; end: "close" | "error" | "open" }
   | { type: "empty" };
 
 type Delay =
@@ -250,7 +265,7 @@ Defaults (`src/core/defaults.ts`): `createGroup(name)`, `createEndpoint(partial)
 `statusText: ""` means "use the standard reason phrase for `status`".
 If no enabled `content-type` header exists, the runtime sets one from
 `body.type`: json `application/json`, text `text/plain`, html `text/html`,
-xml `application/xml`, binary `mimeType`.
+xml `application/xml`, binary `mimeType`, ndjson `application/x-ndjson`.
 
 ### 3.1 Migration (`src/core/migrate.ts`)
 
@@ -260,6 +275,22 @@ upgraded step by step. Data that fails validation is copied to
 `hammock:state:corrupt-<epochMs>` by the repo, the default state is returned
 with `recovered: true`, and the UI shows a one-line notice. Never drop data
 silently.
+
+### 3.2 NDJSON bodies (`src/core/ndjson.ts`)
+
+An `ndjson` body is a list of lines that Hammock sends one at a time. Only
+`lines[].text` is required; the schema fills `delayMs: null`,
+`interval: { mode: "fixed", ms: 300 }`, `playback: "auto"` and `end: "close"`.
+A line may contain `{{templates}}`. Blank lines are never stored.
+
+Text counts as NDJSON when the content type says so (`x-ndjson`, `jsonl`,
+`stream+json` and similar) or when it has at least two lines that are each a
+JSON object or array. The same check is used by "Mock this", HAR, cURL and
+Postman imports, the new endpoint dialog and the body editor.
+
+This type was added without a `schemaVersion` change: existing data stays
+valid. A Hammock version from before it cannot read a state or an export that
+contains an `ndjson` body.
 
 ## 4. Matching and resolution
 
@@ -493,6 +524,33 @@ untouched (same `open`/`send` arguments, same listeners).
 Requests made before the first ruleset arrives wait for it, up to 1000 ms.
 After that they pass through and a single `console.warn` explains why.
 
+### 7.4 NDJSON streams (`src/runtime/interceptor/stream.ts`)
+
+After the variant delay the response starts (status and headers), then each
+line is sent as its own chunk, ending in `\n`, after `delayMs` or `interval`.
+Templates render when the line is sent. `playback: "manual"` holds every line
+until the user sends it. After the last line `end` applies:
+
+- `close`: the response completes.
+- `error`: the connection drops. `reader.read()` rejects with
+  `TypeError("network error")` once the page has read the lines already sent;
+  XHR fires `error`.
+- `open`: nothing more happens until the page aborts or the user ends it.
+
+Aborting (`AbortSignal`, `reader.cancel()`, `xhr.abort()`, `xhr.timeout`)
+stops the stream. XHR stays in `readyState` 3 and fires `readystatechange` and
+`progress` per line, with the partial text in `responseText`. The hit is
+counted when the response starts; the log entry is written when the stream
+ends, or when a stream that stays open has sent its last line.
+
+While a stream is open the interceptor posts `stream` with
+`{ id, endpointId, method, url, sent, total, paused }`, and `stream-end` when
+it is over. The background keeps the open streams of all tabs in
+`session:hammock:streams` and drops a document's streams when its port
+disconnects. The stream bar (§10) sends `hammock:stream-control` with `pause`,
+`resume`, `next`, `finish` (send the rest, then close) or `drop`; the
+background forwards it to the tab and the bridge to the page.
+
 ## 8. Hits, badge and logs
 
 ### 8.1 Counters
@@ -539,6 +597,7 @@ interface RequestLogEntry {
   groupId: string | null; endpointId: string | null; variantId: string | null;
   status: number | null; responseHeaders: Record<string, string>;
   responseBody: string | null;                                             // text bodies only, truncated to 1 MB
+  lineOffsetsMs?: number[];                                                // real NDJSON read by fetch: ms from headers to each line
   durationMs: number;
 }
 ```
@@ -555,6 +614,10 @@ background drops the key when the tab closes; "Clear" sends
 `hammock:log-clear`. Mocked and passthrough entries are always captured. A
 write that exceeds the session storage quota keeps the newest half of the
 entries and retries.
+
+"Mock this" turns an NDJSON response into an `ndjson` body whose line delays
+replay `lineOffsetsMs`; responses read by XHR have no offsets and use the
+default interval.
 
 "Mock this" builds the endpoint URL from the logged request including its
 query: `{{baseUrl}}/path?query` when the request origin is the group's active
@@ -627,6 +690,10 @@ Visual rules live in `DESIGN.md`. Structure:
 - **Dashboard** (`dashboard/`, full tab): the same views in a two-pane layout
   (list left, detail right) for bulk editing and imports. Opened from the side
   panel menu.
+- **Stream bar** (footer of both layouts, only while a stream is open): one row
+  per open NDJSON mock in any tab, with its progress and "Next line",
+  play/pause, "Send the rest and close" and "Drop connection". The request
+  opens its endpoint.
 - **Test a request**: a form (method, URL, headers, body) that runs
   `compileRuleset` + `resolveRequest` + templating in the UI and shows the
   matched group, endpoint, variant, `reason`, condition trace and rendered
@@ -637,7 +704,7 @@ Create dialogs prefill working defaults so one confirm is enough: group name
 environment's `baseUrl`, and variant name "Variant N". The endpoint dialog
 asks for the URL (query included; query params must match exactly, a trailing
 `*` allows others), method (`GET` by default), status (`200` by default) and a
-JSON body (`{}` by default), and creates one variant from them with path
+JSON body (`{}` by default; NDJSON becomes a stream), and creates one variant from them with path
 matching. Delay, match rules and more variants are set on the detail screen.
 Names are labels and may be left empty (the default applies); only an endpoint
 URL is required.

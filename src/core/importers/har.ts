@@ -9,6 +9,7 @@ import {
   type HttpMethod,
   type Variant,
 } from "@/core/model";
+import { isNdjsonContentType, ndjsonBodyFrom } from "@/core/ndjson";
 import type { ImportResult } from "./types";
 
 /** A body larger than this is not imported; the variant keeps an empty body. */
@@ -131,6 +132,15 @@ function isTextMime(mimeType: string): boolean {
   );
 }
 
+function textBody(content: string, mimeType: string): Body {
+  return (
+    ndjsonBodyFrom(content, mimeType) ?? {
+      type: textBodyType(mimeType),
+      content,
+    }
+  );
+}
+
 function textBodyType(mimeType: string): "json" | "html" | "xml" | "text" {
   const mime = mimeType.toLowerCase();
   if (mime.includes("json")) return "json";
@@ -206,7 +216,7 @@ function mapBody(
     if (bytes.byteLength > MAX_BODY_BYTES) {
       return tooLargeBody(bytes.byteLength, request);
     }
-    if (!isTextMime(mimeType)) {
+    if (!isTextMime(mimeType) && !isNdjsonContentType(mimeType)) {
       return {
         body: {
           type: "binary",
@@ -218,10 +228,7 @@ function mapBody(
       };
     }
     return {
-      body: {
-        type: textBodyType(mimeType),
-        content: new TextDecoder().decode(bytes),
-      },
+      body: textBody(new TextDecoder().decode(bytes), mimeType),
       warning: null,
     };
   }
@@ -231,7 +238,7 @@ function mapBody(
     return tooLargeBody(byteLength, request);
   }
   return {
-    body: { type: textBodyType(mimeType), content: content.text },
+    body: textBody(content.text, mimeType),
     warning: null,
   };
 }
