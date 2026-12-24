@@ -13,6 +13,7 @@ Hammock from [usehammock.netlify.app/download/](https://usehammock.netlify.app/d
 [Why isn't my request mocked?](#why-isnt-my-request-mocked-or-logged) ·
 [Groups and sites](#groups-and-sites) · [Endpoints](#endpoints) ·
 [Variants and responses](#variants-and-responses) ·
+[Streaming responses](#streaming-responses-ndjson) ·
 [Match conditions](#match-conditions) ·
 [URL patterns](#url-patterns) ·
 [Variables and templating](#variables-and-templating) ·
@@ -173,8 +174,9 @@ the delay applies before the response, passthrough or failure) and one
 **Response** kind:
 
 - **Mock:** status `100`–`599`, optional custom status text (blank uses the
-  standard phrase), response headers, and a body of type JSON, Text, HTML, XML,
-  Binary (up to 5 MB) or Empty. If no enabled `content-type` header is set,
+  standard phrase), response headers, and a body of type JSON,
+  [NDJSON stream](#streaming-responses-ndjson), Text, HTML, XML, Binary (up to
+  5 MB) or Empty. If no enabled `content-type` header is set,
   Hammock derives one from the body type. Invalid JSON is saved as-is with an
   inline warning. Statuses `204`, `205` and `304` are sent without a body.
 - **Passthrough:** the real request goes to the network unchanged after the
@@ -186,6 +188,48 @@ Response headers and bodies support `{{...}}` placeholders; see
 [Variables and templating](#variables-and-templating).
 
 ![Hammock variant editor with notes on variant tabs, conditions and selection mode](../branding/guides/variants.png)
+
+## Streaming responses (NDJSON)
+
+Hammock can answer with NDJSON one line at a time, so you can see how your app
+handles an empty, partial, finished or broken stream.
+
+The quickest ways to get one:
+
+- **From a real response:** open the **Log** tab, trigger the request in
+  your app, click it in the log and use **Mock this**. Hammock detects NDJSON and
+  replays the same lines with the recorded timing.
+- **From text:** click **Add endpoint** and paste NDJSON (one JSON value per
+  line) as the body.
+- **On an existing mock:** set the body type to **NDJSON stream**.
+
+That is enough: lines are sent 300 ms apart, then the response closes. The
+rest is optional, on the endpoint screen:
+
+| Setting | Options |
+|---|---|
+| Playback | **Automatic**, or **Step by step**: every line waits for you |
+| Between lines | No delay, a fixed delay or a random range |
+| Delay before each line | Overrides the delay for one line |
+| After the last line | **Close**, **Drop connection** or **Stay open** |
+
+While a stream is open, a bar at the bottom of the side panel shows its
+progress. Use it to pause, send the next line, send the rest, or drop the
+connection at any point, also for automatic streams.
+
+For example, for an app that expects a final `{"type":"done"}` line, add these
+variants to one endpoint and switch between them:
+
+| Variant | Lines | After the last line |
+|---|---|---|
+| Loading | none | Stay open |
+| Partial | the first few results | Stay open |
+| Complete | all results and `done` | Close |
+| Cut short | the first few results, no `done` | Close |
+| Connection lost | the first few results | Drop connection |
+
+Hammock versions without this feature cannot import a file that contains an
+NDJSON stream.
 
 ## Match conditions
 

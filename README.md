@@ -82,45 +82,10 @@ The extension runs from that folder, so keep the checkout where it is.
 
 ## Mock a streaming API (NDJSON)
 
-Hammock can answer with NDJSON one line at a time, so you can see how your app
-handles an empty, partial, finished or broken stream.
-
-The quickest ways to get one:
-
-- **From a real response:** open the **Log** view, make the request in your
-  app, open it in the log and click **Mock this**. Hammock detects NDJSON and
-  replays the same lines with the recorded timing.
-- **From text:** click **Add endpoint** and paste NDJSON (one JSON value per
-  line) as the body.
-- **On an existing mock:** set the body type to **NDJSON stream**.
-
-That is enough: lines are sent 300 ms apart, then the response closes. The
-rest is optional, on the endpoint screen:
-
-| Setting | Options |
-|---|---|
-| Playback | **Automatic**, or **Step by step**: every line waits for you |
-| Between lines | No delay, a fixed delay or a random range |
-| Delay before each line | Overrides the delay for one line |
-| After the last line | **Close**, **Drop connection** or **Stay open** |
-
-While a stream is open, a bar at the bottom of the side panel shows its
-progress. Use it to pause, send the next line, send the rest, or drop the
-connection at any point, also for automatic streams.
-
-For example, for an app that expects a final `{"type":"done"}` line, add these
-variants to one endpoint and switch between them:
-
-| Variant | Lines | After the last line |
-|---|---|---|
-| Loading | none | Stay open |
-| Partial | the first few results | Stay open |
-| Complete | all results and `done` | Close |
-| Cut short | the first few results, no `done` | Close |
-| Connection lost | the first few results | Drop connection |
-
-Hammock versions without this feature cannot import a file that contains an
-NDJSON stream.
+Paste NDJSON as a response body, or click **Mock this** on a real NDJSON
+response in the Log, and Hammock sends it one line at a time. See
+[Streaming responses](docs/USER_GUIDE.md#streaming-responses-ndjson) in the
+user guide.
 
 ## Use with AI agents (MCP)
 

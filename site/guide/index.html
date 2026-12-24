@@ -81,6 +81,7 @@
           <li class="toc-h2"><a href="#groups-and-sites">Groups and sites</a></li>
           <li class="toc-h2"><a href="#endpoints">Endpoints</a></li>
           <li class="toc-h2"><a href="#variants-and-responses">Variants and responses</a></li>
+          <li class="toc-h2"><a href="#streaming-responses-ndjson">Streaming responses (NDJSON)</a></li>
           <li class="toc-h2"><a href="#match-conditions">Match conditions</a></li>
           <li class="toc-h2"><a href="#url-patterns">URL patterns</a></li>
           <li class="toc-h2"><a href="#variables-and-templating">Variables and templating</a></li>
@@ -106,6 +107,7 @@ Hammock from <a href="https://usehammock.netlify.app/download/">usehammock.netli
 <a href="#why-isnt-my-request-mocked-or-logged">Why isn&#39;t my request mocked?</a> ·
 <a href="#groups-and-sites">Groups and sites</a> · <a href="#endpoints">Endpoints</a> ·
 <a href="#variants-and-responses">Variants and responses</a> ·
+<a href="#streaming-responses-ndjson">Streaming responses</a> ·
 <a href="#match-conditions">Match conditions</a> ·
 <a href="#url-patterns">URL patterns</a> ·
 <a href="#variables-and-templating">Variables and templating</a> ·
@@ -251,8 +253,9 @@ the delay applies before the response, passthrough or failure) and one
 <strong>Response</strong> kind:</p>
 <ul>
 <li><strong>Mock:</strong> status <code>100</code>–<code>599</code>, optional custom status text (blank uses the
-standard phrase), response headers, and a body of type JSON, Text, HTML, XML,
-Binary (up to 5 MB) or Empty. If no enabled <code>content-type</code> header is set,
+standard phrase), response headers, and a body of type JSON,
+<a href="#streaming-responses-ndjson">NDJSON stream</a>, Text, HTML, XML, Binary (up to
+5 MB) or Empty. If no enabled <code>content-type</code> header is set,
 Hammock derives one from the body type. Invalid JSON is saved as-is with an
 inline warning. Statuses <code>204</code>, <code>205</code> and <code>304</code> are sent without a body.</li>
 <li><strong>Passthrough:</strong> the real request goes to the network unchanged after the
@@ -263,6 +266,85 @@ delay. It is still counted as a hit and logged as <strong>passthrough</strong>.<
 <p>Response headers and bodies support <code>{{...}}</code> placeholders; see
 <a href="#variables-and-templating">Variables and templating</a>.</p>
 <p><img class="shot" src="/assets/guides/variants.png" alt="Hammock variant editor with notes on variant tabs, conditions and selection mode"></p>
+<h2 id="streaming-responses-ndjson">Streaming responses (NDJSON)</h2>
+<p>Hammock can answer with NDJSON one line at a time, so you can see how your app
+handles an empty, partial, finished or broken stream.</p>
+<p>The quickest ways to get one:</p>
+<ul>
+<li><strong>From a real response:</strong> open the <strong>Log</strong> tab, trigger the request in
+your app, click it in the log and use <strong>Mock this</strong>. Hammock detects NDJSON and
+replays the same lines with the recorded timing.</li>
+<li><strong>From text:</strong> click <strong>Add endpoint</strong> and paste NDJSON (one JSON value per
+line) as the body.</li>
+<li><strong>On an existing mock:</strong> set the body type to <strong>NDJSON stream</strong>.</li>
+</ul>
+<p>That is enough: lines are sent 300 ms apart, then the response closes. The
+rest is optional, on the endpoint screen:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Options</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Playback</td>
+<td><strong>Automatic</strong>, or <strong>Step by step</strong>: every line waits for you</td>
+</tr>
+<tr>
+<td>Between lines</td>
+<td>No delay, a fixed delay or a random range</td>
+</tr>
+<tr>
+<td>Delay before each line</td>
+<td>Overrides the delay for one line</td>
+</tr>
+<tr>
+<td>After the last line</td>
+<td><strong>Close</strong>, <strong>Drop connection</strong> or <strong>Stay open</strong></td>
+</tr>
+</tbody></table></div>
+<p>While a stream is open, a bar at the bottom of the side panel shows its
+progress. Use it to pause, send the next line, send the rest, or drop the
+connection at any point, also for automatic streams.</p>
+<p>For example, for an app that expects a final <code>{&quot;type&quot;:&quot;done&quot;}</code> line, add these
+variants to one endpoint and switch between them:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Variant</th>
+<th>Lines</th>
+<th>After the last line</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Loading</td>
+<td>none</td>
+<td>Stay open</td>
+</tr>
+<tr>
+<td>Partial</td>
+<td>the first few results</td>
+<td>Stay open</td>
+</tr>
+<tr>
+<td>Complete</td>
+<td>all results and <code>done</code></td>
+<td>Close</td>
+</tr>
+<tr>
+<td>Cut short</td>
+<td>the first few results, no <code>done</code></td>
+<td>Close</td>
+</tr>
+<tr>
+<td>Connection lost</td>
+<td>the first few results</td>
+<td>Drop connection</td>
+</tr>
+</tbody></table></div>
+<p>Hammock versions without this feature cannot import a file that contains an
+NDJSON stream.</p>
 <h2 id="match-conditions">Match conditions</h2>
 <p>Open a variant&#39;s <strong>Match when</strong> section and click <strong>Add condition</strong> or <strong>Add
 group</strong>. Conditions combine with <strong>AND</strong> or <strong>OR</strong>, can be nested up to three
