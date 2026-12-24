@@ -51,6 +51,31 @@ export function Button({
   );
 }
 
+export interface ButtonLinkProps extends ComponentPropsWithoutRef<"a"> {
+  variant?: ButtonVariant;
+  danger?: boolean;
+}
+
+/** An anchor styled as a button, for actions that navigate. */
+export function ButtonLink({
+  variant = "secondary",
+  danger = false,
+  className,
+  ...props
+}: ButtonLinkProps) {
+  return (
+    <a
+      className={cn(
+        baseClasses,
+        focusRing,
+        variantClasses(variant, danger),
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
 export interface IconButtonProps extends Omit<
   ComponentPropsWithoutRef<"button">,
   "aria-label" | "children"

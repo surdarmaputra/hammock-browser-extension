@@ -438,6 +438,183 @@ footer.site a:hover {
   white-space: pre-wrap;
 }
 
+/* User guide (site/guide/index.html, generated from docs/USER_GUIDE.md). */
+nav a[aria-current="page"] {
+  color: var(--fg);
+}
+
+nav a[aria-current="page"]::after {
+  transform: scaleX(1);
+}
+
+.guide-layout {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 48px;
+  align-items: start;
+  max-width: 1040px;
+  padding-top: 48px;
+}
+
+.toc {
+  position: sticky;
+  top: 84px;
+  max-height: calc(100vh - 104px);
+  overflow-y: auto;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.toc-title {
+  margin: 0 0 8px;
+  font-weight: 650;
+}
+
+.toc-list {
+  margin: 0;
+  padding: 0;
+  border-left: 1px solid var(--border);
+  list-style: none;
+}
+
+.toc-list a {
+  display: block;
+  margin-left: -1px;
+  padding: 5px 0 5px 12px;
+  border-left: 2px solid transparent;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.toc-list a:hover,
+.toc-list a:focus-visible {
+  border-left-color: var(--accent);
+  color: var(--accent);
+}
+
+.toc-h3 a {
+  padding-left: 24px;
+  font-size: 12.5px;
+}
+
+.guide {
+  min-width: 0;
+  max-width: 760px;
+}
+
+.guide h2 {
+  margin-top: 44px;
+}
+
+.guide h3 {
+  margin-top: 28px;
+}
+
+.guide ul,
+.guide ol {
+  padding-left: 22px;
+}
+
+.guide li {
+  margin: 6px 0;
+}
+
+.guide a,
+.guide code {
+  overflow-wrap: anywhere;
+}
+
+.guide pre code {
+  overflow-wrap: normal;
+}
+
+.guide img.shot {
+  margin: 18px 0 8px;
+}
+
+.guide table {
+  width: 100%;
+  margin: 16px 0;
+  border-collapse: collapse;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.guide th,
+.guide td {
+  padding: 8px 10px 8px 0;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.guide th {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.guide td code,
+.guide th code {
+  overflow-wrap: anywhere;
+}
+
+.table-wrap {
+  margin: 16px 0;
+  overflow-x: auto;
+}
+
+.table-wrap table {
+  min-width: 520px;
+  margin: 0;
+}
+
+.guide blockquote {
+  margin: 18px 0;
+  padding: 4px 18px;
+  border-left: 2px solid var(--accent);
+  border-radius: 0 6px 6px 0;
+  background: var(--accent-subtle);
+}
+
+.guide blockquote p {
+  margin: 12px 0;
+}
+
+@media (max-width: 900px) {
+  .guide-layout {
+    display: block;
+    max-width: 880px;
+    padding-top: 32px;
+  }
+
+  .toc {
+    position: static;
+    max-height: none;
+    margin-bottom: 28px;
+    padding: 14px 16px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+  }
+
+  .toc-list {
+    columns: 2;
+    column-gap: 24px;
+    border-left: 0;
+  }
+
+  .toc-list a {
+    padding-left: 0;
+    border-left: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .toc-list {
+    columns: 1;
+  }
+}
+
 /* Feature tour: heading, one line of text, then the annotated screenshot. */
 h3 {
   margin: 0 0 8px;

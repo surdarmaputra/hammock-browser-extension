@@ -599,8 +599,9 @@ Visual rules live in `DESIGN.md`. Structure:
 
 - **Side panel** (`sidepanel/`, primary, ~360-500 px wide): opened by the
   toolbar icon. Header with the master switch first, then the group switcher
-  and its on/off switch, environment switcher, test-request button, and agent
-  access button with a live connection dot. The group switcher lists each
+  and its on/off switch, environment switcher, test-request button, agent
+  access button with a live connection dot, and a visible **Guide** link to
+  the website user guide. The group switcher lists each
   group with its on/off state (off groups are muted; every row ends with On or
   Off), and separates creating a group from actions on the selected group.
   Views: Mocks
